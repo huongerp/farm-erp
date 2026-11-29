@@ -8,6 +8,16 @@
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * html2canvas đo baseline chữ bằng ảnh mẫu 1px (src cố định bên dưới) chèn vào `document` của app.
+ * Preflight Tailwind đặt `img { display: block }` → ảnh mẫu xuống dòng, baseline đo sai, chữ trong mọi
+ * PDF dựng bằng html2canvas bị vẽ lệch xuống và đè lên đường kẻ bảng (trông như gạch ngang chữ).
+ * Trả ảnh mẫu về inline để phép đo đúng; không đụng ảnh nào khác.
+ */
+img[src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"] {
+  display: inline;
+}
+
 @theme {
   --color-primary: hsl(243 75% 59%);
   --color-primary-foreground: hsl(0 0% 100%);

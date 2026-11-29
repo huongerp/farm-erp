@@ -1,9 +1,10 @@
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
 import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types';
-import { computeDuBaoSlDongThungKpiFromFarm } from '../../du-bao-sl-dong-thung/core/kpi';
 import type { FarmBaoCaoKpiThuongRow } from '../../shared/kpi-thuong/types';
 import { computeKpiPhanTram } from '../../shared/kpi-thuong/types';
-import { computeBcscThuongTheoCongThuc } from './kpi-thuong-cong-thuc';
+import { BCSC_XUAT_KHAU, computeBcscThuongTheoCongThuc } from './kpi-thuong-cong-thuc';
+import type { PhamCapRowFormValues } from './pham-cap';
+import { enrichPhamCapRowsWithDerived } from './pham-cap-derived';
 import { sumTongGioQuyDoiRowIVFromRows } from '../../bao-cao-nhan-cong/core/ct-sub';
 import {
   normalizeChiTietForDisplay,
@@ -44,19 +45,34 @@ export function findDuBaoSlDongThungByBranchAndDate(
   return row ?? null;
 }
 
-/** Mục tiêu KPI hàng 3 (Tỷ lệ thu hồi) = dòng 15 ĐBĐT: Tổng số thùng dự kiến (TT). */
-export function extractSoThungDuBaoFromDbdt(
-  dbdt: FarmDuBaoSlDongThung | null
-): number | null {
-  if (!dbdt) return null;
-  const thung = computeDuBaoSlDongThungKpiFromFarm(dbdt).tong_so_thung_thuc_te;
-  return Number.isFinite(thung) ? thung : null;
+/** Tên phẩm cấp tính vào «Số lượng thùng xuất khẩu» (so khớp không phân biệt hoa thường). */
+const PHAM_CAP_XUAT_KHAU = new Set(['nải', 'cp']);
+
+function chuanHoaTenPhamCap(ten: string | null | undefined): string {
+  return String(ten ?? '').normalize('NFC').trim().toLowerCase();
 }
 
-/** % chênh lệch thực tế so với mục tiêu: (tt − mt) / mt × 100; âm = thiếu so với dự báo. */
-export function computeKpiPhanTramChenhLech(thucTe: number, mucTieu: number): number | null {
-  if (!Number.isFinite(thucTe) || !Number.isFinite(mucTieu) || mucTieu <= EPS) return null;
-  return ((thucTe - mucTieu) / mucTieu) * 100;
+type PhamCapRowNguon = Pick<PhamCapRowFormValues, 'ten_pham_cap' | 'so_thung' | 'so_tham_chieu'> &
+  Partial<Pick<PhamCapRowFormValues, 'so_thung_quy_doi' | 'he_so_quy_doi' | 'ghi_chu'>>;
+
+/**
+ * Thực tế KPI hàng 3 «Số lượng thùng xuất khẩu» = % Nải + % CP — cột «Tỷ lệ %» (theo kg) của bảng phẩm cấp.
+ * Chưa có kg nào → null.
+ */
+export function computeTyLeXuatKhauPct(rows: readonly PhamCapRowNguon[] | null | undefined): number | null {
+  const formRows: PhamCapRowFormValues[] = (rows ?? []).map((r) => ({
+    ten_pham_cap: r.ten_pham_cap ?? '',
+    so_tham_chieu: Number(r.so_tham_chieu) || 0,
+    so_thung: Number(r.so_thung) || 0,
+    so_thung_quy_doi: Number(r.so_thung_quy_doi) || 0,
+    he_so_quy_doi: r.he_so_quy_doi ?? null,
+    ghi_chu: typeof r.ghi_chu === 'string' ? r.ghi_chu : '',
+  }));
+  const enriched = enrichPhamCapRowsWithDerived(formRows);
+  if (!enriched.some((r) => r.tong_kg > EPS)) return null;
+  return enriched
+    .filter((r) => PHAM_CAP_XUAT_KHAU.has(chuanHoaTenPhamCap(r.ten_pham_cap)))
+    .reduce((sum, r) => sum + r.ty_le_pct, 0);
 }
 
 /**
@@ -167,19 +183,20 @@ export function computeBaoCaoSoCheKpis(
 export interface BcscKpiThuongPresetSource {
   thucTeValue: number | null;
   isHigherBetter: boolean;
-  /**
-   * Mục tiêu tự lấy (không nhập tay) — có trường này thì cột % là chênh lệch so mục tiêu
-   * và Đạt khi thực tế ≥ mục tiêu (vd. Tỷ lệ thu hồi: mục tiêu = số thùng dự báo ĐBĐT).
-   */
-  mucTieuValue?: number | null;
   /** ĐVT ghi đè lên dòng đã lưu. */
   donViTinh?: string;
+  /** Tên hạng mục ghi đè lên dòng đã lưu (phiếu cũ cũng hiện tên mới). */
+  tenHangMuc?: string;
   /**
-   * Mục tiêu theo cài đặt farm × ngày hiệu lực (super admin cài, `fp_var_bcsc_kpi_muc_tieu`).
-   * Có số → thay mục tiêu nhập tay của dòng, công thức % / đánh giá giữ như dòng thường
-   * (KHÁC `mucTieuValue` — cái đó đổi % sang chênh lệch).
+   * Mục tiêu theo cài đặt farm × ngày hiệu lực (super admin cài, `fp_var_bcsc_kpi_muc_tieu`) hoặc mục tiêu
+   * cố định theo quy chế. Có số → thay mục tiêu nhập tay của dòng, ô mục tiêu chỉ đọc.
    */
   mucTieuCaiDat?: number | null;
+  /**
+   * Ngưỡng thực tế để đánh giá «Đạt» khác mục tiêu (vd. thùng xuất khẩu: mục tiêu 85%, Đạt từ 80%).
+   * Không có → so với mục tiêu.
+   */
+  nguongDat?: number;
 }
 
 export function resolveBcscPresetKpiDerivedFields(
@@ -187,30 +204,14 @@ export function resolveBcscPresetKpiDerivedFields(
   mucTieu: string | null | undefined
 ): {
   thucTeStr: string | null;
-  /** Chỉ có khi source tự lấy mục tiêu (`mucTieuValue`) hoặc có mục tiêu cài đặt (`mucTieuCaiDat`). */
+  /** Chỉ có khi có mục tiêu cài đặt / cố định (`mucTieuCaiDat`). */
   mucTieuStr: string | null;
   phanTram: number | null;
   danhGia: string | null;
-  /** Thực tế ÷ mục tiêu × 100 — dùng cho công thức thưởng (khác `phanTram` chênh lệch ở dòng tự lấy mục tiêu). */
+  /** Tỷ lệ đạt dùng cho công thức thưởng (= `phanTram`). */
   tyLeDat: number | null;
 } {
   const thucTeStr = numericKpiString(source.thucTeValue);
-  if ('mucTieuValue' in source) {
-    const mucTieuStr = numericKpiString(source.mucTieuValue);
-    const tt = source.thucTeValue as number;
-    const mt = source.mucTieuValue as number;
-    // Chưa có dự báo (hoặc dự báo 0 thùng) → không so được
-    if (thucTeStr == null || mucTieuStr == null || mt <= EPS) {
-      return { thucTeStr, mucTieuStr, phanTram: null, danhGia: null, tyLeDat: null };
-    }
-    return {
-      thucTeStr,
-      mucTieuStr,
-      phanTram: computeKpiPhanTramChenhLech(tt, mt),
-      danhGia: tt >= mt ? 'Đạt' : 'Không đạt',
-      tyLeDat: (tt / mt) * 100,
-    };
-  }
   const mucTieuCaiDatStr = numericKpiString(source.mucTieuCaiDat);
   const mt = mucTieuCaiDatStr ?? mucTieu;
   if (thucTeStr == null) {
@@ -219,7 +220,11 @@ export function resolveBcscPresetKpiDerivedFields(
   const phanTram = source.isHigherBetter
     ? computeKpiPhanTram(mt, thucTeStr)
     : computeKpiPhanTramNguoc(mt, thucTeStr);
-  const danhGia = computePresetDanhGia(thucTeStr, mt, source.isHigherBetter);
+  const danhGia = computePresetDanhGia(
+    thucTeStr,
+    source.nguongDat != null ? String(source.nguongDat) : mt,
+    source.isHigherBetter
+  );
   return { thucTeStr, mucTieuStr: mucTieuCaiDatStr, phanTram, danhGia, tyLeDat: phanTram };
 }
 
@@ -254,7 +259,8 @@ function computePresetDanhGia(
 export function buildBaoCaoSoCheKpiThuongPresetSources(
   kpis: BcscKpiComputed,
   danhGiaLoiQcPct: number | null,
-  dbdt: FarmDuBaoSlDongThung | null,
+  /** % Nải + % CP theo kg (`computeTyLeXuatKhauPct`). */
+  tyLeXuatKhauPct: number | null,
   /** Mục tiêu cài đặt theo farm × ngày phiếu (`mucTieuKpiTheoNgay`); null = farm chưa cài → nhập tay. */
   mucTieuCaiDat?: { nangSuat: number | null; loi: number | null } | null
 ): [BcscKpiThuongPresetSource, BcscKpiThuongPresetSource, BcscKpiThuongPresetSource] {
@@ -267,11 +273,13 @@ export function buildBaoCaoSoCheKpiThuongPresetSources(
       mucTieuCaiDat: mucTieuCaiDat?.loi ?? null,
     },
     {
-      // Tỷ lệ thu hồi: số thùng nhập kho (phẩm cấp quy đổi) so với số thùng dự báo ĐBĐT
-      thucTeValue: kpis.thungThanhPham,
-      mucTieuValue: extractSoThungDuBaoFromDbdt(dbdt),
-      donViTinh: 'thùng',
+      // Số lượng thùng xuất khẩu: % Nải + % CP so với mục tiêu 85%, Đạt (có thưởng) từ 80%.
+      thucTeValue: tyLeXuatKhauPct != null && Number.isFinite(tyLeXuatKhauPct) ? tyLeXuatKhauPct : null,
       isHigherBetter: true,
+      mucTieuCaiDat: BCSC_XUAT_KHAU.mucTieuPct,
+      nguongDat: BCSC_XUAT_KHAU.nguongThucTePct,
+      donViTinh: '%',
+      tenHangMuc: BCSC_XUAT_KHAU.tenHangMuc,
     },
   ];
 }
@@ -290,17 +298,21 @@ export function enrichBaoCaoSoCheKpiThuongRows(
     );
     const base = {
       ...row,
+      ...(source.tenHangMuc ? { ten_hang_muc: source.tenHangMuc } : {}),
       ...(source.donViTinh ? { don_vi_tinh: source.donViTinh } : {}),
-      ...('mucTieuValue' in source ? { muc_tieu: mucTieuStr } : {}),
+      ...(mucTieuStr != null ? { muc_tieu: mucTieuStr } : {}),
       // Thưởng QL / nhóm tỉa / nhóm CP theo quy chế (cột không có trong kết quả giữ số nhập tay)
-      ...computeBcscThuongTheoCongThuc(index, tyLeDat),
+      ...computeBcscThuongTheoCongThuc(index, tyLeDat, source.thucTeValue),
     };
-    if (thucTeStr == null) return base;
+    if (thucTeStr == null) {
+      // Dòng xuất khẩu không còn so ĐBĐT — phiếu chưa có kg thì xoá số cũ (thùng) để khỏi lẫn đơn vị.
+      return source.tenHangMuc ? { ...base, thuc_te: null, phan_tram: null, danh_gia: null } : base;
+    }
     return {
       ...base,
       thuc_te: thucTeStr,
       phan_tram: phanTram,
-      danh_gia: 'mucTieuValue' in source ? danhGia : (danhGia ?? row.danh_gia),
+      danh_gia: danhGia ?? row.danh_gia,
     };
   });
 }

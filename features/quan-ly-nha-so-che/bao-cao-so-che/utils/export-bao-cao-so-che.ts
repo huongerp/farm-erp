@@ -4,8 +4,8 @@
 import type { FarmBaoCaoSoChe } from '../core/types';
 import { ghiXlsxCoBangHinh } from '../../../../lib/export/xlsx-bang-hinh';
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
-import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types';
-import { findBaoCaoNhanCongByBranchAndDate, findDuBaoSlDongThungByBranchAndDate, extractLaborSnapshotFromBcnc, extractBcncTableGhiChuRows, computeBaoCaoSoCheKpis, buildBaoCaoSoCheKpiThuongPresetSources, enrichBaoCaoSoCheKpiThuongRows } from '../core/bcsc-kpi';
+import { findBaoCaoNhanCongByBranchAndDate, computeTyLeXuatKhauPct, extractLaborSnapshotFromBcnc, extractBcncTableGhiChuRows, computeBaoCaoSoCheKpis, buildBaoCaoSoCheKpiThuongPresetSources, enrichBaoCaoSoCheKpiThuongRows } from '../core/bcsc-kpi';
+import type { KpiMucTieu } from '../core/kpi-muc-tieu-cai-dat';
 import { SO_LIEU_BUONG_ROW_DEFS, BCSC_SO_LIEU_STT_OFFSET, BCSC_KPI_STT_OFFSET } from '../core/so-lieu-row-meta';
 import { enrichPhamCapRowsWithDerived, sumPhamCapDisplayTotals } from '../core/pham-cap-derived';
 import { sumTienThuongKpiThuong } from '../core/types';
@@ -31,7 +31,8 @@ export function fileName(data: FarmBaoCaoSoChe): string {
 export async function exportBaoCaoSoCheToXLSX(
   data: FarmBaoCaoSoChe,
   bcncList: FarmBaoCaoNhanCong[],
-  dbdtList: FarmDuBaoSlDongThung[] = []
+  /** Mục tiêu KPI theo cài đặt farm × ngày phiếu (null = farm chưa cài). */
+  mucTieuCaiDat: KpiMucTieu | null = null
 ): Promise<void> {
   const XLSX = await import('xlsx');
   const t = i18n.t.bind(i18n);
@@ -41,7 +42,6 @@ export async function exportBaoCaoSoCheToXLSX(
   const slipU = data.don_vi_tinh?.trim() || dvtThung;
 
   const bcnc = findBaoCaoNhanCongByBranchAndDate(bcncList, data.ngay, data.id_chi_nhanh);
-  const dbsdtRecord = findDuBaoSlDongThungByBranchAndDate(dbdtList, data.ngay, data.id_chi_nhanh);
   const labor = bcnc ? extractLaborSnapshotFromBcnc(bcnc) : null;
   const [g1, g2, g3, g4] = extractBcncTableGhiChuRows(bcnc);
   const hdrChiSo = [
@@ -60,7 +60,8 @@ export async function exportBaoCaoSoCheToXLSX(
     buildBaoCaoSoCheKpiThuongPresetSources(
       kpis,
       data.danh_gia_loi_qc_pct,
-      dbsdtRecord
+      computeTyLeXuatKhauPct(data.pham_cap),
+      mucTieuCaiDat
     )
   );
   const tongThuong = sumTienThuongKpiThuong(kpiThuong);

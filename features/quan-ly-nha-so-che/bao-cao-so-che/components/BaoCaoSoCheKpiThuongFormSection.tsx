@@ -51,7 +51,7 @@ interface Props {
   setValue: UseFormSetValue<BaoCaoSoCheFormValues>;
   i18nPrefix: string;
   /**
-   * 3 nguồn tự tính cho 3 hàng preset (index 0 → NS sơ chế, 1 → lỗi QC, 2 → tỷ lệ thu hồi).
+   * 3 nguồn tự tính cho 3 hàng preset (index 0 → NS sơ chế, 1 → lỗi QC, 2 → số lượng thùng xuất khẩu).
    */
   presetSources: [BcscKpiThuongPresetSource, BcscKpiThuongPresetSource, BcscKpiThuongPresetSource];
   disabled?: boolean;
@@ -91,21 +91,28 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
         rows[index]?.muc_tieu ?? null
       );
       // Thưởng QL / nhóm tỉa / nhóm CP theo quy chế — lưu DB khớp với số hiển thị
-      const thuong = computeBcscThuongTheoCongThuc(index, tyLeDat);
+      const thuong = computeBcscThuongTheoCongThuc(index, tyLeDat, source.thucTeValue);
       for (const [key, value] of Object.entries(thuong) as [keyof typeof thuong, number][]) {
         setValue(`kpi_thuong.${index}.${key}`, value, { shouldDirty: false, shouldTouch: false });
+      }
+      if (source.tenHangMuc && rows[index]?.ten_hang_muc !== source.tenHangMuc) {
+        setValue(`kpi_thuong.${index}.ten_hang_muc`, source.tenHangMuc, { shouldDirty: false, shouldTouch: false });
       }
       if (source.donViTinh) {
         setValue(`kpi_thuong.${index}.don_vi_tinh`, source.donViTinh, { shouldDirty: false, shouldTouch: false });
       }
-      if ('mucTieuValue' in source) {
-        setValue(`kpi_thuong.${index}.muc_tieu`, mucTieuStr, { shouldDirty: false, shouldTouch: false });
-        setValue(`kpi_thuong.${index}.phan_tram`, phanTram, { shouldDirty: false, shouldTouch: false });
-      } else if (mucTieuStr != null && mucTieuStr !== (rows[index]?.muc_tieu ?? null)) {
+      if (mucTieuStr != null && mucTieuStr !== (rows[index]?.muc_tieu ?? null)) {
         // Mục tiêu theo cài đặt farm × ngày hiệu lực → ghi đè số nhập tay để lưu khớp.
         setValue(`kpi_thuong.${index}.muc_tieu`, mucTieuStr, { shouldDirty: false, shouldTouch: false });
       }
-      if (thucTeStr == null) return;
+      if (thucTeStr == null) {
+        // Dòng xuất khẩu chưa có kg phẩm cấp → xoá số cũ (đơn vị thùng của cách tính trước).
+        if (source.tenHangMuc) {
+          setValue(`kpi_thuong.${index}.thuc_te`, null, { shouldDirty: false, shouldTouch: false });
+          setValue(`kpi_thuong.${index}.phan_tram`, null, { shouldDirty: false, shouldTouch: false });
+        }
+        return;
+      }
       setValue(`kpi_thuong.${index}.thuc_te`, thucTeStr, { shouldDirty: false, shouldTouch: false });
       if (phanTram != null) {
         setValue(`kpi_thuong.${index}.phan_tram`, phanTram, { shouldDirty: false, shouldTouch: false });
@@ -175,8 +182,8 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                     : '—'
                   : null;
 
-                /* Mục tiêu tự lấy (vd. Tỷ lệ thu hồi = số thùng dự báo ĐBĐT) → chỉ đọc */
-                const mucTieuAuto = isPreset && source != null && 'mucTieuValue' in source;
+                /* Mục tiêu cố định theo quy chế (dòng thùng xuất khẩu 85%) → chỉ đọc */
+                const mucTieuAuto = isPreset && !!source?.tenHangMuc && presetDerived!.mucTieuStr != null;
                 /* Mục tiêu theo cài đặt (super admin cài theo farm × ngày hiệu lực) → chỉ đọc */
                 const mucTieuCaiDat = isPreset && !mucTieuAuto && presetDerived!.mucTieuStr != null;
                 const mucTieuDisplay = mucTieuAuto || mucTieuCaiDat
@@ -188,7 +195,7 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                 const danhGiaPreset = isPreset ? presetDerived!.danhGia : null;
                 /* Cột thưởng tự tính theo quy chế → chỉ đọc (dòng thêm tay vẫn nhập) */
                 const thuongCongThuc = isPreset
-                  ? computeBcscThuongTheoCongThuc(index, presetDerived!.tyLeDat)
+                  ? computeBcscThuongTheoCongThuc(index, presetDerived!.tyLeDat, source?.thucTeValue)
                   : {};
                 const pctPreset = isPreset
                   ? presetDerived!.phanTram

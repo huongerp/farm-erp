@@ -36,11 +36,10 @@ import { BaoCaoSoChePhamCapFormSection } from './BaoCaoSoChePhamCapTables';
 import { sumPhamCapDisplayTotals } from '../core/pham-cap-derived';
 import {
   findBaoCaoNhanCongByBranchAndDate,
-  findDuBaoSlDongThungByBranchAndDate,
+  computeTyLeXuatKhauPct,
   computeBaoCaoSoCheKpis,
   buildBaoCaoSoCheKpiThuongPresetSources,
 } from '../core/bcsc-kpi';
-import { useDuBaoSlDongThungList } from '../../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
 import { usePhieuNhapPhamCapRef } from '../hooks/use-phieu-nhap-pham-cap-ref';
 import { useKpiMucTieuCaiDat } from '../hooks/use-kpi-muc-tieu';
 import { mucTieuKpiTheoNgay } from '../core/kpi-muc-tieu-cai-dat';
@@ -136,7 +135,6 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
     [soLieuMeta]
   );
   const { data: bcncList = [] } = useBaoCaoNhanCongList();
-  const { data: dbsdtList = [] } = useDuBaoSlDongThungList();
   const { data: phieuNhapByPhamCap = {}, isLoading: phieuNhapRefLoading } = usePhieuNhapPhamCapRef(
     ngay,
     idChiNhanh
@@ -170,10 +168,8 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
     [tongThungQD, bcnc, tongKg, tongLuong]
   );
 
-  const dbsdtRecord = useMemo(
-    () => findDuBaoSlDongThungByBranchAndDate(dbsdtList, ngay ?? '', idChiNhanh ?? ''),
-    [dbsdtList, ngay, idChiNhanh]
-  );
+  // KPI «Số lượng thùng xuất khẩu» = % Nải + % CP (theo kg) của bảng phẩm cấp đang nhập.
+  const tyLeXuatKhauPct = useMemo(() => computeTyLeXuatKhauPct(phamCap), [phamCap]);
 
   // Mục tiêu KPI theo cài đặt farm × ngày hiệu lực (super admin cài, migration 103); null = chưa cài → nhập tay.
   const { data: kpiMucTieuCaiDat } = useKpiMucTieuCaiDat();
@@ -193,10 +189,10 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
           : Number.isFinite(Number(danhGiaLoiQcPct))
             ? Number(danhGiaLoiQcPct)
             : null,
-        dbsdtRecord,
+        tyLeXuatKhauPct,
         mucTieuCaiDat
       ),
-    [kpis, qcGscl, danhGiaLoiQcPct, dbsdtRecord, mucTieuCaiDat]
+    [kpis, qcGscl, danhGiaLoiQcPct, tyLeXuatKhauPct, mucTieuCaiDat]
   );
 
   useEffect(() => {

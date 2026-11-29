@@ -3,6 +3,7 @@ import {
   computeBaoCaoSoCheKpis,
   buildBaoCaoSoCheKpiThuongPresetSources,
   enrichBaoCaoSoCheKpiThuongRows,
+  computeTyLeXuatKhauPct,
 } from '../../bao-cao-so-che/core/bcsc-kpi';
 import { BCSC_KPI_THUONG_PRESETS } from '../../bao-cao-so-che/core/kpi-thuong-presets';
 import { sumPhamCapDisplayTotals } from '../../bao-cao-so-che/core/pham-cap-derived';
@@ -156,11 +157,7 @@ function minimalDbdt(overrides: Partial<FarmDuBaoSlDongThung> = {}): FarmDuBaoSl
   };
 }
 
-function expectedEnrichedRows(
-  bcsc: FarmBaoCaoSoChe,
-  bcnc: FarmBaoCaoNhanCong | null,
-  dbdt: FarmDuBaoSlDongThung | null
-) {
+function expectedEnrichedRows(bcsc: FarmBaoCaoSoChe, bcnc: FarmBaoCaoNhanCong | null) {
   const phamCapTotals = sumPhamCapDisplayTotals(bcsc.pham_cap ?? []);
   const tongThungQD = phamCapTotals.so_thung_quy_doi;
   const tongKg = phamCapTotals.tong_kg;
@@ -168,7 +165,7 @@ function expectedEnrichedRows(
   const presetSources = buildBaoCaoSoCheKpiThuongPresetSources(
     kpis,
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
-    dbdt
+    computeTyLeXuatKhauPct(bcsc.pham_cap)
   );
   return enrichBaoCaoSoCheKpiThuongRows(bcsc.kpi_thuong ?? [], presetSources);
 }
@@ -180,46 +177,49 @@ describe('mergeThongKeSanXuatRows — KPI enrich', () => {
     const dbdt = minimalDbdt();
 
     const [row] = mergeThongKeSanXuatRows([bcnc], [bcsc], [dbdt]);
-    const expected = expectedEnrichedRows(bcsc, bcnc, dbdt);
+    const expected = expectedEnrichedRows(bcsc, bcnc);
 
     expect(row.kpiSnapshot?.rows[0].thuc_te).toBe(expected[0].thuc_te);
     expect(row.kpiSnapshot?.rows[1].thuc_te).toBe(expected[1].thuc_te);
     expect(row.kpiSnapshot?.rows[2].thuc_te).toBe(expected[2].thuc_te);
     expect(row.kpiSnapshot?.rows[0].thuc_te).not.toBe('1');
-    // Tỷ lệ thu hồi: thực tế = số thùng quy đổi phẩm cấp (35); dự báo 0 thùng → không so
-    expect(row.kpiSnapshot?.rows[2].thuc_te).toBe('35');
-    expect(row.kpiSnapshot?.rows[2].muc_tieu).toBe('0');
-    expect(row.kpiSnapshot?.rows[2].phan_tram).toBeNull();
-    expect(row.kpiSnapshot?.rows[2].danh_gia).toBeNull();
+    // Thùng xuất khẩu: phẩm cấp chỉ có «TP» (không Nải/CP) → 0%, mục tiêu cố định 85%
+    expect(row.kpiSnapshot?.rows[2].thuc_te).toBe('0');
+    expect(row.kpiSnapshot?.rows[2].muc_tieu).toBe('85');
+    expect(row.kpiSnapshot?.rows[2].phan_tram).toBe(0);
+    expect(row.kpiSnapshot?.rows[2].danh_gia).toBe('Không đạt');
     expect(row.kpiSnapshot?.rows[1].thuc_te).toBe('0.5');
   });
 
-  it('tính lại phan_tram và đánh giá từ thực tế đã enrich', () => {
-    const bcnc = minimalBcnc();
-    const bcsc = minimalBcsc();
-    const dbdt = minimalDbdt({
-      so_buong_can_mau: 10,
-      tong_can_nang_mau: 100,
-      tong_buong_nhap_thuc_te: 100,
-      ty_le_thu_hoi_thuc_te: 0.9,
-      quy_cach_dong_thung_thuc_te: 10,
-      tong_so_thung_thuc_te: 90,
+  it('dòng 3 «Số lượng thùng xuất khẩu» = % Nải + % CP theo kg, mục tiêu 85%, Đạt + thưởng từ 80%', () => {
+    const pc = (ten: string, soThung: number, thuTu: number) => ({
+      id: `pc-${thuTu}`,
+      id_bao_cao: 'bcsc-1',
+      ten_pham_cap: ten,
+      so_tham_chieu: 13,
+      so_thung: soThung,
+      so_thung_quy_doi: soThung,
+      ghi_chu: '',
+      thu_tu: thuTu,
+    });
+    // kg: Nải 650 + CP 390 = 1.040 / tổng 1.300 → 80%
+    const bcsc = minimalBcsc({
+      pham_cap: [pc('Nải', 50, 1), pc('CP', 30, 2), pc('Nội địa', 20, 3)],
+      kpi_thuong: [kpiRow(0), kpiRow(1), kpiRow(2, { ten_hang_muc: 'Tỷ lệ thu hồi', don_vi_tinh: 'thùng' })],
     });
 
-    const [row] = mergeThongKeSanXuatRows([bcnc], [bcsc], [dbdt]);
+    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcsc], [minimalDbdt()]);
     const kpi3 = row.kpiSnapshot?.rows[2];
 
-    // 35 thùng nhập kho so với 90 thùng dự báo → lệch (35 − 90) / 90
-    expect(kpi3?.muc_tieu).toBe('90');
-    expect(kpi3?.thuc_te).toBe('35');
-    expect(kpi3?.don_vi_tinh).toBe('thùng');
-    expect(kpi3?.phan_tram).toBeCloseTo(((35 - 90) / 90) * 100, 4);
-    expect(kpi3?.danh_gia).toBe('Không đạt');
-    expect(row.kpiSnapshot?.tatCaKpiDat).toBe(
-      (row.kpiSnapshot?.rows ?? []).every(
-        (r, i) => i >= 3 || r.danh_gia === 'Đạt' || r.danh_gia === 'Tốt'
-      ) && (row.kpiSnapshot?.tongKpi ?? 0) > 0
-    );
+    expect(kpi3?.ten_hang_muc).toBe('Số lượng thùng xuất khẩu');
+    expect(kpi3?.don_vi_tinh).toBe('%');
+    expect(kpi3?.muc_tieu).toBe('85');
+    expect(kpi3?.thuc_te).toBe('80');
+    expect(kpi3?.phan_tram).toBeCloseTo((80 / 85) * 100, 4);
+    expect(kpi3?.danh_gia).toBe('Đạt');
+    expect(kpi3?.thuong_ql).toBe(Math.round((80 / 85) * 12143));
+    expect(kpi3?.thuong_nhom_tia).toBe(Math.round((80 / 85) * 21429));
+    expect(kpi3?.thuong_nhom_cp).toBe(0);
   });
 });
 

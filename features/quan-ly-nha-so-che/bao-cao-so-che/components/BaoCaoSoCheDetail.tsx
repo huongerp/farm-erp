@@ -16,6 +16,8 @@ import { useCopyBaoCaoSoCheToNextDay, useUpdateBaoCaoSoCheTrangThai } from '../h
 import { useBaoCaoNhanCongList } from '../../bao-cao-nhan-cong/hooks/use-bao-cao-nhan-cong';
 import { useDuBaoSlDongThungList } from '../../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
 import { usePhieuNhapPhamCapRef } from '../hooks/use-phieu-nhap-pham-cap-ref';
+import { useKpiMucTieuCaiDat } from '../hooks/use-kpi-muc-tieu';
+import { mucTieuKpiTheoNgay } from '../core/kpi-muc-tieu-cai-dat';
 import BaoCaoNhanCongChuyenTable from '../../bao-cao-nhan-cong/components/BaoCaoNhanCongChuyenTable';
 import DuBaoSlDongThungBangTinhTable from '../../du-bao-sl-dong-thung/components/DuBaoSlDongThungBangTinhTable';
 import BaoCaoSoCheBcncKpiReadout from './BaoCaoSoCheBcncKpiReadout';
@@ -49,6 +51,7 @@ import {
   findDuBaoSlDongThungByBranchAndDate,
   computeBaoCaoSoCheKpis,
   buildBaoCaoSoCheKpiThuongPresetSources,
+  computeTyLeXuatKhauPct,
   enrichBaoCaoSoCheKpiThuongRows,
 } from '../core/bcsc-kpi';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
@@ -125,14 +128,22 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
    * Enrich 3 preset KPI rows with live-computed thực tế + đánh giá.
    * This ensures the detail always shows correct values regardless of what is stored in DB.
    */
+  // Mục tiêu KPI theo cài đặt farm × ngày — giống form, để chi tiết không lệch mục tiêu với form.
+  const { data: kpiMucTieuCaiDat } = useKpiMucTieuCaiDat();
+  const mucTieuCaiDat = useMemo(
+    () => mucTieuKpiTheoNgay(kpiMucTieuCaiDat, idChiNhanhStr, data.ngay),
+    [kpiMucTieuCaiDat, idChiNhanhStr, data.ngay]
+  );
+
   const kpiPresetSources = useMemo(
     () =>
       buildBaoCaoSoCheKpiThuongPresetSources(
         kpis,
         data.danh_gia_loi_qc_pct,
-        dbsdtRecord
+        computeTyLeXuatKhauPct(data.pham_cap),
+        mucTieuCaiDat
       ),
-    [kpis, data.danh_gia_loi_qc_pct, dbsdtRecord]
+    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, mucTieuCaiDat]
   );
 
   const enrichedKpiRows = useMemo(() => {

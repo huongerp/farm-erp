@@ -25,7 +25,7 @@ describe('computeBcscThuongTheoCongThuc', () => {
       thuong_nhom_tia: 0,
       thuong_nhom_cp: 0,
     });
-    expect(computeBcscThuongTheoCongThuc(2, (324 / 284) * 100)).toEqual({
+    expect(computeBcscThuongTheoCongThuc(2, (88 / 85) * 100, 88)).toEqual({
       thuong_ql: 12143,
       thuong_nhom_tia: 21429,
       thuong_nhom_cp: 0,
@@ -35,9 +35,17 @@ describe('computeBcscThuongTheoCongThuc', () => {
     expect(computeBcscThuongTheoCongThuc(0, 89)).toEqual({ thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 0 });
     expect(computeBcscThuongTheoCongThuc(0, 90.21).thuong_nhom_tia).toBe(Math.round(0.9021 * 10714));
   });
-  it('dòng thu hồi giữ ngưỡng 85%', () => {
-    expect(computeBcscThuongTheoCongThuc(2, 86).thuong_nhom_tia).toBe(Math.round(0.86 * 21429));
-    expect(computeBcscThuongTheoCongThuc(2, 84.9).thuong_nhom_tia).toBe(0);
+  it('dòng thùng xuất khẩu: thực tế dưới 80% → 0, từ 80% → (thực tế ÷ 85) × mức, ≥ 85% → đủ mức', () => {
+    const dong3 = (tt: number) => computeBcscThuongTheoCongThuc(2, (tt / 85) * 100, tt);
+    expect(dong3(79.87)).toEqual({ thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 0 });
+    expect(dong3(80)).toEqual({
+      thuong_ql: Math.round((80 / 85) * 12143),
+      thuong_nhom_tia: Math.round((80 / 85) * 21429),
+      thuong_nhom_cp: 0,
+    });
+    expect(dong3(90)).toEqual({ thuong_ql: 12143, thuong_nhom_tia: 21429, thuong_nhom_cp: 0 });
+    // Thiếu thực tế → không thưởng dù có tỷ lệ đạt
+    expect(computeBcscThuongTheoCongThuc(2, 100)).toEqual({ thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 0 });
   });
   it('NS đạt đủ → cả 3 nhóm có thưởng', () => {
     expect(computeBcscThuongTheoCongThuc(0, 100)).toEqual({

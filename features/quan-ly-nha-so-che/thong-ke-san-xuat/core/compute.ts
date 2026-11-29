@@ -11,6 +11,7 @@ import { displayLoaiTotalsOnCt } from '../../bao-cao-nhan-cong/core/ct-sub';
 import {
   computeBaoCaoSoCheKpis,
   buildBaoCaoSoCheKpiThuongPresetSources,
+  computeTyLeXuatKhauPct,
   enrichBaoCaoSoCheKpiThuongRows,
 } from '../../bao-cao-so-che/core/bcsc-kpi';
 import { sumPhamCapDisplayTotals } from '../../bao-cao-so-che/core/pham-cap-derived';
@@ -50,8 +51,7 @@ const BCSC_KPI_PRESET_COUNT = 3;
 
 function buildKpiSnapshot(
   bcsc: FarmBaoCaoSoChe,
-  bcnc: FarmBaoCaoNhanCong | null,
-  dbdt: FarmDuBaoSlDongThung | null
+  bcnc: FarmBaoCaoNhanCong | null
 ): KpiSnapshot {
   const rawRows = bcsc.kpi_thuong ?? [];
   const phamCapTotals = sumPhamCapDisplayTotals(bcsc.pham_cap ?? []);
@@ -64,7 +64,7 @@ function buildKpiSnapshot(
   const presetSources = buildBaoCaoSoCheKpiThuongPresetSources(
     kpis,
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
-    dbdt
+    computeTyLeXuatKhauPct(bcsc.pham_cap)
   );
   const enriched = enrichBaoCaoSoCheKpiThuongRows(rawRows, presetSources);
   const rows = enriched.map((row, index) => {
@@ -119,7 +119,7 @@ export function mergeThongKeSanXuatRows(
       bcsc: v.bcsc,
       dbdt: v.dbdt,
       bcncSnapshot: v.bcnc ? buildBcncSnapshot(v.bcnc) : null,
-      kpiSnapshot: v.bcsc ? buildKpiSnapshot(v.bcsc, v.bcnc, v.dbdt) : null,
+      kpiSnapshot: v.bcsc ? buildKpiSnapshot(v.bcsc, v.bcnc) : null,
       dbdtKpi: v.dbdt ? computeDuBaoSlDongThungKpiFromFarm(v.dbdt) : null,
     }))
     .sort((a, b) => b.ngay.localeCompare(a.ngay) || a.ten_chi_nhanh.localeCompare(b.ten_chi_nhanh));

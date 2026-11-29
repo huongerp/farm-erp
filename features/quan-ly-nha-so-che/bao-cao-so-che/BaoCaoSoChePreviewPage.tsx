@@ -1,7 +1,7 @@
 /**
  * Trang in báo cáo sơ chế. Route: /quan-ly-nha-so-che/bao-cao-so-che/preview/:id?loai=tong-hop|nhan-cong-so-che|pham-cap-kpi — khung in dùng chung (khổ, hướng, lề, phông, cỡ chữ, cột chỉnh trên bảng cài đặt).
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FileSpreadsheet } from 'lucide-react';
@@ -9,7 +9,8 @@ import PhieuInPage from '../../../components/shared/phieu-in/PhieuInPage';
 import { formatYmdToDisplay } from '../../../lib/utils';
 import { useBaoCaoSoCheById } from './hooks/use-bao-cao-so-che';
 import { useBaoCaoNhanCongList } from '../bao-cao-nhan-cong/hooks/use-bao-cao-nhan-cong';
-import { useDuBaoSlDongThungList } from '../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
+import { useKpiMucTieuCaiDat } from './hooks/use-kpi-muc-tieu';
+import { mucTieuKpiTheoNgay } from './core/kpi-muc-tieu-cai-dat';
 import { exportBaoCaoSoCheToXLSX, fileName } from './utils/export-bao-cao-so-che';
 import BaoCaoSoChePreviewContent from './components/BaoCaoSoChePreviewContent';
 import { docLoaiIn } from './core/mau-in';
@@ -25,7 +26,11 @@ const BaoCaoSoChePreviewPage: React.FC = () => {
   const tieuDe = t(`baoCaoSoChe.mauIn.ten.${loai}`);
   const { data, isLoading, isError, error, refetch } = useBaoCaoSoCheById(id ?? undefined);
   const { data: bcncList = [] } = useBaoCaoNhanCongList();
-  const { data: dbdtList = [] } = useDuBaoSlDongThungList();
+  const { data: kpiMucTieuCaiDat } = useKpiMucTieuCaiDat();
+  const mucTieuCaiDat = useMemo(
+    () => (data ? mucTieuKpiTheoNgay(kpiMucTieuCaiDat, data.id_chi_nhanh, data.ngay) : null),
+    [kpiMucTieuCaiDat, data]
+  );
 
   const loi = isError
     ? (error?.message ?? t('baoCaoSoChe.preview.loadError'))
@@ -45,11 +50,11 @@ const BaoCaoSoChePreviewPage: React.FC = () => {
       onRetry={isError ? () => void refetch() : undefined}
       taiThem={
         data
-          ? [{ key: 'xlsx', label: 'XLSX', icon: <FileSpreadsheet size={16} />, onClick: () => exportBaoCaoSoCheToXLSX(data, bcncList, dbdtList) }]
+          ? [{ key: 'xlsx', label: 'XLSX', icon: <FileSpreadsheet size={16} />, onClick: () => exportBaoCaoSoCheToXLSX(data, bcncList, mucTieuCaiDat) }]
           : undefined
       }
     >
-      {data && <BaoCaoSoChePreviewContent loai={loai} data={data} bcncList={bcncList} dbdtList={dbdtList} />}
+      {data && <BaoCaoSoChePreviewContent loai={loai} data={data} bcncList={bcncList} mucTieuCaiDat={mucTieuCaiDat} />}
     </PhieuInPage>
   );
 };

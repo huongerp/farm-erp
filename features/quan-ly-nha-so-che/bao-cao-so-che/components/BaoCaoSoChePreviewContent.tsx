@@ -6,11 +6,11 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FarmBaoCaoSoChe } from '../core/types';
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
-import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types';
 import { getBcscPreviewSignLabels } from '../core/bcsc-preview-layout';
+import type { KpiMucTieu } from '../core/kpi-muc-tieu-cai-dat';
 import {
   findBaoCaoNhanCongByBranchAndDate,
-  findDuBaoSlDongThungByBranchAndDate,
+  computeTyLeXuatKhauPct,
   extractLaborSnapshotFromBcnc,
   extractBcncTableGhiChuRows,
   computeBaoCaoSoCheKpis,
@@ -34,7 +34,8 @@ interface Props {
   loai: LoaiIn;
   data: FarmBaoCaoSoChe;
   bcncList: FarmBaoCaoNhanCong[];
-  dbdtList: FarmDuBaoSlDongThung[];
+  /** Mục tiêu KPI theo cài đặt farm × ngày phiếu (null = farm chưa cài → mục tiêu đã lưu). */
+  mucTieuCaiDat?: KpiMucTieu | null;
 }
 
 function fmtNum(n: number | null | undefined): string {
@@ -82,7 +83,7 @@ function MetricTablePrint({
   );
 }
 
-const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, dbdtList }) => {
+const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, mucTieuCaiDat = null }) => {
   const { t } = useTranslation();
   const muc = new Set(MUC_THEO_LOAI[loai]);
   const dvtThung = t('baoCaoSoChe.preview.dvtThung');
@@ -91,10 +92,6 @@ const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, dbdt
   const bcnc = useMemo(
     () => findBaoCaoNhanCongByBranchAndDate(bcncList, data.ngay, data.id_chi_nhanh),
     [bcncList, data.ngay, data.id_chi_nhanh]
-  );
-  const dbsdtRecord = useMemo(
-    () => findDuBaoSlDongThungByBranchAndDate(dbdtList, data.ngay, data.id_chi_nhanh),
-    [dbdtList, data.ngay, data.id_chi_nhanh]
   );
   const labor = useMemo(() => (bcnc ? extractLaborSnapshotFromBcnc(bcnc) : null), [bcnc]);
   const bcncGhiChu = useMemo(() => extractBcncTableGhiChuRows(bcnc), [bcnc]);
@@ -114,9 +111,10 @@ const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, dbdt
       buildBaoCaoSoCheKpiThuongPresetSources(
         kpis,
         data.danh_gia_loi_qc_pct,
-        dbsdtRecord
+        computeTyLeXuatKhauPct(data.pham_cap),
+        mucTieuCaiDat
       ),
-    [kpis, data.danh_gia_loi_qc_pct, dbsdtRecord]
+    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, mucTieuCaiDat]
   );
   const kpiThuongSorted = useMemo(
     () =>

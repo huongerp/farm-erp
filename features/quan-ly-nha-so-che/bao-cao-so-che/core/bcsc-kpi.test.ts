@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { extractLaborSnapshotFromBcnc, resolveBcscPresetKpiDerivedFields } from './bcsc-kpi';
+import {
+  buildBaoCaoSoCheKpiThuongPresetSources,
+  computeTyLeXuatKhauPct,
+  extractLaborSnapshotFromBcnc,
+  resolveBcscPresetKpiDerivedFields,
+} from './bcsc-kpi';
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
 
 function minimalBcnc(overrides: Partial<FarmBaoCaoNhanCong> = {}): FarmBaoCaoNhanCong {
@@ -91,30 +96,60 @@ describe('extractLaborSnapshotFromBcnc — congQdTongNgay', () => {
   });
 });
 
-describe('resolveBcscPresetKpiDerivedFields — Tỷ lệ thu hồi (mục tiêu = số thùng dự báo)', () => {
-  const src = (thucTe: number | null, duBao: number | null) => ({
-    thucTeValue: thucTe,
-    mucTieuValue: duBao,
-    isHigherBetter: true,
+describe('computeTyLeXuatKhauPct — % Nải + % CP theo kg', () => {
+  const pc = (ten_pham_cap: string, so_thung: number, so_tham_chieu = 13) => ({ ten_pham_cap, so_thung, so_tham_chieu });
+
+  it('phiếu 26/11: Nải 7.761 kg + CP 4.719 kg / 15.626 kg → 79,87%', () => {
+    const r = computeTyLeXuatKhauPct([
+      pc('Nải', 597),
+      pc('CP', 363),
+      pc('CL', 0),
+      pc('Nội địa', 194),
+      pc('Nội địa 8kg', 104, 6),
+      pc('18KG', 0),
+    ]);
+    expect(r).toBeCloseTo(((7761 + 4719) / 15626) * 100, 6);
   });
 
-  it('510 thùng nhập kho so với 417 thùng dự báo → +22,30%, Đạt (bỏ qua mục tiêu đã lưu)', () => {
-    const r = resolveBcscPresetKpiDerivedFields(src(510, 417), '90');
-    expect(r.mucTieuStr).toBe('417');
-    expect(r.thucTeStr).toBe('510');
-    expect(r.phanTram).toBeCloseTo(22.3022, 4);
-    expect(r.danhGia).toBe('Đạt');
+  it('khớp tên không phân biệt hoa thường / khoảng trắng / dạng dấu tổ hợp (NFD)', () => {
+    const r = computeTyLeXuatKhauPct([pc(' NẢI '.normalize('NFD'), 10), pc('cp', 10), pc('Nội địa', 20)]);
+    expect(r).toBeCloseTo(50, 6);
   });
 
-  it('nhập kho ít hơn dự báo → % âm, Không đạt', () => {
-    const r = resolveBcscPresetKpiDerivedFields(src(400, 417), null);
-    expect(r.phanTram).toBeCloseTo(-4.0767, 4);
+  it('chưa có kg nào → null; có kg nhưng không có Nải/CP → 0', () => {
+    expect(computeTyLeXuatKhauPct([])).toBeNull();
+    expect(computeTyLeXuatKhauPct([pc('Nải', 0), pc('CP', 0)])).toBeNull();
+    expect(computeTyLeXuatKhauPct([pc('Nội địa', 10)])).toBe(0);
+  });
+});
+
+describe('dòng 3 «Số lượng thùng xuất khẩu» — mục tiêu 85%, Đạt từ 80%', () => {
+  const kpis = {
+    thungThanhPham: null,
+    nsThungCongNgay: null,
+    nsThungGioCong: null,
+    nsBinhQuanNguoiGio: null,
+    tongLuong: null,
+    chiPhiNhanCongPerKg: null,
+  };
+  const dong3 = (tyLe: number | null) => {
+    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, tyLe)[2];
+    return resolveBcscPresetKpiDerivedFields(src, 'cũ');
+  };
+
+  it('79,87% → % đạt = 79,87 ÷ 85, Không đạt', () => {
+    const r = dong3(79.87);
+    expect(r.mucTieuStr).toBe('85');
+    expect(r.phanTram).toBeCloseTo((79.87 / 85) * 100, 4);
     expect(r.danhGia).toBe('Không đạt');
   });
 
-  it('chưa có phiếu dự báo → mục tiêu, %, đánh giá trống; thực tế vẫn hiện', () => {
-    const r = resolveBcscPresetKpiDerivedFields(src(510, null), '90');
-    expect(r).toEqual({ thucTeStr: '510', mucTieuStr: null, phanTram: null, danhGia: null, tyLeDat: null });
+  it('đúng 80% → Đạt (dù dưới mục tiêu 85%)', () => {
+    expect(dong3(80).danhGia).toBe('Đạt');
+  });
+
+  it('chưa có phẩm cấp → không có thực tế / % / đánh giá, mục tiêu vẫn 85', () => {
+    expect(dong3(null)).toEqual({ thucTeStr: null, mucTieuStr: '85', phanTram: null, danhGia: null, tyLeDat: null });
   });
 });
 

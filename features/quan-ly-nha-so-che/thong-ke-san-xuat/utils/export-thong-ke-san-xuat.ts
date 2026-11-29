@@ -11,6 +11,7 @@ import type { ThongKeSanXuatSummary, ThongKeSanXuatRow } from '../core/types';
 import { kpiThucTeDisplay } from '../core/kpi-display';
 import { escapeHtml as e } from '../../../../lib/escape-html';
 import { bangHinhHtml } from '../../../../lib/phieu-in/bang-hinh';
+import { chonDiemNgatTrang } from './ngat-trang-pdf';
 
 // ─── Style constants ──────────────────────────────────────────────────────────
 
@@ -50,7 +51,7 @@ const DAILY_COL_HEADERS = [
   'Lỗi QC%',
   'NS SC',
   'TL nải lỗi',
-  'TL thu hồi',
+  'TL thùng XK',
   'KPI',
   'Thưởng (4 nhóm)',
   'Cân BQ (g)',
@@ -527,7 +528,12 @@ export async function exportThongKeSanXuatToPDF(
   try {
     const docEl = iframe.contentDocument?.body;
     if (!docEl) throw new Error('iframe body not available');
-    const canvas = await html2canvas(docEl, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+    const SCALE = 2;
+    // Mép dưới từng dòng bảng / khối mục (px canvas) — điểm cắt trang không chia đôi dòng chữ.
+    const gocY = docEl.getBoundingClientRect().top;
+    const diemAnToan = Array.from(docEl.querySelectorAll('tr, h1, p, body > div > div'))
+      .map((el) => Math.round((el.getBoundingClientRect().bottom - gocY) * SCALE));
+    const canvas = await html2canvas(docEl, { scale: SCALE, useCORS: true, backgroundColor: '#ffffff', logging: false });
     if (iframe.parentNode) document.body.removeChild(iframe);
 
     const imgData = canvas.toDataURL('image/png');
@@ -545,18 +551,18 @@ export async function exportThongKeSanXuatToPDF(
       doc.addImage(imgData, 'PNG', margin, margin, drawW, drawH);
     } else {
       let yOffset = 0, page = 0;
-      const slicePx = ((pageH - margin * 2) / scale / pxToMm) * 2;
-      while (yOffset < canvas.height) {
-        const sliceH = Math.min(slicePx, canvas.height - yOffset);
+      const slicePx = Math.floor(((pageH - margin * 2) / scale / pxToMm) * SCALE);
+      for (const yEnd of chonDiemNgatTrang(canvas.height, slicePx, diemAnToan)) {
+        const sliceH = yEnd - yOffset;
         const sc = document.createElement('canvas');
         sc.width = canvas.width; sc.height = sliceH;
         const ctx = sc.getContext('2d');
         if (!ctx) break;
         ctx.drawImage(canvas, 0, yOffset, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
-        const sliceMm = (sliceH / 2) * pxToMm * scale;
+        const sliceMm = (sliceH / SCALE) * pxToMm * scale;
         if (page > 0) doc.addPage();
         doc.addImage(sc.toDataURL('image/png'), 'PNG', margin, margin, drawW, sliceMm);
-        yOffset += sliceH; page++;
+        yOffset = yEnd; page++;
       }
     }
     const fname = `thong_ke_san_xuat_${getTodayISODate()}`;
