@@ -15,6 +15,7 @@ import {
   enrichBaoCaoSoCheKpiThuongRows,
 } from '../../bao-cao-so-che/core/bcsc-kpi';
 import { sumPhamCapDisplayTotals } from '../../bao-cao-so-che/core/pham-cap-derived';
+import { mucTieuKpiTheoNgay, type KpiMucTieuCaiDatRow } from '../../bao-cao-so-che/core/kpi-muc-tieu-cai-dat';
 import { computeKpiPhanTram, sumCotKpiThuong } from '../../shared/kpi-thuong/types';
 import { computeDuBaoSlDongThungKpiFromFarm } from '../../du-bao-sl-dong-thung/core/kpi';
 import type {
@@ -51,7 +52,8 @@ const BCSC_KPI_PRESET_COUNT = 3;
 
 function buildKpiSnapshot(
   bcsc: FarmBaoCaoSoChe,
-  bcnc: FarmBaoCaoNhanCong | null
+  bcnc: FarmBaoCaoNhanCong | null,
+  kpiMucTieuCaiDat: KpiMucTieuCaiDatRow[]
 ): KpiSnapshot {
   const rawRows = bcsc.kpi_thuong ?? [];
   const phamCapTotals = sumPhamCapDisplayTotals(bcsc.pham_cap ?? []);
@@ -64,7 +66,9 @@ function buildKpiSnapshot(
   const presetSources = buildBaoCaoSoCheKpiThuongPresetSources(
     kpis,
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
-    computeTyLeXuatKhauPct(bcsc.pham_cap)
+    computeTyLeXuatKhauPct(bcsc.pham_cap),
+    // Cùng mục tiêu theo farm × ngày như form / chi tiết phiếu (dòng thùng xuất khẩu thay đổi theo farm).
+    mucTieuKpiTheoNgay(kpiMucTieuCaiDat, bcsc.id_chi_nhanh, bcsc.ngay)
   );
   const enriched = enrichBaoCaoSoCheKpiThuongRows(rawRows, presetSources);
   const rows = enriched.map((row, index) => {
@@ -93,7 +97,9 @@ function buildKpiSnapshot(
 export function mergeThongKeSanXuatRows(
   bcncList: FarmBaoCaoNhanCong[],
   bcscList: FarmBaoCaoSoChe[],
-  dbdtList: FarmDuBaoSlDongThung[]
+  dbdtList: FarmDuBaoSlDongThung[],
+  /** Mục tiêu KPI sơ chế theo farm × ngày (`fp_var_bcsc_kpi_muc_tieu`); rỗng = mặc định. */
+  kpiMucTieuCaiDat: KpiMucTieuCaiDatRow[] = []
 ): ThongKeSanXuatRow[] {
   type Slot = { ngay: string; id_chi_nhanh: string; ten_chi_nhanh: string; bcnc: FarmBaoCaoNhanCong | null; bcsc: FarmBaoCaoSoChe | null; dbdt: FarmDuBaoSlDongThung | null };
   const makeKey = (ngay: string, id: string | null) => `${ngay.slice(0, 10)}|${id ?? ''}`;
@@ -119,7 +125,7 @@ export function mergeThongKeSanXuatRows(
       bcsc: v.bcsc,
       dbdt: v.dbdt,
       bcncSnapshot: v.bcnc ? buildBcncSnapshot(v.bcnc) : null,
-      kpiSnapshot: v.bcsc ? buildKpiSnapshot(v.bcsc, v.bcnc) : null,
+      kpiSnapshot: v.bcsc ? buildKpiSnapshot(v.bcsc, v.bcnc, kpiMucTieuCaiDat) : null,
       dbdtKpi: v.dbdt ? computeDuBaoSlDongThungKpiFromFarm(v.dbdt) : null,
     }))
     .sort((a, b) => b.ngay.localeCompare(a.ngay) || a.ten_chi_nhanh.localeCompare(b.ten_chi_nhanh));

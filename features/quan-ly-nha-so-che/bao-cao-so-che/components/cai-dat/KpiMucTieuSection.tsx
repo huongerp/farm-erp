@@ -9,6 +9,7 @@ import { useConfirmStore } from '../../../../../store/useConfirmStore';
 import { parseHeSo } from '../../core/he-so-quy-doi';
 import { BCSC_KPI_THUONG_PRESETS } from '../../core/kpi-thuong-presets';
 import { banCaiDatCuaFarm, mucTieuKpiTheoNgay } from '../../core/kpi-muc-tieu-cai-dat';
+import { BCSC_XUAT_KHAU } from '../../core/kpi-thuong-cong-thuc';
 import { useKpiMucTieuCaiDat, useLuuKpiMucTieu } from '../../hooks/use-kpi-muc-tieu';
 import { demPhieuAnhHuong } from '../../services/kpi-muc-tieu.service';
 
@@ -21,6 +22,17 @@ function docMucTieu(text: string): number | null | undefined {
   return n != null && n > 0 ? n : undefined;
 }
 
+/** Như `docMucTieu` nhưng cho phần trăm 0–100 (ngưỡng nhận cả 0). */
+function docPhanTram(text: string, choPhepKhong: boolean): number | null | undefined {
+  if (text.trim() === '') return null;
+  const n = parseHeSo(text);
+  if (n == null || n > 100) return undefined;
+  return choPhepKhong ? (n >= 0 ? n : undefined) : n > 0 ? n : undefined;
+}
+
+const hienSoBang = (v: number | string | null | undefined, macDinh?: number) =>
+  v != null && v !== '' ? formatNumberVN(Number(v)) : macDinh != null ? `${formatNumberVN(macDinh)}*` : '—';
+
 interface Props {
   idChiNhanh: string;
   /** Mọi farm đang dùng — cho ô «Áp dụng cho tất cả farm». */
@@ -31,7 +43,8 @@ interface Props {
 }
 
 /**
- * Mục tiêu KPI theo farm × ngày hiệu lực (dòng Năng suất sơ chế, Tỷ lệ nải chuỗi lỗi).
+ * Mục tiêu KPI theo farm × ngày hiệu lực (dòng Năng suất sơ chế, Tỷ lệ nải chuỗi lỗi, Số lượng thùng xuất khẩu
+ * + ngưỡng có thưởng).
  * Lưu → ghi bản cài đặt + tính lại các phiếu đã lưu trong khoảng hiệu lực (hỏi xác nhận kèm số phiếu).
  */
 const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm, coQuyen }) => {
@@ -47,6 +60,8 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
 
   const [nangSuatText, setNangSuatText] = useState<string | null>(null);
   const [loiText, setLoiText] = useState<string | null>(null);
+  const [xkText, setXkText] = useState<string | null>(null);
+  const [nguongXkText, setNguongXkText] = useState<string | null>(null);
   const [apDungTu, setApDungTu] = useState(homNay);
   const [tatCaFarm, setTatCaFarm] = useState(false);
   const [dangDem, setDangDem] = useState(false);
@@ -58,11 +73,19 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
   const loi = docMucTieu(lText);
   const loiNs = ns === undefined;
   const loiLoi = loi === undefined;
-  const thieuSo = ns == null && loi == null;
-  const coLoi = loiNs || loiLoi || thieuSo || !apDungTu;
+  const xText = xkText ?? hienSo(dangApDung?.xuatKhau);
+  const ngText = nguongXkText ?? hienSo(dangApDung?.nguongXuatKhau);
+  const xk = docPhanTram(xText, false);
+  const nguongXk = docPhanTram(ngText, true);
+  const loiXk = xk === undefined;
+  const loiNguongXk = nguongXk === undefined;
+  const nguongVuotMucTieu =
+    !loiXk && !loiNguongXk && (nguongXk ?? BCSC_XUAT_KHAU.nguongThucTePct) > (xk ?? BCSC_XUAT_KHAU.mucTieuPct);
+  const thieuSo = ns == null && loi == null && xk == null && nguongXk == null;
+  const coLoi = loiNs || loiLoi || loiXk || loiNguongXk || nguongVuotMucTieu || thieuSo || !apDungTu;
 
   const handleLuu = async () => {
-    if (!coQuyen || coLoi || ns === undefined || loi === undefined) return;
+    if (!coQuyen || coLoi || ns === undefined || loi === undefined || xk === undefined || nguongXk === undefined) return;
     const farmIds = tatCaFarm ? tatCaFarmIds : [idChiNhanh];
     setDangDem(true);
     let soPhieu: number;
@@ -84,9 +107,19 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
       }),
       confirmText: k('xacNhanNut'),
       onConfirm: async () => {
-        await luu.mutateAsync({ caiDat, idChiNhanhList: farmIds, apDungTu, nangSuat: ns, loi });
+        await luu.mutateAsync({
+          caiDat,
+          idChiNhanhList: farmIds,
+          apDungTu,
+          nangSuat: ns,
+          loi,
+          xuatKhau: xk,
+          nguongXuatKhau: nguongXk,
+        });
         setNangSuatText(null);
         setLoiText(null);
+        setXkText(null);
+        setNguongXkText(null);
       },
     });
   };
@@ -104,7 +137,7 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
         <p className="text-sm text-muted-foreground">{t('baoCaoSoChe.loading')}</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Input
               label={`${BCSC_KPI_THUONG_PRESETS[0].ten_hang_muc} (${BCSC_KPI_THUONG_PRESETS[0].don_vi_tinh})`}
               inputMode="decimal"
@@ -122,6 +155,24 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
               placeholder="1"
               disabled={!coQuyen}
               className={cn('text-right tabular-nums', loiLoi && 'border-rose-500')}
+            />
+            <Input
+              label={`${BCSC_XUAT_KHAU.tenHangMuc} (%)`}
+              inputMode="decimal"
+              value={xText}
+              onChange={(e) => setXkText(e.target.value)}
+              placeholder={String(BCSC_XUAT_KHAU.mucTieuPct)}
+              disabled={!coQuyen}
+              className={cn('text-right tabular-nums', (loiXk || nguongVuotMucTieu) && 'border-rose-500')}
+            />
+            <Input
+              label={k('nguongXuatKhau')}
+              inputMode="decimal"
+              value={ngText}
+              onChange={(e) => setNguongXkText(e.target.value)}
+              placeholder={String(BCSC_XUAT_KHAU.nguongThucTePct)}
+              disabled={!coQuyen}
+              className={cn('text-right tabular-nums', (loiNguongXk || nguongVuotMucTieu) && 'border-rose-500')}
             />
             <Input
               type="date"
@@ -145,6 +196,8 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
               </label>
               <div className="flex items-center gap-2">
                 {loiNs || loiLoi ? <span className="text-xs text-rose-600">{k('loiNhap')}</span> : null}
+                {loiXk || loiNguongXk ? <span className="text-xs text-rose-600">{k('loiNhapPhanTram')}</span> : null}
+                {nguongVuotMucTieu ? <span className="text-xs text-rose-600">{k('loiNguongVuot')}</span> : null}
                 <Button
                   type="button"
                   size="sm"
@@ -158,11 +211,14 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
             </div>
           ) : null}
 
-          <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <div className="grid grid-cols-[1fr_1fr_1fr] gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-caption font-medium text-muted-foreground">
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <div className="min-w-[30rem]">
+            <div className="grid grid-cols-[1.2fr_1fr_1fr_1fr_1fr] gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-caption font-medium text-muted-foreground">
               <span>{k('apDungTu')}</span>
               <span className="text-right">{BCSC_KPI_THUONG_PRESETS[0].ten_hang_muc}</span>
               <span className="text-right">{BCSC_KPI_THUONG_PRESETS[1].ten_hang_muc}</span>
+              <span className="text-right">{k('cotXuatKhau')}</span>
+              <span className="text-right">{k('cotNguongXuatKhau')}</span>
             </div>
             {lichSu.length === 0 ? (
               <p className="px-3 py-4 text-center text-xs text-muted-foreground">{k('chuaCai')}</p>
@@ -173,7 +229,7 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
                   return (
                     <div
                       key={String(r.id ?? r.ap_dung_tu)}
-                      className={cn('grid grid-cols-[1fr_1fr_1fr] gap-2 px-3 py-1.5 text-xs tabular-nums', dangAp && 'bg-primary/5 font-medium')}
+                      className={cn('grid grid-cols-[1.2fr_1fr_1fr_1fr_1fr] gap-2 px-3 py-1.5 text-xs tabular-nums', dangAp && 'bg-primary/5 font-medium')}
                     >
                       <span>
                         {formatDate(r.ap_dung_tu)}
@@ -181,12 +237,16 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
                       </span>
                       <span className="text-right">{r.muc_tieu_nang_suat != null ? formatNumberVN(Number(r.muc_tieu_nang_suat)) : '—'}</span>
                       <span className="text-right">{r.muc_tieu_loi != null ? formatNumberVN(Number(r.muc_tieu_loi)) : '—'}</span>
+                      <span className="text-right">{hienSoBang(r.muc_tieu_xuat_khau, BCSC_XUAT_KHAU.mucTieuPct)}</span>
+                      <span className="text-right">{hienSoBang(r.nguong_xuat_khau, BCSC_XUAT_KHAU.nguongThucTePct)}</span>
                     </div>
                   );
                 })}
               </div>
             )}
+            </div>
           </div>
+          {lichSu.length > 0 ? <p className="m-0 text-caption text-muted-foreground">{k('macDinhGhiChu')}</p> : null}
         </>
       )}
     </div>

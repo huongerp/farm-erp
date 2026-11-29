@@ -10,6 +10,7 @@ import {
   BCSC_SO_DONG_MUC_TIEU_CAI_DAT,
   type KpiMucTieuCaiDatRow,
 } from '../core/kpi-muc-tieu-cai-dat';
+import { BCSC_XUAT_KHAU } from '../core/kpi-thuong-cong-thuc';
 
 const TABLE_CAI_DAT = 'fp_var_bcsc_kpi_muc_tieu';
 const TABLE_PHIEU = 'fp_farm_bao_cao_so_che';
@@ -21,7 +22,7 @@ const LO_GHI = 500;
 export async function fetchKpiMucTieuCaiDat(): Promise<KpiMucTieuCaiDatRow[]> {
   const { data, error } = await db
     .from(TABLE_CAI_DAT)
-    .select('id,id_chi_nhanh,ap_dung_tu,muc_tieu_nang_suat,muc_tieu_loi')
+    .select('id,id_chi_nhanh,ap_dung_tu,muc_tieu_nang_suat,muc_tieu_loi,muc_tieu_xuat_khau,nguong_xuat_khau')
     .order('id_chi_nhanh', { ascending: true })
     .order('ap_dung_tu', { ascending: true });
   if (error) throwDbError(error, { resource: `${TABLE_CAI_DAT}.list` });
@@ -85,15 +86,20 @@ export interface LuuKpiMucTieuInput {
   apDungTu: string;
   nangSuat: number | null;
   loi: number | null;
+  /** Dòng Số lượng thùng xuất khẩu (%); null = mặc định 85 / 80. */
+  xuatKhau: number | null;
+  nguongXuatKhau: number | null;
 }
 
 /**
- * Lưu bản mục tiêu cho các farm (ghi đè nếu trùng ngày hiệu lực) rồi tính lại 2 dòng preset
- * (Năng suất, Lỗi) của mọi phiếu farm đó có ngày trong khoảng hiệu lực. Trả số phiếu đã tính lại.
+ * Lưu bản mục tiêu cho các farm (ghi đè nếu trùng ngày hiệu lực) rồi tính lại 3 dòng preset
+ * (Năng suất, Lỗi, Thùng xuất khẩu) của mọi phiếu farm đó có ngày trong khoảng hiệu lực. Trả số phiếu đã tính lại.
  */
 export async function luuKpiMucTieu(input: LuuKpiMucTieuInput): Promise<number> {
-  const { caiDat, idChiNhanhList, apDungTu, nangSuat, loi } = input;
-  if (nangSuat == null && loi == null) throw new Error('Chưa nhập mục tiêu nào');
+  const { caiDat, idChiNhanhList, apDungTu, nangSuat, loi, xuatKhau, nguongXuatKhau } = input;
+  if (nangSuat == null && loi == null && xuatKhau == null && nguongXuatKhau == null) {
+    throw new Error('Chưa nhập mục tiêu nào');
+  }
   const khoang = khoangTheoFarm(caiDat, idChiNhanhList, apDungTu);
 
   const banGhi = khoang.map((k) => ({
@@ -101,13 +107,17 @@ export async function luuKpiMucTieu(input: LuuKpiMucTieuInput): Promise<number> 
     ap_dung_tu: k.tu,
     muc_tieu_nang_suat: nangSuat,
     muc_tieu_loi: loi,
+    muc_tieu_xuat_khau: xuatKhau,
+    nguong_xuat_khau: nguongXuatKhau,
   }));
   const { error: eLuu } = await db
     .from(TABLE_CAI_DAT)
     .upsert(banGhi, { onConflict: 'id_chi_nhanh,ap_dung_tu' });
   if (eLuu) throwDbError(eLuu, { resource: `${TABLE_CAI_DAT}.upsert` });
 
-  const mucTieuTheoDong = [nangSuat, loi];
+  // Dòng thùng xuất khẩu luôn có mục tiêu hiệu lực (ô trống = mặc định) → luôn tính lại.
+  const mucTieuTheoDong = [nangSuat, loi, xuatKhau ?? BCSC_XUAT_KHAU.mucTieuPct];
+  const nguongXk = nguongXuatKhau ?? BCSC_XUAT_KHAU.nguongThucTePct;
   let soPhieu = 0;
   for (const k of khoang) {
     const ids = await idPhieuTrongKhoang(k);
@@ -130,7 +140,7 @@ export async function luuKpiMucTieu(input: LuuKpiMucTieuInput): Promise<number> 
         const index = viTri.get(key) ?? 0;
         viTri.set(key, index + 1);
         if (index >= BCSC_SO_DONG_MUC_TIEU_CAI_DAT) continue;
-        const patch = tinhLaiDongKpiPreset(r, index, mucTieuTheoDong[index]);
+        const patch = tinhLaiDongKpiPreset(r, index, mucTieuTheoDong[index], nguongXk);
         if (!patch) continue;
         capNhat.push({ id: r.id, id_bao_cao: r.id_bao_cao, thu_tu: r.thu_tu, ten_hang_muc: r.ten_hang_muc, ...patch });
       }

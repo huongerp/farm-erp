@@ -194,7 +194,7 @@ export interface BcscKpiThuongPresetSource {
   mucTieuCaiDat?: number | null;
   /**
    * Ngưỡng thực tế để đánh giá «Đạt» khác mục tiêu (vd. thùng xuất khẩu: mục tiêu 85%, Đạt từ 80%).
-   * Không có → so với mục tiêu.
+   * Không có → so với mục tiêu. Dòng thùng xuất khẩu dùng luôn làm ngưỡng có thưởng.
    */
   nguongDat?: number;
 }
@@ -261,8 +261,16 @@ export function buildBaoCaoSoCheKpiThuongPresetSources(
   danhGiaLoiQcPct: number | null,
   /** % Nải + % CP theo kg (`computeTyLeXuatKhauPct`). */
   tyLeXuatKhauPct: number | null,
-  /** Mục tiêu cài đặt theo farm × ngày phiếu (`mucTieuKpiTheoNgay`); null = farm chưa cài → nhập tay. */
-  mucTieuCaiDat?: { nangSuat: number | null; loi: number | null } | null
+  /**
+   * Mục tiêu cài đặt theo farm × ngày phiếu (`mucTieuKpiTheoNgay`); null = farm chưa cài → dòng 0–1 nhập tay,
+   * dòng thùng xuất khẩu dùng mặc định 85% / ngưỡng 80%.
+   */
+  mucTieuCaiDat?: {
+    nangSuat: number | null;
+    loi: number | null;
+    xuatKhau?: number | null;
+    nguongXuatKhau?: number | null;
+  } | null
 ): [BcscKpiThuongPresetSource, BcscKpiThuongPresetSource, BcscKpiThuongPresetSource] {
   return [
     { thucTeValue: kpis.nsThungGioCong, isHigherBetter: true, mucTieuCaiDat: mucTieuCaiDat?.nangSuat ?? null },
@@ -273,11 +281,11 @@ export function buildBaoCaoSoCheKpiThuongPresetSources(
       mucTieuCaiDat: mucTieuCaiDat?.loi ?? null,
     },
     {
-      // Số lượng thùng xuất khẩu: % Nải + % CP so với mục tiêu 85%, Đạt (có thưởng) từ 80%.
+      // Số lượng thùng xuất khẩu: % Nải + % CP so với mục tiêu (mặc định 85%), Đạt (có thưởng) từ ngưỡng (mặc định 80%).
       thucTeValue: tyLeXuatKhauPct != null && Number.isFinite(tyLeXuatKhauPct) ? tyLeXuatKhauPct : null,
       isHigherBetter: true,
-      mucTieuCaiDat: BCSC_XUAT_KHAU.mucTieuPct,
-      nguongDat: BCSC_XUAT_KHAU.nguongThucTePct,
+      mucTieuCaiDat: mucTieuCaiDat?.xuatKhau ?? BCSC_XUAT_KHAU.mucTieuPct,
+      nguongDat: mucTieuCaiDat?.nguongXuatKhau ?? BCSC_XUAT_KHAU.nguongThucTePct,
       donViTinh: '%',
       tenHangMuc: BCSC_XUAT_KHAU.tenHangMuc,
     },
@@ -302,7 +310,7 @@ export function enrichBaoCaoSoCheKpiThuongRows(
       ...(source.donViTinh ? { don_vi_tinh: source.donViTinh } : {}),
       ...(mucTieuStr != null ? { muc_tieu: mucTieuStr } : {}),
       // Thưởng QL / nhóm tỉa / nhóm CP theo quy chế (cột không có trong kết quả giữ số nhập tay)
-      ...computeBcscThuongTheoCongThuc(index, tyLeDat, source.thucTeValue),
+      ...computeBcscThuongTheoCongThuc(index, tyLeDat, source.thucTeValue, source.nguongDat),
     };
     if (thucTeStr == null) {
       // Dòng xuất khẩu không còn so ĐBĐT — phiếu chưa có kg thì xoá số cũ (thùng) để khỏi lẫn đơn vị.

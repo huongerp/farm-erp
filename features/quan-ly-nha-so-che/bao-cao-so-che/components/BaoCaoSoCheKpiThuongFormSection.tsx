@@ -91,7 +91,7 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
         rows[index]?.muc_tieu ?? null
       );
       // Thưởng QL / nhóm tỉa / nhóm CP theo quy chế — lưu DB khớp với số hiển thị
-      const thuong = computeBcscThuongTheoCongThuc(index, tyLeDat, source.thucTeValue);
+      const thuong = computeBcscThuongTheoCongThuc(index, tyLeDat, source.thucTeValue, source.nguongDat);
       for (const [key, value] of Object.entries(thuong) as [keyof typeof thuong, number][]) {
         setValue(`kpi_thuong.${index}.${key}`, value, { shouldDirty: false, shouldTouch: false });
       }
@@ -195,7 +195,7 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                 const danhGiaPreset = isPreset ? presetDerived!.danhGia : null;
                 /* Cột thưởng tự tính theo quy chế → chỉ đọc (dòng thêm tay vẫn nhập) */
                 const thuongCongThuc = isPreset
-                  ? computeBcscThuongTheoCongThuc(index, presetDerived!.tyLeDat, source?.thucTeValue)
+                  ? computeBcscThuongTheoCongThuc(index, presetDerived!.tyLeDat, source?.thucTeValue, source?.nguongDat)
                   : {};
                 const pctPreset = isPreset
                   ? presetDerived!.phanTram
@@ -240,12 +240,19 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                     {/* Mục tiêu — preset có giá trị mặc định khi tạo phiếu, vẫn chỉnh được (trừ hàng tự lấy) */}
                     <td className="px-2 py-1.5 align-top">
                       {mucTieuAuto ? (
-                        <span className={cn(
-                          'text-xs tabular-nums font-medium',
-                          mucTieuDisplay === '—' ? 'text-muted-foreground opacity-50' : 'text-foreground'
-                        )}>
-                          {mucTieuDisplay}
-                        </span>
+                        <div className="flex flex-col leading-tight">
+                          <span className={cn(
+                            'text-xs tabular-nums font-medium',
+                            mucTieuDisplay === '—' ? 'text-muted-foreground opacity-50' : 'text-foreground'
+                          )}>
+                            {mucTieuDisplay}
+                          </span>
+                          {source?.nguongDat != null ? (
+                            <span className="text-caption text-muted-foreground whitespace-nowrap">
+                              {t('baoCaoSoChe.caiDatKpi.datTu', { nguong: formatNumberVN(source.nguongDat) })}
+                            </span>
+                          ) : null}
+                        </div>
                       ) : mucTieuCaiDat ? (
                         <div className="flex flex-col leading-tight">
                           <span className="text-xs tabular-nums font-medium text-foreground">{mucTieuDisplay}</span>

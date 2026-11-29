@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchAllBaoCaoNhanCongForListQuery } from '../../bao-cao-nhan-cong/services/bao-cao-nhan-cong-service';
 import { fetchAllBaoCaoSoCheForListQuery } from '../../bao-cao-so-che/services/bao-cao-so-che-service';
 import { fetchAllDuBaoSlDongThungForListQuery } from '../../du-bao-sl-dong-thung/services/du-bao-sl-dong-thung-service';
+import { useKpiMucTieuCaiDat } from '../../bao-cao-so-che/hooks/use-kpi-muc-tieu';
 import {
   mergeThongKeSanXuatRows,
   filterThongKeSanXuatRows,
@@ -86,7 +87,10 @@ export function useThongKeSanXuat() {
     staleTime: 1000 * 60 * 2,
   });
 
-  const isLoading = bcncQuery.isLoading || bcscQuery.isLoading || dbdtQuery.isLoading;
+  // Không đọc được (thiếu quyền module báo cáo sơ chế) → coi như chưa cài, dùng mặc định.
+  const kpiMucTieuQuery = useKpiMucTieuCaiDat(enabled);
+
+  const isLoading = bcncQuery.isLoading || bcscQuery.isLoading || dbdtQuery.isLoading || kpiMucTieuQuery.isLoading;
   const isError = bcncQuery.isError || bcscQuery.isError || dbdtQuery.isError;
 
   // ── Merged rows (unfiltered) ──────────────────────────────────────────────
@@ -95,9 +99,10 @@ export function useThongKeSanXuat() {
       mergeThongKeSanXuatRows(
         bcncQuery.data ?? [],
         bcscQuery.data ?? [],
-        dbdtQuery.data ?? []
+        dbdtQuery.data ?? [],
+        kpiMucTieuQuery.data ?? []
       ),
-    [bcncQuery.data, bcscQuery.data, dbdtQuery.data]
+    [bcncQuery.data, bcscQuery.data, dbdtQuery.data, kpiMucTieuQuery.data]
   );
 
   // ── Branch-scope filter ───────────────────────────────────────────────────

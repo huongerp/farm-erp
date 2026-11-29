@@ -23,7 +23,10 @@ export const BCSC_MUC_THUONG_NGAY = {
 /** Ngưỡng tỷ lệ đạt theo dòng preset: 0 Năng suất, 1 Lỗi (dòng 2 xét theo thực tế — `BCSC_XUAT_KHAU`). */
 export const BCSC_NGUONG_DAT = { nangSuat: 90, loi: 85 } as const;
 
-/** Dòng 2 «Số lượng thùng xuất khẩu»: % Nải + % CP, mục tiêu 85%, từ 80% (thực tế) mới có thưởng. */
+/**
+ * Dòng 2 «Số lượng thùng xuất khẩu»: % Nải + % CP, mặc định mục tiêu 85%, từ 80% (thực tế) mới có thưởng.
+ * Super admin cài riêng theo farm × ngày hiệu lực (`fp_var_bcsc_kpi_muc_tieu`, migration 110).
+ */
 export const BCSC_XUAT_KHAU = {
   tenHangMuc: 'Số lượng thùng xuất khẩu',
   mucTieuPct: 85,
@@ -42,13 +45,15 @@ export function thuongTheoNguong(tyLeDat: number | null | undefined, muc: number
 /**
  * Các cột thưởng do công thức quyết định cho dòng preset `index` (0–2).
  * `tyLeDat` = thực tế ÷ mục tiêu × 100, dòng lỗi thì mục tiêu ÷ thực tế × 100.
- * `thucTe` chỉ dùng ở dòng 2 (ngưỡng thưởng xét theo thực tế ≥ 80%, không theo tỷ lệ đạt).
+ * `thucTe` chỉ dùng ở dòng 2 (ngưỡng thưởng xét theo thực tế ≥ `nguongXuatKhau`, không theo tỷ lệ đạt).
  * Cột không có trong kết quả = nhập tay. Dòng ngoài preset → {}.
  */
 export function computeBcscThuongTheoCongThuc(
   index: number,
   tyLeDat: number | null | undefined,
-  thucTe?: number | null
+  thucTe?: number | null,
+  /** Ngưỡng thực tế (%) dòng 2 theo cài đặt farm; không có → 80. */
+  nguongXuatKhau: number = BCSC_XUAT_KHAU.nguongThucTePct
 ): BcscThuongCongThuc {
   const m = BCSC_MUC_THUONG_NGAY;
   const n = BCSC_NGUONG_DAT;
@@ -67,8 +72,8 @@ export function computeBcscThuongTheoCongThuc(
         thuong_nhom_cp: thuongTheoNguong(tyLeDat, m.cp.loi, n.loi),
       };
     case 2: {
-      // CP không có KPI thùng xuất khẩu. Thực tế dưới 80% → không thưởng.
-      const datNguong = thucTe != null && Number.isFinite(thucTe) && thucTe >= BCSC_XUAT_KHAU.nguongThucTePct;
+      // CP không có KPI thùng xuất khẩu. Thực tế dưới ngưỡng (mặc định 80%) → không thưởng.
+      const datNguong = thucTe != null && Number.isFinite(thucTe) && thucTe >= nguongXuatKhau;
       return {
         thuong_ql: datNguong ? thuongTheoNguong(tyLeDat, m.ql.xuatKhau, 0) : 0,
         thuong_nhom_tia: datNguong ? thuongTheoNguong(tyLeDat, m.tia.xuatKhau, 0) : 0,

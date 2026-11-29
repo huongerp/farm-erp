@@ -47,6 +47,10 @@ describe('computeBcscThuongTheoCongThuc', () => {
     // Thiếu thực tế → không thưởng dù có tỷ lệ đạt
     expect(computeBcscThuongTheoCongThuc(2, 100)).toEqual({ thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 0 });
   });
+  it('dòng thùng xuất khẩu: ngưỡng có thưởng theo cài đặt farm', () => {
+    expect(computeBcscThuongTheoCongThuc(2, (66 / 70) * 100, 66, 65).thuong_ql).toBe(Math.round((66 / 70) * 12143));
+    expect(computeBcscThuongTheoCongThuc(2, (64 / 70) * 100, 64, 65).thuong_ql).toBe(0);
+  });
   it('NS đạt đủ → cả 3 nhóm có thưởng', () => {
     expect(computeBcscThuongTheoCongThuc(0, 100)).toEqual({
       thuong_ql: 36429,
