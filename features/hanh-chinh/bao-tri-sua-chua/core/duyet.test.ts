@@ -37,6 +37,8 @@ describe('thongTinDuyet', () => {
   it('đã duyệt ↔ trích quỹ: giữ người duyệt cũ (null)', () => {
     expect(thongTinDuyet('da_duyet', 'trich_quy', nv, now)).toBeNull();
     expect(thongTinDuyet('trich_quy', 'da_duyet', nv, now)).toBeNull();
+    expect(thongTinDuyet('da_duyet', 'da_thanh_toan', nv, now)).toBeNull();
+    expect(thongTinDuyet('trich_quy', 'da_thanh_toan', nv, now)).toBeNull();
   });
 
   it('chờ duyệt nhảy thẳng sang trích quỹ: ghi người bấm', () => {

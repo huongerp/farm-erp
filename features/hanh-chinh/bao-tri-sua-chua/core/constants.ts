@@ -16,4 +16,5 @@ export const TRANG_THAI_OPTIONS: { value: TrangThaiPhieu; labelKey: string }[] =
   { value: 'da_duyet', labelKey: 'baoTriSuaChua.trangThai.da_duyet' },
   { value: 'khong_duyet', labelKey: 'baoTriSuaChua.trangThai.khong_duyet' },
   { value: 'trich_quy', labelKey: 'baoTriSuaChua.trangThai.trich_quy' },
+  { value: 'da_thanh_toan', labelKey: 'baoTriSuaChua.trangThai.da_thanh_toan' },
 ];

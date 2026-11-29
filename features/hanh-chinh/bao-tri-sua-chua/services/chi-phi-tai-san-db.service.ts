@@ -1,7 +1,7 @@
 /**
  * Service chi phí tài sản – đọc/ghi DB.
  * Bảng: fp_ts_chi_phi_tai_san (phiếu), fp_ts_trang_thai_chi_phi_tai_san (thiết lập trạng thái).
- * Map: id_trang_thai + ten_trang_thai (DB) <-> trang_thai enum (app: cho_duyet | da_duyet | khong_duyet | trich_quy).
+ * Map: id_trang_thai + ten_trang_thai (DB) <-> trang_thai enum (app: cho_duyet | da_duyet | khong_duyet | trich_quy | da_thanh_toan).
  */
 import {
   db,
@@ -28,7 +28,7 @@ const TABLE_TAI_SAN = 'fp_ts_tai_san';
 const TABLE_NHAN_VIEN = 'fp_var_nhan_vien';
 
 const PHIEU_CHI_PHI_ROW_COLUMNS =
-  'id,ma_phieu,ngay,id_tai_san,ma_tai_san,ten_tai_san,id_chi_nhanh,ten_chi_nhanh,id_hang_muc,ten_hang_muc,mo_ta,so_tien,id_nha_cung_cap,ten_nha_cung_cap,ghi_chu,id_trang_thai,ten_trang_thai,nguoi_duyet,id_nguoi_duyet,tg_duyet,id_nguoi_tao,ten_nguoi_tao,tg_tao,tg_cap_nhat';
+  'id,ma_phieu,ngay,id_tai_san,ma_tai_san,ten_tai_san,id_chi_nhanh,ten_chi_nhanh,id_hang_muc,ten_hang_muc,mo_ta,so_tien,so_lit,id_nha_cung_cap,ten_nha_cung_cap,ghi_chu,id_trang_thai,ten_trang_thai,nguoi_duyet,id_nguoi_duyet,tg_duyet,id_nguoi_tao,ten_nguoi_tao,tg_tao,tg_cap_nhat';
 
 const RPC_NEXT_MA_PHIEU = 'get_next_ma_phieu_chi_phi_tai_san';
 
@@ -92,12 +92,13 @@ function duyetPayload(duyet: ThongTinDuyet | null | undefined): {
   };
 }
 
-/** Map id_trang_thai (DB) -> TrangThaiPhieu (app). Seed: 1=CHO_DUYET, 2=DA_DUYET, 3=KHONG_DUYET, 4=TRICH_QUY (migration 079) */
+/** Map id_trang_thai (DB) -> TrangThaiPhieu (app). Seed: 1=CHO_DUYET, 2=DA_DUYET, 3=KHONG_DUYET, 4=TRICH_QUY (migration 079), 5=DA_THANH_TOAN (migration 104) */
 const ID_TO_TRANG_THAI: Record<number, TrangThaiPhieu> = {
   1: 'cho_duyet',
   2: 'da_duyet',
   3: 'khong_duyet',
   4: 'trich_quy',
+  5: 'da_thanh_toan',
 };
 
 const TRANG_THAI_TO_ID: Record<TrangThaiPhieu, number> = {
@@ -105,6 +106,7 @@ const TRANG_THAI_TO_ID: Record<TrangThaiPhieu, number> = {
   da_duyet: 2,
   khong_duyet: 3,
   trich_quy: 4,
+  da_thanh_toan: 5,
 };
 
 function idTrangThaiToEnum(id: number): TrangThaiPhieu {
@@ -124,6 +126,7 @@ interface DbPhieuRow {
   ten_hang_muc: string | null;
   mo_ta: string;
   so_tien: number;
+  so_lit: number | string | null;
   id_nha_cung_cap: number | null;
   ten_nha_cung_cap: string | null;
   ghi_chu: string | null;
@@ -196,6 +199,7 @@ function rowToPhieu(row: DbPhieuRow): PhieuBaoTriSuaChua {
     ten_hang_muc: row.ten_hang_muc ?? undefined,
     mo_ta: row.mo_ta,
     so_tien: Number(row.so_tien),
+    so_lit: row.so_lit != null ? Number(row.so_lit) : null,
     id_nha_cung_cap: row.id_nha_cung_cap != null ? String(row.id_nha_cung_cap) : null,
     ten_nha_cung_cap: row.ten_nha_cung_cap ?? null,
     ghi_chu: row.ghi_chu ?? null,
@@ -233,7 +237,7 @@ const BTSC_SEARCH_SPEC = {
     'nguoi_duyet',
     'ten_nguoi_tao',
   ],
-  numeric: ['id', 'so_tien'],
+  numeric: ['id', 'so_tien', 'so_lit'],
   dates: ['ngay'],
 } as const;
 
@@ -378,6 +382,7 @@ export async function createPhieuChiPhiDb(
     ten_hang_muc: data.ten_hang_muc?.trim() || null,
     mo_ta: data.mo_ta.trim(),
     so_tien: data.so_tien,
+    so_lit: data.so_lit ?? null,
     ...nhaCungCapPayload(data),
     ghi_chu: data.ghi_chu?.trim() ?? null,
     id_trang_thai: idTrangThai,
@@ -409,6 +414,7 @@ export async function updatePhieuChiPhiDb(
     ten_hang_muc: data.ten_hang_muc?.trim() || null,
     mo_ta: data.mo_ta.trim(),
     so_tien: data.so_tien,
+    so_lit: data.so_lit ?? null,
     ...nhaCungCapPayload(data),
     ghi_chu: data.ghi_chu?.trim() ?? null,
   };

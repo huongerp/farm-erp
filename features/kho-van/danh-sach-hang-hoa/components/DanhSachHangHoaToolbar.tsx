@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import type { HangHoaTomTat } from '../services/hang-hoa-service';
 import { useTranslation } from 'react-i18next';
-import { Plus, Download, Upload, Tag, Folder, FolderTree, Ruler, QrCode } from 'lucide-react';
+import { Plus, Download, Upload, Tag, Folder, FolderTree, Ruler, QrCode, BookText } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Tooltip from '../../../../components/ui/Tooltip';
 import GenericToolbar from '../../../../components/shared/GenericToolbar';
@@ -12,6 +12,8 @@ import { useDanhMucHangHoaList } from '../../danh-muc-hang-hoa/hooks/use-danh-mu
 import { TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { useXemGiaNhap } from '../../../he-thong/phan-quyen/hooks/use-xem-gia-nhap';
 import { locCotTheoQuyenXemGia } from '../utils/an-gia';
+import { useDanhMucKeToanRef } from '../../danh-muc-ke-toan/hooks/use-danh-muc-ke-toan';
+import { HANG_HOA_CHUA_GAN_DM_KT } from '../services/hang-hoa-list-query';
 
 interface Props {
   /**
@@ -27,6 +29,8 @@ interface Props {
   onStatusChangeMany?: (status: 0 | 1) => void;
   /** In tem QR cho các hàng đang chọn. */
   onPrintQrMany?: () => void;
+  /** Gán DM kế toán hàng loạt cho các hàng đang chọn (cần quyền sửa). */
+  onGanDmKeToanMany?: () => void;
   canCreate?: boolean;
   canUpdate?: boolean;
   canDelete?: boolean;
@@ -41,6 +45,7 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
   onDeleteMany,
   onStatusChangeMany,
   onPrintQrMany,
+  onGanDmKeToanMany,
   canCreate = true,
   canUpdate = true,
   canDelete = true,
@@ -127,6 +132,25 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
       .map(([value]) => ({ label: value, value, count: counts[value] }));
   }, [data]);
 
+  const { data: dmKtList = [] } = useDanhMucKeToanRef();
+  const dmKtOptions = useMemo(
+    () => [
+      {
+        label: t('hangHoa.filters.chuaGanDmKeToan'),
+        value: HANG_HOA_CHUA_GAN_DM_KT,
+        count: data.filter((h) => !h.id_danh_muc_ke_toan).length,
+      },
+      ...dmKtList
+        .filter((d) => d.trang_thai === TRANG_THAI_HOAT_DONG.DANG_HOAT_DONG)
+        .map((d) => ({
+          label: d.ten,
+          value: d.id,
+          count: data.filter((h) => h.id_danh_muc_ke_toan === d.id).length,
+        })),
+    ],
+    [dmKtList, data, t]
+  );
+
   const statusOptions = useMemo(
     () => [
       {
@@ -149,13 +173,15 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
       (filters.status.length > 0 ? 1 : 0) +
       (filters.id_danh_muc_cha.length > 0 ? 1 : 0) +
       (filters.id_danh_muc.length > 0 ? 1 : 0) +
-      (filters.dvt.length > 0 ? 1 : 0),
+      (filters.dvt.length > 0 ? 1 : 0) +
+      (filters.dmKeToanIds.length > 0 ? 1 : 0),
     [
       searchInput,
       filters.status.length,
       filters.id_danh_muc_cha.length,
       filters.id_danh_muc.length,
       filters.dvt.length,
+      filters.dmKeToanIds.length,
     ]
   );
 
@@ -165,6 +191,7 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
     setFilter('id_danh_muc_cha', []);
     setFilter('id_danh_muc', []);
     setFilter('dvt', []);
+    setFilter('dmKeToanIds', []);
   };
 
   const filterGroups = useMemo(
@@ -194,6 +221,14 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
         onChange: (val: string[]) => setFilter('dvt', val),
       },
       {
+        key: 'dmKeToanIds',
+        label: t('hangHoa.filters.dmKeToan'),
+        icon: BookText,
+        options: dmKtOptions,
+        value: filters.dmKeToanIds,
+        onChange: (val: string[]) => setFilter('dmKeToanIds', val),
+      },
+      {
         key: 'status',
         label: t('common.status'),
         icon: Tag,
@@ -206,12 +241,14 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
       filters.id_danh_muc_cha,
       filters.id_danh_muc,
       filters.dvt,
+      filters.dmKeToanIds,
       filters.status,
       setFilter,
       t,
       danhMucChaOptions,
       danhMucConOptions,
       dvtOptions,
+      dmKtOptions,
       statusOptions,
     ]
   );
@@ -220,7 +257,8 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
     { kind: 'group', group: filterGroups[0], className: 'w-full sm:w-[180px]' },
     { kind: 'group', group: filterGroups[1], className: 'w-full sm:w-[200px]' },
     { kind: 'group', group: filterGroups[2], className: 'w-full sm:w-[140px]' },
-    { kind: 'group', group: filterGroups[3], className: 'w-full sm:w-[140px]' },
+    { kind: 'group', group: filterGroups[3], className: 'w-full sm:w-[180px]' },
+    { kind: 'group', group: filterGroups[4], className: 'w-full sm:w-[140px]' },
   ];
 
   const mobileActions = useMemo(
@@ -294,16 +332,31 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
     <GenericToolbar
       selectedCount={selectedCount}
       bulkActions={
-        onPrintQrMany ? (
-          <button
-            type="button"
-            onClick={onPrintQrMany}
-            aria-label={t('hangHoa.qr.inTem')}
-            className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 h-8 px-2 md:px-3 flex items-center gap-1.5 text-primary bg-primary/10 hover:bg-primary/20 rounded-lg border border-primary/20 transition-all active:scale-95"
-          >
-            <QrCode size={14} className="stroke-[2.5px] shrink-0" />
-            <span className="hidden md:inline text-xs font-medium">{t('hangHoa.qr.inTem')}</span>
-          </button>
+        onPrintQrMany || (canUpdate && onGanDmKeToanMany) ? (
+          <>
+            {canUpdate && onGanDmKeToanMany && (
+              <button
+                type="button"
+                onClick={onGanDmKeToanMany}
+                aria-label={t('hangHoa.ganDmKeToan.action')}
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 h-8 px-2 md:px-3 flex items-center gap-1.5 text-primary bg-primary/10 hover:bg-primary/20 rounded-lg border border-primary/20 transition-all active:scale-95"
+              >
+                <BookText size={14} className="stroke-[2.5px] shrink-0" />
+                <span className="hidden md:inline text-xs font-medium">{t('hangHoa.ganDmKeToan.action')}</span>
+              </button>
+            )}
+            {onPrintQrMany && (
+              <button
+                type="button"
+                onClick={onPrintQrMany}
+                aria-label={t('hangHoa.qr.inTem')}
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 h-8 px-2 md:px-3 flex items-center gap-1.5 text-primary bg-primary/10 hover:bg-primary/20 rounded-lg border border-primary/20 transition-all active:scale-95"
+              >
+                <QrCode size={14} className="stroke-[2.5px] shrink-0" />
+                <span className="hidden md:inline text-xs font-medium">{t('hangHoa.qr.inTem')}</span>
+              </button>
+            )}
+          </>
         ) : undefined
       }
       onDeleteMany={canDelete ? onDeleteMany : undefined}

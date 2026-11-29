@@ -70,7 +70,7 @@ const PHIEU_KHO_SUMMARY_SELECT =
   'id, so_phieu, ngay, loai, kho_id, ten_kho, kho_den_id, ten_kho_den, id_nha_cung_cap, id_khach_hang, id_don_dat_hang, trang_thai, mo_ta, id_nguoi_duyet, nguoi_tao_id, ten_nguoi_tao, tg_tao, tg_cap_nhat, so_dong, tong_so_luong, tong_tien, ref_ten_kho, ref_ten_kho_den, ref_ten_nha_cung_cap, ref_ten_khach_hang, ref_ten_nguoi_tao, ref_ten_nguoi_duyet, ref_so_po_don_dat_hang, id_nguoi_nhan, ten_nguoi_nhan, tg_nhan, ref_ten_nguoi_nhan';
 
 const PHIEU_KHO_HEADER_ROW_SELECT =
-  'id, so_phieu, ngay, loai, kho_id, ten_kho, kho_den_id, ten_kho_den, id_nha_cung_cap, id_khach_hang, id_don_dat_hang, trang_thai, mo_ta, trao_doi, id_nguoi_duyet, nguoi_tao_id, ten_nguoi_tao, tg_tao, tg_cap_nhat, id_nguoi_nhan, ten_nguoi_nhan, tg_nhan';
+  'id, so_phieu, ngay, loai, kho_id, ten_kho, kho_den_id, ten_kho_den, id_nha_cung_cap, id_khach_hang, id_don_dat_hang, trang_thai, mo_ta, trao_doi, id_nguoi_duyet, nguoi_tao_id, ten_nguoi_tao, tg_tao, tg_cap_nhat, id_nguoi_nhan, ten_nguoi_nhan, tg_nhan, id_chi_phi_tai_san';
 
 /** View DB: xem docs/db-schema-baseline.sql. */
 const VIEW_PHIEU_KHO_SUMMARY = 'v_phieu_kho_summary';
@@ -97,6 +97,8 @@ interface PhieuKhoDbRow {
   id_nguoi_duyet?: number | null;
   /** Liên kết đơn đặt hàng (phiếu nhập). */
   id_don_dat_hang?: number | null;
+  /** Phiếu chi phí tài sản nguồn (phiếu xuất) — migration 106. Không có trong view summary. */
+  id_chi_phi_tai_san?: number | null;
   /** Người (kho đến) xác nhận đã nhận hàng — migration 075. */
   id_nguoi_nhan?: number | null;
   ten_nguoi_nhan?: string | null;
@@ -228,6 +230,7 @@ function rowToPhieu(
     ten_nguoi_duyet?: string;
     ten_nguoi_nhan?: string;
     so_po_don_dat_hang?: string;
+    ma_phieu_chi_phi_tai_san?: string;
   }
 ): PhieuKho {
   return {
@@ -245,6 +248,8 @@ function rowToPhieu(
     ten_khach_hang: enrich?.ten_khach_hang,
     id_don_dat_hang: row.id_don_dat_hang != null ? String(row.id_don_dat_hang) : null,
     so_po_don_dat_hang: enrich?.so_po_don_dat_hang ?? null,
+    id_chi_phi_tai_san: row.id_chi_phi_tai_san != null ? String(row.id_chi_phi_tai_san) : null,
+    ma_phieu_chi_phi_tai_san: enrich?.ma_phieu_chi_phi_tai_san ?? null,
     trang_thai: (row.trang_thai as TrangThaiPhieuKho) || 'Chờ duyệt',
     mo_ta: row.mo_ta ?? undefined,
     trao_doi: row.trao_doi ?? undefined,
@@ -353,13 +358,23 @@ export async function getPhieuKhoByIdDb(id: string): Promise<PhieuKho | null> {
     const raw = (dh as { so_po?: string | null } | null)?.so_po;
     if (raw != null && String(raw).trim() !== '') soPoDon = String(raw).trim();
   }
+  let maPhieuChiPhi: string | undefined;
+  if (p.id_chi_phi_tai_san != null) {
+    const { data: cp } = await db
+      .from('fp_ts_chi_phi_tai_san')
+      .select('ma_phieu')
+      .eq('id', p.id_chi_phi_tai_san)
+      .maybeSingle();
+    const raw = (cp as { ma_phieu?: string | null } | null)?.ma_phieu;
+    if (raw != null && String(raw).trim() !== '') maPhieuChiPhi = String(raw).trim();
+  }
   const ten_kho = khoMap[String(p.kho_id)] ?? p.ten_kho ?? undefined;
   const ten_kho_den = p.kho_den_id != null ? (khoMap[String(p.kho_den_id)] ?? p.ten_kho_den ?? undefined) : undefined;
   const ten_nha_cung_cap = p.id_nha_cung_cap != null ? doiTacMap[String(p.id_nha_cung_cap)] : undefined;
   const ten_khach_hang = p.id_khach_hang != null ? doiTacMap[String(p.id_khach_hang)] : undefined;
   const ten_nguoi_tao = p.nguoi_tao_id != null ? nvMap[String(p.nguoi_tao_id)] : undefined;
   const ten_nguoi_duyet = p.id_nguoi_duyet != null ? nvMap[String(p.id_nguoi_duyet)] : undefined;
-  const phieu = rowToPhieu(p, { ten_kho, ten_kho_den, ten_nha_cung_cap, ten_khach_hang, ten_nguoi_tao, ten_nguoi_duyet, so_po_don_dat_hang: soPoDon });
+  const phieu = rowToPhieu(p, { ten_kho, ten_kho_den, ten_nha_cung_cap, ten_khach_hang, ten_nguoi_tao, ten_nguoi_duyet, so_po_don_dat_hang: soPoDon, ma_phieu_chi_phi_tai_san: maPhieuChiPhi });
 
   const chi_tiet: PhieuKhoChiTiet[] = (ctRows as ChiTietDbRow[]).map((ct) => {
     const h = hangHoaMap[String(ct.id_hang_hoa)];
@@ -396,6 +411,8 @@ export async function createPhieuKhoDb(loai: LoaiPhieuKho, data: PhieuKhoFormVal
     id_nha_cung_cap: toNum(data.id_nha_cung_cap),
     id_khach_hang: toNum(data.id_khach_hang),
     id_don_dat_hang: loai === 'nhập' ? toNum(data.id_don_dat_hang) : null,
+    // Chỉ ghi lúc tạo; sửa phiếu không đụng liên kết (form sửa từ module Phiếu kho không mang trường này).
+    id_chi_phi_tai_san: loai === 'xuất' ? toNum(data.id_chi_phi_tai_san) : null,
     trang_thai: data.trang_thai,
     mo_ta: data.mo_ta?.trim() || null,
     nguoi_tao_id: nguoiTaoId,
@@ -723,6 +740,33 @@ export async function getPhieuKhoByDoiTacDb(idDoiTac: string, loaiDoiTac: 'nha_c
   if (error) throwDbError(error);
   const rows = (data ?? []) as PhieuKhoSummaryRow[];
   return rows.map((row) => mapPhieuKhoSummaryRowToPhieu(row));
+}
+
+/**
+ * Phiếu xuất vật tư lập từ một phiếu chi phí tài sản (section «Vật tư xuất kho» trong drawer chi phí),
+ * kèm dòng hàng (một request nhờ embed). Đọc bảng gốc vì view summary chưa có id_chi_phi_tai_san.
+ */
+export async function getPhieuKhoByChiPhiTaiSanDb(idChiPhi: string): Promise<PhieuKho[]> {
+  const idNum = Number(idChiPhi);
+  if (!idChiPhi || Number.isNaN(idNum)) return [];
+  const { data, error } = await db
+    .from(TABLE_PHIEU)
+    .select(`${PHIEU_KHO_HEADER_ROW_SELECT}, chi_tiet:${TABLE_CHI_TIET}(${PHIEU_KHO_CHI_TIET_ROW_SELECT})`)
+    .eq('loai', 'xuất')
+    .eq('id_chi_phi_tai_san', idNum)
+    .order('ngay', { ascending: false })
+    .order('so_phieu', { ascending: false });
+  if (error) throwDbError(error);
+  return ((data ?? []) as unknown as (PhieuKhoDbRow & { chi_tiet?: ChiTietDbRow[] })[]).map((row) => {
+    const phieu = rowToPhieu(row);
+    const idStr = String(row.id);
+    const chi_tiet = [...(row.chi_tiet ?? [])].sort((a, b) => a.id - b.id).map((ct) => rowToChiTiet(ct, idStr));
+    phieu.chi_tiet = chi_tiet;
+    phieu.tong_so_dong = chi_tiet.length;
+    phieu.tong_so_luong = chi_tiet.reduce((s, c) => s + (Number(c.so_luong) || 0), 0);
+    phieu.tong_tien = chi_tiet.reduce((s, c) => s + (Number(c.thanh_tien) || 0), 0);
+    return phieu;
+  });
 }
 
 /** Phiếu nhập kho lập theo một đơn đặt hàng (section "Phiếu nhập kho" trong drawer đơn). */

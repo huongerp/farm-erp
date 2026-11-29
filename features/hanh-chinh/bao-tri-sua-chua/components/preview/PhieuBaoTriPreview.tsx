@@ -16,6 +16,7 @@ const MAU_DAU: Record<TrangThaiPhieu, string> = {
   khong_duyet: '#b91c1c',
   cho_duyet: '#b45309',
   trich_quy: '#1d4ed8',
+  da_thanh_toan: '#047857',
 };
 
 const BangTT: React.FC<{ rows: [string, string | null | undefined, string?][] }> = ({ rows }) => (

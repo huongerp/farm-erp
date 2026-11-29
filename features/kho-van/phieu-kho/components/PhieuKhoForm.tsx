@@ -102,6 +102,7 @@ const PhieuKhoForm: React.FC<Props> = ({
       id_nha_cung_cap: null,
       id_khach_hang: null,
       id_don_dat_hang: null,
+      id_chi_phi_tai_san: null,
       mo_ta: '',
       trang_thai: 'Chờ duyệt',
       chi_tiet: [],
@@ -236,6 +237,7 @@ const PhieuKhoForm: React.FC<Props> = ({
         ...prefillValues,
         ngay: prefillValues?.ngay ?? today(),
         id_don_dat_hang: prefillValues?.id_don_dat_hang ?? null,
+        id_chi_phi_tai_san: prefillValues?.id_chi_phi_tai_san ?? null,
         chi_tiet: (prefillValues?.chi_tiet?.length ? prefillValues.chi_tiet : []).map((ct) => ({
           ...ct,
           pham_cap: ct.pham_cap ?? (ct.id_hang_hoa ? hangHoaMap[ct.id_hang_hoa]?.pham_cap ?? '' : ''),
@@ -301,6 +303,8 @@ const PhieuKhoForm: React.FC<Props> = ({
       id_khach_hang: data.id_khach_hang === '' || data.id_khach_hang === undefined ? null : data.id_khach_hang,
       id_don_dat_hang:
         isNhap && data.id_don_dat_hang !== '' && data.id_don_dat_hang != null ? data.id_don_dat_hang : null,
+      // Liên kết phiếu chi phí tài sản chỉ đặt lúc tạo phiếu xuất từ drawer chi phí (service bỏ qua khi sửa).
+      id_chi_phi_tai_san: loai === 'xuat' && !isEdit && data.id_chi_phi_tai_san ? data.id_chi_phi_tai_san : null,
       mo_ta: data.mo_ta?.trim() || undefined,
       chi_tiet: validChiTiet.map((c) => ({
         id_hang_hoa: c.id_hang_hoa.trim(),

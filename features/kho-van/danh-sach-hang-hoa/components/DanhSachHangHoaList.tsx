@@ -101,6 +101,12 @@ const DanhSachHangHoaList: React.FC<Props> = ({
             {item.ten_danh_muc ?? '—'}
           </span>
         );
+      case 'ten_danh_muc_ke_toan':
+        return (
+          <span className="block truncate whitespace-nowrap text-sm text-muted-foreground" title={item.ten_danh_muc_ke_toan ?? ''}>
+            {item.ten_danh_muc_ke_toan ?? '—'}
+          </span>
+        );
       case 'dvt':
         return <span className="block truncate whitespace-nowrap text-sm text-muted-foreground" title={item.dvt ?? ''}>{item.dvt ?? '—'}</span>;
       case 'pham_cap':

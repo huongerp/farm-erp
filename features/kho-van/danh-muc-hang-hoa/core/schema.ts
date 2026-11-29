@@ -14,6 +14,7 @@ export const danhMucHangHoaSchema = z.object({
   id_cha: z.string().optional().nullable(),
   thu_tu: z.coerce.number().min(1, i18n.t('danhMucHangHoa.validation.thuTuMin')),
   mo_ta: z.string().optional(),
+  id_danh_muc_ke_toan: z.string().optional().nullable(),
   trang_thai: z.enum(['Đang hoạt động', 'Ngừng hoạt động'], {
     message: i18n.t('danhMucHangHoa.validation.statusInvalid'),
   }),

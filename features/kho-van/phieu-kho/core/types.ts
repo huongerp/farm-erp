@@ -84,6 +84,10 @@ export interface PhieuKho {
   id_don_dat_hang?: string | null;
   /** Số PO từ view / enrich. */
   so_po_don_dat_hang?: string | null;
+  /** Phiếu chi phí tài sản nguồn (phiếu xuất vật tư sửa chữa) → fp_ts_chi_phi_tai_san(id), migration 106. */
+  id_chi_phi_tai_san?: string | null;
+  /** Mã phiếu chi phí tài sản (enrich khi xem chi tiết). */
+  ma_phieu_chi_phi_tai_san?: string | null;
   /** Text: Chờ duyệt, Đợi duyệt, Đã duyệt, Không duyệt */
   trang_thai: TrangThaiPhieuKho;
   mo_ta?: string;

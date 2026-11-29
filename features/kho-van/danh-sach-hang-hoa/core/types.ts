@@ -31,4 +31,8 @@ export interface HangHoa {
   mo_ta?: string | null;
   /** Đường dẫn hình ảnh (cột hinh_anh, kho ảnh VPS `/media/f/...`). */
   hinh_anh?: string | null;
+  /** DM kế toán gắn trực tiếp trên hàng (null = chưa gắn). */
+  id_danh_muc_ke_toan?: string | null;
+  /** Tên DM kế toán (enrich từ service). */
+  ten_danh_muc_ke_toan?: string | null;
 }

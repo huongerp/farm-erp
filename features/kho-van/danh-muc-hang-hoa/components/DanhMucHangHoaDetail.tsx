@@ -8,7 +8,9 @@ import {
   Plus,
   Folder,
   Calendar,
+  BookText,
 } from 'lucide-react';
+import { useDanhMucKeToanRef } from '../../danh-muc-ke-toan/hooks/use-danh-muc-ke-toan';
 import Button from '../../../../components/ui/Button';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import type { DanhMucHangHoa } from '../core/types';
@@ -38,6 +40,8 @@ const DanhMucHangHoaDetail: React.FC<Props> = ({
   onAddChild,
 }) => {
   const { t } = useTranslation();
+  const { data: dsDmKt = [] } = useDanhMucKeToanRef();
+  const dmKtTen = data.id_danh_muc_ke_toan ? (dsDmKt.find((d) => d.id === data.id_danh_muc_ke_toan)?.ten ?? '') : '';
   const isActive = data.trang_thai === 'Đang hoạt động';
   const isParent = data.id_cha === null;
   const parentItem = data.id_cha
@@ -123,6 +127,12 @@ const DanhMucHangHoaDetail: React.FC<Props> = ({
               emptyText={t('danhMucHangHoa.detail.noParent')}
             />
             <DetailField label={t('danhMucHangHoa.detail.order')} value={String(data.thu_tu)} icon={<ArrowUpFromLine size={12} />} />
+            <DetailField
+              label={t('danhMucHangHoa.form.dmKeToan')}
+              value={dmKtTen}
+              icon={<BookText size={12} />}
+              emptyText="—"
+            />
             <DetailField
               label={t('danhMucHangHoa.detail.description')}
               value={data.mo_ta ?? ''}

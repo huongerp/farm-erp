@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Edit, Trash2, Package, ArrowUpFromLine, Calendar, Power, Folder, DollarSign, Plus, Warehouse, FileText, QrCode, Download, Printer } from 'lucide-react';
+import { Edit, Trash2, Package, ArrowUpFromLine, Calendar, Power, Folder, DollarSign, Plus, Warehouse, FileText, QrCode, Download, Printer, BookText } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import QrCodeImage from '../../../../components/shared/QrCodeImage';
 import InTemQrDialog from './InTemQrDialog';
@@ -132,6 +132,12 @@ const DanhSachHangHoaDetail: React.FC<Props> = ({
               value={data.ten_danh_muc ?? ''}
               icon={<Folder size={12} />}
               emptyText={t('hangHoa.detail.noCategory')}
+            />
+            <DetailField
+              label={t('hangHoa.form.dmKeToan')}
+              value={data.ten_danh_muc_ke_toan ?? ''}
+              icon={<BookText size={12} />}
+              emptyText="—"
             />
             <DetailField
               label={t('hangHoa.detail.unit')}

@@ -11,6 +11,9 @@ export interface DonDatHangChiTiet {
   ten_danh_muc_cap1?: string;
   ten_danh_muc_cap2?: string;
   phan_loai?: string | null;
+  /** DM kế toán của dòng (migration 106). */
+  id_danh_muc_ke_toan?: string | null;
+  ten_danh_muc_ke_toan?: string | null;
   /** Mục đích sử dụng (dòng chi tiết). */
   muc_dich_su_dung?: string | null;
   ma_hang?: string;
@@ -61,6 +64,11 @@ export interface DonDatHang {
   /** Số dòng hàng / tổng thành tiền — chỉ có khi đọc từ view summary (migration 047). */
   so_dong_hang?: number | null;
   tong_tien?: number | null;
+  /** VAT % cho cả đơn (NULL = không VAT) — migration 108. */
+  vat_phan_tram?: number | null;
+  /** Tiền VAT / tổng sau VAT — chỉ có khi đọc từ view summary. */
+  tien_vat?: number | null;
+  tong_tien_sau_vat?: number | null;
   chi_tiet?: DonDatHangChiTiet[];
 }
 
@@ -94,6 +102,8 @@ export interface ChiTietDonDatHangFlat {
   ten_danh_muc_cap1?: string;
   ten_danh_muc_cap2?: string;
   phan_loai?: string | null;
+  id_danh_muc_ke_toan?: string | null;
+  ten_danh_muc_ke_toan?: string | null;
   muc_dich_su_dung?: string | null;
   ma_hang?: string;
   ten_hang?: string;
@@ -103,4 +113,8 @@ export interface ChiTietDonDatHangFlat {
   don_vi_tinh?: string;
   /** Ghi chú dòng chi tiết. */
   ghi_chu?: string;
+  /** VAT của cả đơn (lặp trên mỗi dòng) — migration 108. */
+  vat_phan_tram?: number | null;
+  tien_vat?: number | null;
+  tong_tien_sau_vat?: number | null;
 }

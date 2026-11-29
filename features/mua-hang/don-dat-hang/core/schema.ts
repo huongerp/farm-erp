@@ -6,6 +6,7 @@ function getDonDatHangChiTietItemSchema() {
   return z.object({
     id_hang_hoa: z.string().min(1, i18n.t('donDatHang.validation.itemRequired')),
     phan_loai: z.string().optional().nullable(),
+    id_danh_muc_ke_toan: z.string().optional().nullable(),
     muc_dich_su_dung: z.string().optional().nullable(),
     so_luong: z.coerce.number().min(0.0001, i18n.t('donDatHang.validation.quantityMin')),
     don_gia: z.coerce.number().min(0).optional(),
@@ -17,6 +18,7 @@ function getDonDatHangChiTietFormItemSchema() {
   return z.object({
     id_hang_hoa: z.string(),
     phan_loai: z.string().optional().nullable(),
+    id_danh_muc_ke_toan: z.string().optional().nullable(),
     muc_dich_su_dung: z.string().optional().nullable(),
     so_luong: z.coerce.number(),
     don_gia: z.coerce.number().optional(),
@@ -42,6 +44,16 @@ export function getDonDatHangSchema() {
       id_nguoi_dat: z.string().min(1, i18n.t('donDatHang.validation.buyerRequired')),
       id_nguoi_duyet: z.string().optional().nullable(),
       dieu_khoan_thanh_toan: z.string().optional(),
+      // Ô trống = không VAT. Tiền xử lý '' → null trước khi ép số (Number('') = 0 sẽ thành 0%).
+      vat_phan_tram: z.preprocess(
+        (v) => (v === '' || v == null || (typeof v === 'number' && Number.isNaN(v)) ? null : Number(v)),
+        z
+          .number({ message: i18n.t('donDatHang.validation.vatInvalid') })
+          .min(0, i18n.t('donDatHang.validation.vatInvalid'))
+          .max(100, i18n.t('donDatHang.validation.vatInvalid'))
+          .nullable()
+          .optional()
+      ),
       ghi_chu: z.string().optional(),
       trang_thai: z.enum(TRANG_THAI_DON_DAT_HANG, {
         message: i18n.t('donDatHang.validation.statusInvalid'),

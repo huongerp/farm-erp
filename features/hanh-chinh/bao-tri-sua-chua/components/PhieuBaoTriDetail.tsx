@@ -6,6 +6,7 @@ import GenericDrawer, { DRAWER_WIDTH_DETAIL } from '../../../../components/share
 import DetailSection from '../../../../components/shared/DetailSection';
 import DetailField from '../../../../components/shared/DetailField';
 import ThuChiLienQuanSection from '../../../tai-chinh/thu-chi-quy/components/shared/ThuChiLienQuanSection';
+import VatTuXuatKhoSection from './VatTuXuatKhoSection';
 import DetailToolbar, { type DetailToolbarAction } from '../../../../components/shared/DetailToolbar';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Combobox from '../../../../components/ui/Combobox';
@@ -202,6 +203,12 @@ const PhieuBaoTriDetail: React.FC<Props> = ({
             <DetailField label={t('baoTriSuaChua.store.maTaiSanCol')} value={displayData.ma_tai_san || '—'} />
             <DetailField label={t('baoTriSuaChua.store.tenTaiSanCol')} value={displayData.ten_tai_san || '—'} />
             <DetailField label={t('baoTriSuaChua.store.soTienCol')} value={formatCurrency(displayData.so_tien)} />
+            {displayData.so_lit != null && (
+              <DetailField
+                label={t('baoTriSuaChua.store.soLitCol')}
+                value={`${displayData.so_lit.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ${t('baoTriSuaChua.donViLit')}`}
+              />
+            )}
             <DetailField label={t('baoTriSuaChua.store.nhaCungCapCol')} value={displayData.ten_nha_cung_cap || '—'} />
             <DetailField
               label={t('baoTriSuaChua.store.trangThaiCol')}
@@ -235,6 +242,8 @@ const PhieuBaoTriDetail: React.FC<Props> = ({
             <DetailField label={t('baoTriSuaChua.store.ghiChuCol')} value={displayData.ghi_chu || '—'} />
           </div>
         </DetailSection>
+
+        <VatTuXuatKhoSection phieu={displayData} idChiNhanhTaiSan={idChiNhanhTaiSan ?? null} />
 
         <ThuChiLienQuanSection
           loaiChungTu="chi_phi_tai_san"

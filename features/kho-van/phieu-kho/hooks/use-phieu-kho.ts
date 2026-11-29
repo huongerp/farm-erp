@@ -4,6 +4,7 @@ import {
   getAllPhieuKho,
   getPhieuKhoById,
   getPhieuKhoByDonDatHang,
+  getPhieuKhoByChiPhiTaiSan,
   getDaNhapTheoDonDatHang,
   getPhieuKhoPage,
   getChiTietPhieuKhoPage,
@@ -36,6 +37,8 @@ const invalidateTonKho = (qc: ReturnType<typeof useQueryClient>) => {
 
 /** Section "Phiếu nhập kho" trong drawer đơn đặt hàng — mọi mutation phiếu đều phải làm mới. */
 const QUERY_KEY_BY_DON = [...QUERY_KEY, 'byDonDatHang'] as const;
+/** Section "Vật tư xuất kho" trong drawer phiếu chi phí tài sản — mutation phiếu cũng phải làm mới. */
+const QUERY_KEY_BY_CHI_PHI = [...QUERY_KEY, 'byChiPhiTaiSan'] as const;
 
 /** @deprecated Dùng usePhieuKhoListPaged — full load ~3.6k phiếu gây egress lớn. */
 export const usePhieuKhoList = () => {
@@ -94,6 +97,15 @@ export const usePhieuKhoById = (id: string | undefined) => {
   });
 };
 
+export const usePhieuKhoByChiPhiTaiSan = (idChiPhi: string | null) => {
+  return useQuery({
+    queryKey: [...QUERY_KEY_BY_CHI_PHI, idChiPhi],
+    queryFn: () => getPhieuKhoByChiPhiTaiSan(idChiPhi!),
+    enabled: !!idChiPhi,
+    staleTime: 1000 * 60 * 2,
+  });
+};
+
 export const usePhieuKhoByDonDatHang = (idDonDatHang: string | null) => {
   return useQuery({
     queryKey: [...QUERY_KEY_BY_DON, idDonDatHang],
@@ -145,6 +157,7 @@ export const useCreatePhieuKho = (loaiTab: LoaiPhieuKhoTab, onSuccess?: () => vo
       qc.invalidateQueries({ queryKey: [...QUERY_KEY_CHI_TIET, 'paged'] });
       qc.invalidateQueries({ queryKey: [...QUERY_KEY, 'paged'] });
       qc.invalidateQueries({ queryKey: QUERY_KEY_BY_DON });
+      qc.invalidateQueries({ queryKey: QUERY_KEY_BY_CHI_PHI });
       invalidateTonKho(qc);
       toast.success(i18n.t('phieuKho.toast.createSuccess'));
       onSuccess?.();
@@ -166,6 +179,7 @@ export const useUpdatePhieuKho = (onSuccess?: () => void) => {
       qc.invalidateQueries({ queryKey: [...QUERY_KEY_CHI_TIET, 'paged'] });
       qc.invalidateQueries({ queryKey: [...QUERY_KEY, 'paged'] });
       qc.invalidateQueries({ queryKey: QUERY_KEY_BY_DON });
+      qc.invalidateQueries({ queryKey: QUERY_KEY_BY_CHI_PHI });
       invalidateTonKho(qc);
       toast.success(i18n.t('phieuKho.toast.updateSuccess'));
       onSuccess?.();
@@ -185,6 +199,7 @@ export const useDeletePhieuKho = () => {
       qc.invalidateQueries({ queryKey: [...QUERY_KEY_CHI_TIET, 'paged'] });
       qc.invalidateQueries({ queryKey: [...QUERY_KEY, 'paged'] });
       qc.invalidateQueries({ queryKey: QUERY_KEY_BY_DON });
+      qc.invalidateQueries({ queryKey: QUERY_KEY_BY_CHI_PHI });
       invalidateTonKho(qc);
       toast.success(i18n.t('phieuKho.toast.deleteSuccess'));
     },
@@ -218,6 +233,7 @@ export const useUpdatePhieuKhoTrangThai = (onSuccess?: () => void) => {
       qc.invalidateQueries({ queryKey: [...QUERY_KEY_CHI_TIET, 'paged'] });
       qc.invalidateQueries({ queryKey: [...QUERY_KEY, 'paged'] });
       qc.invalidateQueries({ queryKey: QUERY_KEY_BY_DON });
+      qc.invalidateQueries({ queryKey: QUERY_KEY_BY_CHI_PHI });
       invalidateTonKho(qc);
       try {
         const fresh = await getPhieuKhoById(id);
@@ -269,6 +285,7 @@ export const useUpdatePhieuKhoTrangThaiMany = (onSuccess?: () => void) => {
       qc.invalidateQueries({ queryKey: [...QUERY_KEY_CHI_TIET, 'paged'] });
       qc.invalidateQueries({ queryKey: [...QUERY_KEY, 'paged'] });
       qc.invalidateQueries({ queryKey: QUERY_KEY_BY_DON });
+      qc.invalidateQueries({ queryKey: QUERY_KEY_BY_CHI_PHI });
       invalidateTonKho(qc);
 
       if (result.failed.length === 0) {
@@ -301,6 +318,7 @@ export const useDeletePhieuKhoMany = () => {
       qc.invalidateQueries({ queryKey: [...QUERY_KEY_CHI_TIET, 'paged'] });
       qc.invalidateQueries({ queryKey: [...QUERY_KEY, 'paged'] });
       qc.invalidateQueries({ queryKey: QUERY_KEY_BY_DON });
+      qc.invalidateQueries({ queryKey: QUERY_KEY_BY_CHI_PHI });
       invalidateTonKho(qc);
       toast.success(i18n.t('phieuKho.toast.deleteSuccess'));
     },

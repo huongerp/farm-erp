@@ -21,6 +21,8 @@ import { useAuthStore } from '../../../../store/useStore';
 import { TRANG_THAI, TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { TRANG_THAI_OPTIONS, getHangMucLabel } from '../core/constants';
 import { thongTinDuyet } from '../core/duyet';
+import { chuanHoaSoLit, donGiaMoiLit, laLoaiNhienLieu } from '../core/nhien-lieu';
+import { formatCurrency } from '../../../../lib/utils';
 import type { PhieuBaoTriSuaChua } from '../core/types';
 import type { LoaiChiPhi } from '../../thiet-lap-tai-san/core/types';
 import type { TFunction } from 'i18next';
@@ -32,6 +34,7 @@ const DEFAULT_VALUES: PhieuBaoTriSuaChuaFormValues = {
   id_hang_muc: '',
   mo_ta: '',
   so_tien: 0,
+  so_lit: 0,
   id_nha_cung_cap: '',
   ghi_chu: null,
   trang_thai: undefined,
@@ -81,6 +84,7 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
         id_hang_muc: initialData.id_hang_muc,
         mo_ta: initialData.mo_ta,
         so_tien: initialData.so_tien,
+        so_lit: initialData.so_lit ?? 0,
         id_nha_cung_cap: initialData.id_nha_cung_cap ?? '',
         ghi_chu: initialData.ghi_chu ?? null,
         trang_thai: initialData.trang_thai,
@@ -99,6 +103,11 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
 
   const idChiNhanh = useWatch({ control, name: 'id_chi_nhanh' });
   const idTaiSan = useWatch({ control, name: 'id_tai_san' });
+  const idHangMuc = useWatch({ control, name: 'id_hang_muc' });
+  const soTienWatch = useWatch({ control, name: 'so_tien' });
+  const soLitWatch = useWatch({ control, name: 'so_lit' });
+  const laNhienLieu = laLoaiNhienLieu(loaiChiPhi.find((l) => l.id === idHangMuc));
+  const donGiaLit = laNhienLieu ? donGiaMoiLit(soTienWatch, soLitWatch) : null;
 
   const chiNhanhCuaTaiSan = React.useCallback(
     (id: string) => assets.find((a) => a.id === id)?.id_chi_nhanh ?? null,
@@ -183,6 +192,8 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
       ten_hang_muc,
       mo_ta: data.mo_ta.trim(),
       so_tien: Number(data.so_tien) || 0,
+      // Chỉ phiếu Nhiên liệu mới có số lít; đổi sang loại khác thì xoá.
+      so_lit: laLoaiNhienLieu(loaiChiPhi.find((l) => l.id === data.id_hang_muc)) ? chuanHoaSoLit(data.so_lit) : null,
       id_nha_cung_cap: data.id_nha_cung_cap || null,
       ten_nha_cung_cap: data.id_nha_cung_cap
         ? (nhaCungCapList.find((d) => d.id === data.id_nha_cung_cap)?.ten_ncc ?? initialData?.ten_nha_cung_cap ?? null)
@@ -341,6 +352,32 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
                 )}
               />
             </div>
+            {laNhienLieu && (
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t('baoTriSuaChua.form.soLit')}</label>
+                <Controller
+                  name="so_lit"
+                  control={control}
+                  render={({ field }) => (
+                    <NumberInput
+                      value={field.value ?? 0}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      min={0}
+                      maxFractionDigits={2}
+                      placeholder={t('baoTriSuaChua.form.soLitPlaceholder')}
+                      error={errors.so_lit?.message}
+                      className={errors.so_lit ? 'border-destructive' : undefined}
+                    />
+                  )}
+                />
+                {donGiaLit != null && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {t('baoTriSuaChua.form.donGiaLit', { gia: formatCurrency(donGiaLit) })}
+                  </p>
+                )}
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-foreground mb-1.5">{t('baoTriSuaChua.form.ghiChu')}</label>
               <Textarea {...register('ghi_chu')} placeholder={t('baoTriSuaChua.form.ghiChuPlaceholder')} rows={2} />

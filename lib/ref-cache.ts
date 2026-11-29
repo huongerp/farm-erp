@@ -11,6 +11,7 @@ export const REF_CACHE_KEYS = {
   kho: 'ref:kho',
   employees: 'ref:employees',
   hangHoa: 'ref:hang_hoa:v2',
+  danhMucKeToan: 'ref:danh_muc_ke_toan',
   /** Hàng hoá nhóm kho farm — mỗi biến thể (sơ chế / phân thuốc) một khoá. */
   farmHangHoa: (bienThe: string = 'so-che') =>
     bienThe === 'so-che' ? 'ref:farm_hang_hoa' : `ref:farm_hang_hoa:${bienThe}`,
@@ -27,7 +28,7 @@ export async function getCachedRef<T>(key: string, fetcher: () => Promise<T>, tt
 }
 
 /** Clear one ref category, or entire cache if omitted. */
-export function invalidateRefCache(category?: 'kho' | 'employees' | 'hangHoa' | 'farmHangHoa' | 'doiTac'): void {
+export function invalidateRefCache(category?: 'kho' | 'employees' | 'hangHoa' | 'farmHangHoa' | 'doiTac' | 'danhMucKeToan'): void {
   if (!category) {
     store.clear();
     return;
@@ -39,8 +40,9 @@ export function invalidateRefCache(category?: 'kho' | 'employees' | 'hangHoa' | 
     }
     return;
   }
-  const single: Record<'kho' | 'employees' | 'hangHoa', string> = {
+  const single: Record<'kho' | 'employees' | 'hangHoa' | 'danhMucKeToan', string> = {
     kho: REF_CACHE_KEYS.kho,
+    danhMucKeToan: REF_CACHE_KEYS.danhMucKeToan,
     employees: REF_CACHE_KEYS.employees,
     hangHoa: REF_CACHE_KEYS.hangHoa,
   };

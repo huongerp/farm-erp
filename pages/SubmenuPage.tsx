@@ -287,6 +287,7 @@ const SubmenuPage: React.FC = () => {
     const isKhoVanModule =
       decodedSlug === 'danh-muc-hang-hoa' ||
       decodedSlug === 'danh-sach-kho' ||
+      decodedSlug === 'danh-muc-ke-toan' ||
       decodedSlug === 'danh-sach-hang-hoa' ||
       decodedSlug === 'danh-sach-doi-tac' ||
       decodedSlug === 'phieu-kho' ||

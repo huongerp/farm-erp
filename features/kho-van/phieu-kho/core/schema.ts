@@ -41,6 +41,8 @@ export const phieuKhoSchema = z.object({
   id_khach_hang: z.string().optional().nullable(),
   /** Đơn đặt hàng nguồn (phiếu nhập); tùy chọn. */
   id_don_dat_hang: z.string().optional().nullable(),
+  /** Phiếu chi phí tài sản nguồn (phiếu xuất); chỉ ghi lúc tạo. */
+  id_chi_phi_tai_san: z.string().optional().nullable(),
   mo_ta: z.string().optional(),
   trang_thai: z.enum(TRANG_THAI_PHIEU_KHO_VALUES, {
     message: i18n.t('phieuKho.validation.statusInvalid'),

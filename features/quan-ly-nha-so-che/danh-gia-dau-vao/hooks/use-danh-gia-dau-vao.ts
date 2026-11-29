@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../../../lib/i18n';
+import { QUERY_KEY_THU_HOACH } from '../../thu-hoach/hooks/use-thu-hoach';
 import type { DgdvListServerQuery } from '../services/danh-gia-dau-vao-list-query';
 import { fetchAllDgdvForListQuery, getDgdvById, getDgdvPage, getDgdvTheoKhoangNgay } from '../services/danh-gia-dau-vao-service';
 import {
@@ -107,6 +108,7 @@ export function useLuuDgdv(onSuccess?: (id: string) => void) {
     },
     onSuccess: (id, { id: idCu }) => {
       qc.invalidateQueries({ queryKey: QUERY_KEY_DGDV });
+      qc.invalidateQueries({ queryKey: QUERY_KEY_THU_HOACH });
       toast.success(i18n.t(idCu ? 'danhGiaDauVao.toast.updateSuccess' : 'danhGiaDauVao.toast.createSuccess'));
       onSuccess?.(id);
     },
@@ -120,6 +122,7 @@ export function useDeleteDgdvMany() {
     mutationFn: deleteDgdvManyDb,
     onSuccess: (_v, ids) => {
       qc.invalidateQueries({ queryKey: QUERY_KEY_DGDV });
+      qc.invalidateQueries({ queryKey: QUERY_KEY_THU_HOACH });
       toast.success(i18n.t(ids.length > 1 ? 'danhGiaDauVao.toast.deleteManySuccess' : 'danhGiaDauVao.toast.deleteSuccess'));
     },
     onError: (err: Error) => toast.error(err.message),
@@ -158,6 +161,8 @@ function lamMoiSauGhiDong(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: [...QUERY_KEY_DGDV, 'tongChuyen'] });
   // Tổng thu của chuyến ở danh sách: đánh dấu cũ, tải lại khi quay về danh sách.
   qc.invalidateQueries({ queryKey: [...QUERY_KEY_DGDV, 'page'], refetchType: 'none' });
+  // Thực tế thu hoạch theo ngày = Tổng thu ĐGĐV (DB trigger, migration 109).
+  qc.invalidateQueries({ queryKey: QUERY_KEY_THU_HOACH });
 }
 
 /** Thêm (cu = null) / sửa một dòng chi tiết — kế hoạch ghi ở core/chi-tiet-dong. */

@@ -23,6 +23,7 @@ export type FeatureI18nKey =
   | 'thiet-lap-tai-san'
   | 'bao-cao-nhap-xuat-ton'
   | 'danh-muc-hang-hoa'
+  | 'danh-muc-ke-toan'
   | 'danh-sach-doi-tac'
   | 'danh-sach-hang-hoa'
   | 'kiem-ke-kho'
@@ -69,6 +70,7 @@ const FEATURE_I18N_KEYS = new Set<FeatureI18nKey>([
   'thiet-lap-tai-san',
   'bao-cao-nhap-xuat-ton',
   'danh-muc-hang-hoa',
+  'danh-muc-ke-toan',
   'danh-sach-doi-tac',
   'danh-sach-hang-hoa',
   'kiem-ke-kho',
@@ -129,6 +131,7 @@ const FEATURE_I18N_LOADERS: Record<FeatureI18nKey, () => Promise<{ default: Reco
   'thiet-lap-tai-san': () => import('../features/hanh-chinh/thiet-lap-tai-san/locales/vi.json'),
   'bao-cao-nhap-xuat-ton': () => import('../features/kho-van/bao-cao-nhap-xuat-ton/locales/vi.json'),
   'danh-muc-hang-hoa': () => import('../features/kho-van/danh-muc-hang-hoa/locales/vi.json'),
+  'danh-muc-ke-toan': () => import('../features/kho-van/danh-muc-ke-toan/locales/vi.json'),
   'danh-sach-doi-tac': () => import('../features/kho-van/danh-sach-doi-tac/locales/vi.json'),
   'danh-sach-hang-hoa': () => import('../features/kho-van/danh-sach-hang-hoa/locales/vi.json'),
   'kiem-ke-kho': () => import('../features/kho-van/kiem-ke-kho/locales/vi.json'),
@@ -176,19 +179,21 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'bao-cao-nhan-cong': ['bao-cao-so-che', 'danh-gia-dau-vao'],
   'bao-cao-nhap-xuat-ton': ['danh-muc-hang-hoa', 'danh-sach-hang-hoa', 'phieu-kho'],
   'bao-cao-so-che': ['bao-cao-nhan-cong', 'danh-gia-dau-vao', 'du-bao-sl-dong-thung', 'giam-sat-chat-luong'],
-  'bao-tri-sua-chua': ['danh-muc-tai-san', 'thiet-lap-tai-san', 'thu-chi-quy'],
+  'bao-tri-sua-chua': ['danh-muc-tai-san', 'phieu-kho', 'thiet-lap-tai-san', 'thu-chi-quy'],
   'cap-phat-thu-hoi': ['danh-muc-tai-san', 'thiet-lap-tai-san'],
   'dang-ky-nhan-hang': ['giam-sat-chat-luong', 'ton-kho-phan-thuoc'],
   'dang-ky-tham-quan': ['dang-ky-nhan-hang'],
+  'danh-gia-dau-vao': ['thu-hoach'],
+  'danh-muc-hang-hoa': ['danh-muc-ke-toan'],
   'danh-muc-tai-san': ['bao-tri-sua-chua', 'cap-phat-thu-hoi', 'thiet-lap-tai-san'],
   'danh-sach-doi-tac': ['phieu-kho'],
-  'danh-sach-hang-hoa': ['danh-muc-hang-hoa', 'ton-kho'],
+  'danh-sach-hang-hoa': ['danh-muc-hang-hoa', 'danh-muc-ke-toan', 'ton-kho'],
   'de-xuat-mua-hang': ['hang-hoa-phan-thuoc', 'phieu-kho', 'phieu-kho-phan-thuoc', 'thiet-lap-de-xuat-mua-hang', 'thu-chi-quy', 'ton-kho-phan-thuoc'],
   'giam-sat-chat-luong': ['hang-hoa-phan-thuoc'],
   'checklist-ban-giao': ['checklist-mau'],
   'bao-duong-thiet-bi': ['danh-gia-dau-vao'],
   'du-bao-sl-dong-thung': ['bao-cao-so-che', 'danh-gia-dau-vao'],
-  'don-dat-hang': ['danh-sach-doi-tac', 'danh-sach-hang-hoa', 'phieu-de-xuat-vat-tu', 'phieu-kho', 'thu-chi-quy'],
+  'don-dat-hang': ['danh-muc-ke-toan', 'danh-sach-doi-tac', 'danh-sach-hang-hoa', 'phieu-de-xuat-vat-tu', 'phieu-kho', 'thu-chi-quy'],
   'hang-hoa-phan-thuoc': ['ton-kho-phan-thuoc'],
   'nhat-ky-phun-cui': ['hang-hoa-phan-thuoc'],
   'khau-hao-tai-san': ['danh-muc-tai-san', 'thiet-lap-tai-san'],
@@ -204,6 +209,7 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'thong-ke-san-xuat': ['bao-cao-nhan-cong', 'bao-cao-so-che', 'du-bao-sl-dong-thung'],
   'ton-kho': ['bao-cao-nhap-xuat-ton', 'phieu-kho'],
   'thong-ke-quy': ['thu-chi-quy'],
+  'thu-hoach': ['danh-gia-dau-vao'],
   'thu-chi-quy': ['thiet-lap-quy'],
   'kiem-ke-kho-phan-thuoc': ['hang-hoa-phan-thuoc', 'phieu-kho-phan-thuoc', 'ton-kho-phan-thuoc'],
   'ton-kho-phan-thuoc': ['hang-hoa-phan-thuoc', 'phieu-kho', 'phieu-kho-phan-thuoc', 'ton-kho'],

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tag, Building2, Warehouse, User, Download, Folder, FolderTree, Calendar } from 'lucide-react';
+import { Tag, Building2, Warehouse, User, Download, Folder, FolderTree, Calendar, Calculator } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Tooltip from '../../../../components/ui/Tooltip';
 import GenericToolbar from '../../../../components/shared/GenericToolbar';
@@ -27,6 +27,7 @@ interface Props {
   danhMucCap1Options: FilterOption[];
   danhMucCap2Options: FilterOption[];
   phanLoaiOptions: FilterOption[];
+  dmKeToanOptions: FilterOption[];
   onExport: () => void;
   chipCountsMode?: 'fromRows' | 'unweighted';
 }
@@ -38,6 +39,7 @@ const CHIP_WIDTH: Record<string, string> = {
   status: 'w-full sm:w-[140px]',
   danhMucCap1Ids: 'w-full sm:w-[170px]',
   danhMucCap2Ids: 'w-full sm:w-[170px]',
+  danhMucKeToanIds: 'w-full sm:w-[170px]',
 };
 
 const ChiTietDonDatHangToolbar: React.FC<Props> = ({
@@ -48,6 +50,7 @@ const ChiTietDonDatHangToolbar: React.FC<Props> = ({
   danhMucCap1Options,
   danhMucCap2Options,
   phanLoaiOptions,
+  dmKeToanOptions,
   onExport,
   chipCountsMode = 'fromRows',
 }) => {
@@ -139,6 +142,7 @@ const ChiTietDonDatHangToolbar: React.FC<Props> = ({
       (filters.danhMucCap1Ids?.length ?? 0) +
       (filters.danhMucCap2Ids?.length ?? 0) +
       (filters.phanLoai?.length ?? 0) +
+      (filters.danhMucKeToanIds?.length ?? 0) +
       (dateFilterActive ? 1 : 0),
     [
       dateFilterActive,
@@ -150,6 +154,7 @@ const ChiTietDonDatHangToolbar: React.FC<Props> = ({
       filters.danhMucCap1Ids,
       filters.danhMucCap2Ids,
       filters.phanLoai,
+      filters.danhMucKeToanIds,
     ]
   );
 
@@ -162,6 +167,7 @@ const ChiTietDonDatHangToolbar: React.FC<Props> = ({
     setFilter('danhMucCap1Ids', []);
     setFilter('danhMucCap2Ids', []);
     setFilter('phanLoai', []);
+    setFilter('danhMucKeToanIds', []);
     setFilter('datePreset', 'all');
     setFilter('customDateFrom', '');
     setFilter('customDateEnd', '');
@@ -192,6 +198,14 @@ const ChiTietDonDatHangToolbar: React.FC<Props> = ({
         options: khoOptions,
         value: filters.khoNhanIds ?? [],
         onChange: (val: string[]) => setFilter('khoNhanIds', val),
+      },
+      {
+        key: 'danhMucKeToanIds',
+        label: t('donDatHang.chiTietTab.dmKeToanCol'),
+        icon: Calculator,
+        options: dmKeToanOptions,
+        value: filters.danhMucKeToanIds ?? [],
+        onChange: (val: string[]) => setFilter('danhMucKeToanIds', val),
       },
       {
         key: 'danhMucCap1Ids',
@@ -235,6 +249,7 @@ const ChiTietDonDatHangToolbar: React.FC<Props> = ({
       danhMucCap2Options,
       buyerOptions,
       phanLoaiOptions,
+      dmKeToanOptions,
       filters.status,
       filters.nhaCungCapIds,
       filters.khoNhanIds,
@@ -242,6 +257,7 @@ const ChiTietDonDatHangToolbar: React.FC<Props> = ({
       filters.danhMucCap1Ids,
       filters.danhMucCap2Ids,
       filters.phanLoai,
+      filters.danhMucKeToanIds,
       setFilter,
     ]
   );

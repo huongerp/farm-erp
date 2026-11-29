@@ -18,6 +18,7 @@ const RAW_SUBMENU_MODULE_IMPORTS = {
   'kiem-ke-tai-san': () => import('../features/hanh-chinh/kiem-ke-tai-san'),
   'khau-hao-tai-san': () => import('../features/hanh-chinh/khau-hao-tai-san'),
   'danh-muc-hang-hoa': () => import('../features/kho-van/danh-muc-hang-hoa'),
+  'danh-muc-ke-toan': () => import('../features/kho-van/danh-muc-ke-toan'),
   'danh-sach-kho': () => import('../features/kho-van/danh-sach-kho'),
   'danh-sach-hang-hoa': () => import('../features/kho-van/danh-sach-hang-hoa'),
   'danh-sach-doi-tac': () => import('../features/kho-van/danh-sach-doi-tac'),

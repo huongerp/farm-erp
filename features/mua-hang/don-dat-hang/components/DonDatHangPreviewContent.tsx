@@ -1,6 +1,7 @@
 /**
  * Nội dung in đơn đặt hàng (PO) — khung chuẩn hệ thống (PhieuInParts): thông tin đơn, bảng hàng hoá
- * (chữ dài xuống dòng, không cắt "…"; cột Danh mục / Mục đích trống tự ẩn, Phân loại + Ghi chú luôn in), tổng cộng + số tiền bằng chữ, ô ký.
+ * (chữ dài xuống dòng, không cắt "…"; DM kế toán | Danh mục | Nhóm chi tiết | Phân loại luôn in theo thứ tự file kế toán —
+ * cần gọn thì ẩn cột trong cài đặt in; Mục đích trống tự ẩn, Ghi chú luôn in), tổng cộng (+ dòng VAT và tổng sau VAT khi đơn có VAT) + số tiền bằng chữ, ô ký.
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +17,7 @@ import {
 } from '../../../../components/shared/phieu-in/PhieuInParts';
 import type { DonDatHang } from '../core/types';
 import { TRANG_THAI_KEY } from '../core/constants';
+import { coVat, nhanPhanTramVat, tinhVatDon } from '../core/vat';
 
 const th = `${TH_IN} p-1.5 text-[9pt]`;
 const td = `${TD_IN} p-1.5`;
@@ -30,10 +32,12 @@ const DonDatHangPreviewContent: React.FC<Props> = ({ po }) => {
   const { t } = useTranslation();
   const chiTiet = po.chi_tiet ?? [];
   const trangThaiKey = TRANG_THAI_KEY[po.trang_thai];
-  const coDanhMuc = cotCoDuLieu(chiTiet, (c) => c.ten_danh_muc_cap2 ?? c.ten_danh_muc_cap1);
   const coMucDich = cotCoDuLieu(chiTiet, (c) => c.muc_dich_su_dung);
   const tongTien = chiTiet.reduce((s, c) => s + (Number(c.thanh_tien) || 0), 0);
-  const soCotTruocTien = 6 + (coDanhMuc ? 1 : 0);
+  const hienVat = coVat(po.vat_phan_tram);
+  const { tienVat, tongSauVat } = tinhVatDon(tongTien, po.vat_phan_tram);
+  // STT, DM KT, Danh mục, Nhóm chi tiết, Phân loại, Tên hàng, ĐVT, SL, Đơn giá.
+  const soCotTruocTien = 9;
   // Cột Ghi chú luôn in (ô trống để ghi tay).
   const soCotSau = (coMucDich ? 1 : 0) + 1;
 
@@ -67,7 +71,9 @@ const DonDatHangPreviewContent: React.FC<Props> = ({ po }) => {
             <thead>
               <tr>
                 <th className={`${th} text-center w-8`}>{t('common.phieuIn.stt')}</th>
-                {coDanhMuc && <th className={`${th} text-left`}>{t('donDatHang.preview.danhMuc')}</th>}
+                <th className={`${th} text-left`}>{t('donDatHang.chiTietTab.dmKeToanCol')}</th>
+                <th className={`${th} text-left`}>{t('donDatHang.chiTietTab.categoryLevel1Col')}</th>
+                <th className={`${th} text-left`}>{t('donDatHang.chiTietTab.categoryLevel2Col')}</th>
                 <th className={`${th} text-left`}>{t('donDatHang.chiTietTab.classificationCol')}</th>
                 <th className={`${th} text-left`}>{t('donDatHang.preview.tenHang')}</th>
                 <th className={`${th} text-center w-14`}>{t('common.phieuIn.dvt')}</th>
@@ -82,11 +88,9 @@ const DonDatHangPreviewContent: React.FC<Props> = ({ po }) => {
               {chiTiet.map((ct, idx) => (
                 <tr key={ct.id}>
                   <td className={`${td} text-center`}>{idx + 1}</td>
-                  {coDanhMuc && (
-                    <td className={`${td} text-[0.9em]`}>
-                      {[ct.ten_danh_muc_cap1, ct.ten_danh_muc_cap2].filter(Boolean).join(' / ')}
-                    </td>
-                  )}
+                  <td className={`${td} text-[0.9em]`}>{ct.ten_danh_muc_ke_toan}</td>
+                  <td className={`${td} text-[0.9em]`}>{ct.ten_danh_muc_cap1}</td>
+                  <td className={`${td} text-[0.9em]`}>{ct.ten_danh_muc_cap2}</td>
                   <td className={`${td} text-[0.9em]`}>{ct.phan_loai}</td>
                   <td className={td}>{ct.ten_hang}</td>
                   <td className={`${td} text-center`}>{ct.don_vi_tinh}</td>
@@ -106,12 +110,30 @@ const DonDatHangPreviewContent: React.FC<Props> = ({ po }) => {
                 <td className={`${td} text-right tabular-nums`}>{tien(tongTien)}</td>
                 {soCotSau > 0 && <td colSpan={soCotSau} className={td} />}
               </tr>
+              {hienVat && (
+                <>
+                  <tr className="font-semibold">
+                    <td colSpan={soCotTruocTien} className={td}>
+                      {t('donDatHang.vat.dongVat', { phanTram: nhanPhanTramVat(po.vat_phan_tram) })}
+                    </td>
+                    <td className={`${td} text-right tabular-nums`}>{tien(tienVat)}</td>
+                    {soCotSau > 0 && <td colSpan={soCotSau} className={td} />}
+                  </tr>
+                  <tr className="bg-gray-100 font-bold">
+                    <td colSpan={soCotTruocTien} className={td}>
+                      {t('donDatHang.vat.tongSauVat')}
+                    </td>
+                    <td className={`${td} text-right tabular-nums`}>{tien(tongSauVat)}</td>
+                    {soCotSau > 0 && <td colSpan={soCotSau} className={td} />}
+                  </tr>
+                </>
+              )}
             </tfoot>
           </table>
-          {tongTien > 0 && (
+          {tongSauVat > 0 && (
             <p className="mt-1 mb-0 break-inside-avoid">
               <span className="font-semibold">{t('common.phieuIn.bangChu')}: </span>
-              <span className="italic">{soTienBangChu(tongTien)}</span>
+              <span className="italic">{soTienBangChu(tongSauVat)}</span>
             </p>
           )}
         </>

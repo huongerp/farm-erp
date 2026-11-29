@@ -10,7 +10,8 @@ import { THU_HOACH_DAY_SUFFIXES } from '../core/types';
 import { DAY_FORM_LABEL_KEY, farmThuHoachToThucTeForm } from '../core/form-mappers';
 import { sumKeHoachWeek, sumThucTeWeek } from '../core/utils';
 import { formatNumberVN } from '../../../../lib/utils';
-import { useUpdateThuHoachThucTe } from '../hooks/use-thu-hoach';
+import { useThuHoachDgdvTuan, useUpdateThuHoachThucTe } from '../hooks/use-thu-hoach';
+import { DGDV_BANG_DANH_GIA_URL } from '../../danh-gia-dau-vao/hooks/use-dgdv-tong-ngay';
 import GenericDrawer from '../../../../components/shared/GenericDrawer';
 import { DIALOG_SIZE } from '../../../../lib/dialog-sizes';
 import FormSection from '../../../../components/shared/FormSection';
@@ -31,6 +32,7 @@ const ThucTeDialog: React.FC<Props> = ({ data, onClose }) => {
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { isSubmitting, isDirty },
   } = useForm<ThuHoachThucTeFormValues>({
     resolver: zodResolver(thuHoachThucTeFormSchema),
@@ -40,6 +42,18 @@ const ThucTeDialog: React.FC<Props> = ({ data, onClose }) => {
   useEffect(() => {
     reset(defaultValues);
   }, [defaultValues, reset]);
+
+  // Ngày đã có Đánh giá đầu vào: thực tế = Tổng thu ĐGĐV, khoá (DB trigger ghi đè khi lưu — migration 109).
+  const { data: dgdvTuan, isError: dgdvLoi } = useThuHoachDgdvTuan(data.nam, data.tuan, data.id_chi_nhanh);
+  const dgdvTheoThu = useMemo(
+    () => new Map((dgdvTuan ?? []).filter((d) => d.co_dgdv).map((d) => [d.thu, d.tong_thu] as const)),
+    [dgdvTuan]
+  );
+  useEffect(() => {
+    dgdvTheoThu.forEach((tongThu, thu) => {
+      setValue(`thuc_te_${thu}` as keyof ThuHoachThucTeFormValues, tongThu);
+    });
+  }, [dgdvTheoThu, setValue]);
 
   const watched = useWatch({ control });
   const tongKeHoachTuan = useMemo(() => sumKeHoachWeek(data), [data]);
@@ -84,6 +98,9 @@ const ThucTeDialog: React.FC<Props> = ({ data, onClose }) => {
           <p className="text-2xs sm:text-caption text-muted-foreground leading-snug mb-1.5 line-clamp-3 sm:line-clamp-none">
             {t('thuHoach.thucTe.planHint')}
           </p>
+          {dgdvLoi && (
+            <p className="text-2xs sm:text-caption text-destructive leading-snug mb-1.5">{t('thuHoach.thucTe.dgdvLoi')}</p>
+          )}
           {/* Chỉ 2 thứ / hàng (sm+); mobile 1 cột — tránh 3 cột rối */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 w-full min-w-0">
             {THU_HOACH_DAY_SUFFIXES.map((s) => {
@@ -109,25 +126,44 @@ const ThucTeDialog: React.FC<Props> = ({ data, onClose }) => {
                         {formatNumberVN(keHoach)}
                       </p>
                     </div>
-                    <div className="w-full min-w-0">
-                      <Controller
-                        name={`thuc_te_${s}` as keyof ThuHoachThucTeFormValues}
-                        control={control}
-                        render={({ field }) => (
-                          <NumberInput
-                            label={t('thuHoach.stats.abbrTT')}
-                            value={field.value as number}
-                            onChange={field.onChange}
-                            onBlur={field.onBlur}
-                            min={0}
-                            maxFractionDigits={2}
-                            showZeroFormatted
-                            compact
-                            className="min-w-0 w-full [&_label]:text-2xs [&_label]:mb-1"
-                          />
-                        )}
-                      />
-                    </div>
+                    {dgdvTheoThu.has(s) ? (
+                      <div className="w-full min-w-0 rounded border border-primary/30 bg-primary/5 px-2 py-1.5">
+                        <span className="text-2xs uppercase tracking-wide text-muted-foreground">
+                          {t('thuHoach.stats.abbrTT')}
+                        </span>
+                        <p className="text-xs sm:text-sm font-semibold tabular-nums text-primary leading-none mt-0.5">
+                          {formatNumberVN(dgdvTheoThu.get(s) ?? 0)}
+                        </p>
+                        <a
+                          href={DGDV_BANG_DANH_GIA_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block text-2xs text-primary hover:underline mt-1 truncate"
+                        >
+                          {t('thuHoach.thucTe.theoDgdv')}
+                        </a>
+                      </div>
+                    ) : (
+                      <div className="w-full min-w-0">
+                        <Controller
+                          name={`thuc_te_${s}` as keyof ThuHoachThucTeFormValues}
+                          control={control}
+                          render={({ field }) => (
+                            <NumberInput
+                              label={t('thuHoach.stats.abbrTT')}
+                              value={field.value as number}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              min={0}
+                              maxFractionDigits={2}
+                              showZeroFormatted
+                              compact
+                              className="min-w-0 w-full [&_label]:text-2xs [&_label]:mb-1"
+                            />
+                          )}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               );

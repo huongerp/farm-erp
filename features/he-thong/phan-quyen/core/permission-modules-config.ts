@@ -97,6 +97,7 @@ export const PERMISSION_FUNCTIONS: PermissionFunction[] = [
       { groupTitleKey: 'page.khoVan.groupThietLapVaDanhMuc', modules: [
         { id: BASE('kho-van', 'danh-muc-hang-hoa'), nameKey: 'page.khoVan.modules.danhMucHangHoa' },
         { id: BASE('kho-van', 'danh-sach-hang-hoa'), nameKey: 'page.khoVan.modules.danhSachHangHoa' },
+        { id: BASE('kho-van', 'danh-muc-ke-toan'), nameKey: 'page.khoVan.modules.danhMucKeToan' },
         { id: BASE('kho-van', 'danh-sach-kho'), nameKey: 'page.khoVan.modules.danhSachKho' },
         { id: BASE('kho-van', 'danh-sach-doi-tac'), nameKey: 'page.khoVan.modules.danhSachDoiTac' },
       ]},
@@ -261,7 +262,7 @@ export function isSubmenuWithPermission(path: string): boolean {
 /** Slug thuộc nhóm kho-van trong config (URL /mua-hang nhưng module_id là kho-van/...) */
 const KHO_VAN_SLUGS = new Set([
   'phieu-kho', 'kiem-ke-kho', 'ton-kho', 'bao-cao-nhap-xuat-ton',
-  'danh-muc-hang-hoa', 'danh-sach-hang-hoa', 'danh-sach-kho', 'danh-sach-doi-tac',
+  'danh-muc-hang-hoa', 'danh-sach-hang-hoa', 'danh-muc-ke-toan', 'danh-sach-kho', 'danh-sach-doi-tac',
 ]);
 
 /**

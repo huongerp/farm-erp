@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FileText, Calendar, Building2, Warehouse, User, UserCheck, Package, CreditCard, CheckCircle, Printer, X, RefreshCw, PackageCheck, Undo2 } from 'lucide-react';
+import { FileText, Calendar, Building2, Warehouse, User, UserCheck, Package, CreditCard, Percent, CheckCircle, Printer, X, RefreshCw, PackageCheck, Undo2 } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
@@ -22,6 +22,7 @@ import ThuChiLienQuanSection from '../../../tai-chinh/thu-chi-quy/components/sha
 import PhieuNhapTheoDonSection from '../../../kho-van/phieu-kho/components/shared/PhieuNhapTheoDonSection';
 import { useDaNhapTheoDonDatHang } from '../../../kho-van/phieu-kho/hooks/use-phieu-kho';
 import { conHangChuaDu, tinhConLai } from '../../../../lib/thuc-hien-tung-phan';
+import { coVat, nhanPhanTramVat, tinhVatDon } from '../core/vat';
 
 const PREVIEW_BASE = '/mua-hang/don-dat-hang/preview';
 
@@ -112,6 +113,11 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
     [data.chi_tiet, daNhapQuery.data]
   );
   const daNhapDu = !!conLaiTheoHang && conLaiTheoHang.size > 0 && !conHangChuaDu([...conLaiTheoHang.values()]);
+  // Tính từ dòng chi tiết (bản đầy đủ đọc bảng, không có tien_vat của view summary).
+  const vatDon = tinhVatDon(
+    (data.chi_tiet ?? []).reduce((sum, ct) => sum + (ct.thanh_tien ?? 0), 0),
+    data.vat_phan_tram
+  );
 
   const showNhanDu = !!onNhanDu && canNhanDuDonDatHang(data.trang_thai, true);
   const showHoanTacNhanDu = !!onHoanTacNhanDu && canHoanTacNhanDu(data.trang_thai, true);
@@ -265,6 +271,17 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
             <DetailField label={t('donDatHang.form.buyer')} value={data.ten_nguoi_dat ?? '—'} icon={<User size={12} />} />
             <DetailField label={t('donDatHang.form.approver')} value={data.ten_nguoi_duyet ?? '—'} icon={<UserCheck size={12} />} />
             <DetailField label={t('donDatHang.form.paymentTerms')} value={data.dieu_khoan_thanh_toan ?? '—'} icon={<CreditCard size={12} />} />
+            <DetailField
+              label={t('donDatHang.form.vat')}
+              value={coVat(data.vat_phan_tram) ? `${nhanPhanTramVat(data.vat_phan_tram)}%` : t('donDatHang.vat.khongVat')}
+              icon={<Percent size={12} />}
+            />
+            {coVat(data.vat_phan_tram) && (
+              <>
+                <DetailField label={t('donDatHang.vat.tienVat')} value={formatNumberVN(vatDon.tienVat)} icon={<Percent size={12} />} />
+                <DetailField label={t('donDatHang.vat.tongSauVat')} value={formatNumberVN(vatDon.tongSauVat)} icon={<CreditCard size={12} />} />
+              </>
+            )}
             <DetailField label={t('donDatHang.form.notes')} value={data.ghi_chu ?? '—'} icon={<FileText size={12} />} className="col-span-1 sm:col-span-2" />
           </DetailFieldGrid>
         </DetailSection>
@@ -282,6 +299,7 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
               <thead className="sticky top-0 z-[1] bg-muted border-b border-border">
                 <tr>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap w-10">#</th>
+                  <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[150px]">{t('donDatHang.chiTietTab.dmKeToanCol')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[140px]">{t('donDatHang.chiTietTab.categoryLevel1Col')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[140px]">{t('donDatHang.chiTietTab.categoryLevel2Col')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[150px]">{t('donDatHang.chiTietTab.classificationCol')}</th>
@@ -302,6 +320,7 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
                 {data.chi_tiet.map((ct, idx) => (
                   <tr key={ct.id} className="hover:bg-muted/60 transition-colors">
                     <td className="px-4 py-2.5 text-muted-foreground tabular-nums">{idx + 1}</td>
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground">{ct.ten_danh_muc_ke_toan || '—'}</td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground">{ct.ten_danh_muc_cap1 ?? '—'}</td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground">{ct.ten_danh_muc_cap2 ?? '—'}</td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground max-w-[200px] truncate" title={ct.phan_loai ?? ''}>{ct.phan_loai ?? '—'}</td>
@@ -338,7 +357,7 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
           idChiNhanhMacDinh={idChiNhanhKhoNhan ?? null}
           ngayMacDinh={data.ngay_dat}
           dienGiaiMacDinh={`${t('donDatHang.detail.thuChiPrefix')} ${data.so_po}`}
-          soTienGoiY={(data.chi_tiet ?? []).reduce((sum, ct) => sum + (ct.thanh_tien ?? 0), 0) || null}
+          soTienGoiY={vatDon.tongSauVat || null}
         />
 
         <DetailSection title={t('donDatHang.detail.systemInfo')} icon={<Calendar size={14} />} variant="muted">

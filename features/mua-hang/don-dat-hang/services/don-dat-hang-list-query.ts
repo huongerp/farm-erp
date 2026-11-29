@@ -35,6 +35,9 @@ export function khoangNgayDatTuFilters(filters: DonDatHangFilters): { ngayFrom: 
   return { ngayFrom: toYyyyMmDd(range.start), ngayTo: toYyyyMmDd(range.end) };
 }
 
+/** Giá trị chip lọc «(Chưa gắn)» của DM kế toán. */
+export const DM_KE_TOAN_CHUA_GAN = '__chua_gan__';
+
 export type DonDatHangListServerQuery = {
   searchTerm: string;
   trangThaiViet: string[];
@@ -47,6 +50,8 @@ export type DonDatHangListServerQuery = {
   idDanhMucCap1: string[];
   idDanhMucCap2: string[];
   phanLoai: string[];
+  /** id DM kế toán của dòng; `DM_KE_TOAN_CHUA_GAN` = dòng chưa gắn. */
+  idDanhMucKeToan: string[];
   idHangHoaByProductFilters?: number[] | null;
   scope: BranchListScope;
 };
@@ -75,6 +80,7 @@ export function buildDonDatHangListServerQuery(params: {
     idDanhMucCap1: [...new Set(strArr(filters.danhMucCap1Ids).map((x) => x.trim()).filter(Boolean))].sort(),
     idDanhMucCap2: [...new Set(strArr(filters.danhMucCap2Ids).map((x) => x.trim()).filter(Boolean))].sort(),
     phanLoai: [...new Set(strArr(filters.phanLoai).map((x) => x.trim()).filter(Boolean))].sort(),
+    idDanhMucKeToan: [...new Set(strArr(filters.danhMucKeToanIds).map((x) => x.trim()).filter(Boolean))].sort(),
     idHangHoaByProductFilters: null,
     scope,
   };

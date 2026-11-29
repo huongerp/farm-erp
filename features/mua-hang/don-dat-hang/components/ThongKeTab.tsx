@@ -96,8 +96,8 @@ const ThongKeTab: React.FC = () => {
   });
 
   const categoryStats = useMemo(
-    () => (categoryRows ? computeDonDatHangCategoryStats(categoryRows) : null),
-    [categoryRows]
+    () => (categoryRows ? computeDonDatHangCategoryStats(categoryRows, t('donDatHang.stats.chuaGanDmKt')) : null),
+    [categoryRows, t]
   );
 
   const stats = useMemo(() => {
@@ -420,20 +420,18 @@ const ThongKeTab: React.FC = () => {
               <Suspense fallback={<LoadingSpinnerWithText text={t('common.loading')} className="py-8" centered />}>
                 <StatsCharts
                   byTrangThai={stats!.byTrangThai}
-                  bySupplier={stats!.bySupplier}
                   byBuyer={stats!.byBuyer}
                   byMonth={stats!.byMonth}
-                  byDanhMucCap1={categoryStats?.byDanhMucCap1}
-                  byDanhMucCap2={categoryStats?.byDanhMucCap2}
+                  byDanhMucKeToan={categoryStats?.byDanhMucKeToan}
+                  byNhomChiTiet={categoryStats?.byNhomChiTiet}
                   byPhanLoai={categoryStats?.byPhanLoai}
                 />
               </Suspense>
               <StatsTables
                 byTrangThai={stats!.byTrangThai}
-                bySupplier={stats!.bySupplier}
                 byBuyer={stats!.byBuyer}
-                byDanhMucCap1={categoryStats?.byDanhMucCap1}
-                byDanhMucCap2={categoryStats?.byDanhMucCap2}
+                byDanhMucKeToan={categoryStats?.byDanhMucKeToan}
+                byNhomChiTiet={categoryStats?.byNhomChiTiet}
                 byPhanLoai={categoryStats?.byPhanLoai}
               />
             </>

@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useId, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useId, useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller, SubmitHandler, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Package, ArrowUpFromLine, Power, Folder, DollarSign, FileText, Camera } from 'lucide-react';
+import { Package, ArrowUpFromLine, Power, Folder, DollarSign, FileText, Camera, BookText } from 'lucide-react';
 import Input from '../../../../components/ui/Input';
 import SingleImageInput from '../../../../components/ui/SingleImageInput';
 import { uploadAnh } from '../../../../lib/media-upload';
@@ -15,7 +15,8 @@ import { useXemGiaNhap } from '../../../he-thong/phan-quyen/hooks/use-xem-gia-nh
 import type { HangHoa } from '../core/types';
 import { TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { useCreateHangHoa, useUpdateHangHoa } from '../hooks/use-hang-hoa';
-import { useDanhMucCap2WithParent } from '../../danh-muc-hang-hoa/hooks/use-danh-muc-hang-hoa';
+import { useDanhMucKeToanRef } from '../../danh-muc-ke-toan/hooks/use-danh-muc-ke-toan';
+import { useDanhMucHangHoaList, useDanhMucCap2WithParent } from '../../danh-muc-hang-hoa/hooks/use-danh-muc-hang-hoa';
 import GenericDrawer, { DRAWER_WIDTH_FORM } from '../../../../components/shared/GenericDrawer';
 import FormSection from '../../../../components/shared/FormSection';
 import FormGrid from '../../../../components/shared/FormGrid';
@@ -49,6 +50,31 @@ const DanhSachHangHoaForm: React.FC<Props> = ({
   const createMutation = useCreateHangHoa(onClose);
   const updateMutation = useUpdateHangHoa(onClose);
   const { data: danhMucCap2List = [] } = useDanhMucCap2WithParent();
+  const { data: danhMucAll = [] } = useDanhMucHangHoaList();
+  const { data: dsDmKt = [] } = useDanhMucKeToanRef();
+
+  /** DM kế toán mặc định của danh mục cấp 2: chính nó, không có thì danh mục cha (cấp 1). */
+  const dmKtMacDinhCuaDanhMuc = useCallback(
+    (idCap2: string | null | undefined): string | null => {
+      if (!idCap2) return null;
+      const cap2 = danhMucAll.find((d) => d.id === idCap2);
+      if (!cap2) return null;
+      if (cap2.id_danh_muc_ke_toan) return cap2.id_danh_muc_ke_toan;
+      const cap1 = cap2.id_cha ? danhMucAll.find((d) => d.id === cap2.id_cha) : null;
+      return cap1?.id_danh_muc_ke_toan ?? null;
+    },
+    [danhMucAll]
+  );
+  /** Giá trị DM KT do form tự điền lần gần nhất — chỉ ghi đè khi ô còn trống hoặc vẫn bằng giá trị này. */
+  const dmKtTuDienRef = useRef<string | null>(null);
+
+  const dmKtOptions = useMemo(
+    () =>
+      dsDmKt
+        .filter((d) => d.trang_thai === TRANG_THAI_HOAT_DONG.DANG_HOAT_DONG || d.id === initialData?.id_danh_muc_ke_toan)
+        .map((d) => ({ value: d.id, label: d.ten, subLabel: d.ma_dm ?? undefined })),
+    [dsDmKt, initialData?.id_danh_muc_ke_toan]
+  );
 
   /** Chỉ danh mục cấp 2; label = "Tên cấp 1 / Tên cấp 2". */
   const categoryOptions = useMemo(
@@ -75,6 +101,7 @@ const DanhSachHangHoaForm: React.FC<Props> = ({
       pham_cap: null,
       mo_ta: null,
       hinh_anh: null,
+      id_danh_muc_ke_toan: '',
     }),
     [defaultThuTu]
   );
@@ -89,7 +116,7 @@ const DanhSachHangHoaForm: React.FC<Props> = ({
     [xemGia]
   );
 
-  const { register, handleSubmit, formState: { errors, isDirty }, reset, control } = useForm<HangHoaFormValues>({
+  const { register, handleSubmit, formState: { errors, isDirty }, reset, control, getValues, setValue, watch } = useForm<HangHoaFormValues>({
     resolver,
     defaultValues,
   });
@@ -116,10 +143,12 @@ const DanhSachHangHoaForm: React.FC<Props> = ({
         pham_cap: initialData.pham_cap ?? null,
         mo_ta: initialData.mo_ta ?? null,
         hinh_anh: initialData.hinh_anh ?? null,
+        id_danh_muc_ke_toan: initialData.id_danh_muc_ke_toan ?? '',
       });
     } else {
       reset({ ...defaultValues, thu_tu: defaultThuTu ?? 1 });
     }
+    dmKtTuDienRef.current = null;
   }, [initialData, defaultThuTu, defaultValues, reset]);
 
   const onSubmit: SubmitHandler<HangHoaFormValues> = (data) => {
@@ -130,6 +159,7 @@ const DanhSachHangHoaForm: React.FC<Props> = ({
       pham_cap: data.pham_cap?.trim() || null,
       mo_ta: data.mo_ta?.trim() || null,
       hinh_anh: data.hinh_anh?.trim() || null,
+      id_danh_muc_ke_toan: data.id_danh_muc_ke_toan || null,
     };
     if (isEdit && initialData) {
       // Không xem được giá nhập → không gửi `don_gia` (giữ nguyên giá DB, kể cả null).
@@ -146,6 +176,9 @@ const DanhSachHangHoaForm: React.FC<Props> = ({
       });
     }
   };
+
+  const macDinhTheoDanhMuc = dmKtMacDinhCuaDanhMuc(watch('id_danh_muc_cap2'));
+  const dmKtDangChon = watch('id_danh_muc_ke_toan');
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
   const footerLoading = isLoading || isImageUploading;
@@ -201,7 +234,16 @@ const DanhSachHangHoaForm: React.FC<Props> = ({
                     icon={<Folder size={12} />}
                     options={categoryOptions}
                     value={field.value ?? ''}
-                    onChange={(v) => field.onChange(v ?? '')}
+                    onChange={(v) => {
+                      field.onChange(v ?? '');
+                      // Tự điền DM KT theo danh mục — chỉ khi ô trống hoặc vẫn là giá trị tự điền trước đó.
+                      const hienTai = getValues('id_danh_muc_ke_toan') || null;
+                      if (!hienTai || hienTai === dmKtTuDienRef.current) {
+                        const macDinh = dmKtMacDinhCuaDanhMuc(v);
+                        dmKtTuDienRef.current = macDinh;
+                        setValue('id_danh_muc_ke_toan', macDinh ?? '', { shouldDirty: true });
+                      }
+                    }}
                     placeholder={t('hangHoa.form.categoryPlaceholderCap2')}
                     searchable
                     dropdownInPortal
@@ -210,6 +252,32 @@ const DanhSachHangHoaForm: React.FC<Props> = ({
                   />
                 )}
               />
+            </div>
+            <div className="col-span-1 sm:col-span-2">
+              <Controller
+                name="id_danh_muc_ke_toan"
+                control={control}
+                render={({ field }) => (
+                  <Combobox
+                    label={t('hangHoa.form.dmKeToan')}
+                    icon={<BookText size={12} />}
+                    options={dmKtOptions}
+                    value={field.value ?? ''}
+                    onChange={(v) => field.onChange(v ?? '')}
+                    placeholder={t('hangHoa.form.dmKeToanPlaceholder')}
+                    searchable
+                    clearable
+                    dropdownInPortal
+                  />
+                )}
+              />
+              {macDinhTheoDanhMuc && macDinhTheoDanhMuc === (dmKtDangChon || null) && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t('hangHoa.form.dmKeToanTheoDanhMuc', {
+                    ten: dsDmKt.find((d) => d.id === macDinhTheoDanhMuc)?.ten ?? '',
+                  })}
+                </p>
+              )}
             </div>
             <div className="relative">
               <Input

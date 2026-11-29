@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tag, Building2, User, TrendingUp, FolderTree, Layers, Filter } from 'lucide-react';
+import { Tag, User, TrendingUp, BookText, Layers, Filter } from 'lucide-react';
 import {
   PieChart,
   Pie,
@@ -21,15 +21,14 @@ import type { StatsChartItem } from './useDonDatHangStats';
 
 interface Props {
   byTrangThai: DonDatHangStatsByTrangThai[];
-  bySupplier: StatsChartItem[];
   byBuyer: StatsChartItem[];
   byMonth: StatsChartItem[];
-  byDanhMucCap1?: StatsChartItem[];
-  byDanhMucCap2?: StatsChartItem[];
+  byDanhMucKeToan?: StatsChartItem[];
+  byNhomChiTiet?: StatsChartItem[];
   byPhanLoai?: StatsChartItem[];
 }
 
-const StatsCharts: React.FC<Props> = ({ byTrangThai, bySupplier, byBuyer, byMonth, byDanhMucCap1, byDanhMucCap2, byPhanLoai }) => {
+const StatsCharts: React.FC<Props> = ({ byTrangThai, byBuyer, byMonth, byDanhMucKeToan, byNhomChiTiet, byPhanLoai }) => {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -43,11 +42,10 @@ const StatsCharts: React.FC<Props> = ({ byTrangThai, bySupplier, byBuyer, byMont
     .filter((d) => d.count > 0)
     .map((d) => ({ name: t(`donDatHang.${d.ten}`), value: d.count }));
   const hasStatus = statusPieData.length > 0;
-  const hasSupplier = bySupplier.some((d) => d.value > 0);
   const hasBuyer = byBuyer.some((d) => d.value > 0);
   const hasByMonth = byMonth.some((d) => d.value > 0);
-  const hasCap1 = byDanhMucCap1?.some((d) => d.value > 0);
-  const hasCap2 = byDanhMucCap2?.some((d) => d.value > 0);
+  const hasDmKt = byDanhMucKeToan?.some((d) => d.value > 0);
+  const hasNhom = byNhomChiTiet?.some((d) => d.value > 0);
   const hasPhanLoai = byPhanLoai?.some((d) => d.value > 0);
 
   const renderBarChart = (
@@ -136,20 +134,17 @@ const StatsCharts: React.FC<Props> = ({ byTrangThai, bySupplier, byBuyer, byMont
         )}
         {hasByMonth && renderBarChart(byMonth, 'donDatHang.stats.byMonth', <TrendingUp size={14} className="text-primary" />, 'horizontal')}
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {hasSupplier && renderBarChart(bySupplier.slice(0, 8), 'donDatHang.stats.bySupplier', <Building2 size={14} className="text-primary" />)}
-        {hasBuyer && renderBarChart(byBuyer.slice(0, 8), 'donDatHang.stats.byBuyer', <User size={14} className="text-primary" />)}
-      </div>
-      {(hasCap1 || hasCap2 || hasPhanLoai) && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {hasCap1 && renderBarChart(
-            (byDanhMucCap1 ?? []).slice(0, 8),
-            'donDatHang.stats.byDanhMucCap1',
-            <FolderTree size={14} className="text-primary" />
+      {(hasBuyer || hasDmKt || hasNhom || hasPhanLoai) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {hasBuyer && renderBarChart(byBuyer.slice(0, 8), 'donDatHang.stats.byBuyer', <User size={14} className="text-primary" />)}
+          {hasDmKt && renderBarChart(
+            (byDanhMucKeToan ?? []).slice(0, 8),
+            'donDatHang.stats.byDanhMucKeToan',
+            <BookText size={14} className="text-primary" />
           )}
-          {hasCap2 && renderBarChart(
-            (byDanhMucCap2 ?? []).slice(0, 8),
-            'donDatHang.stats.byDanhMucCap2',
+          {hasNhom && renderBarChart(
+            (byNhomChiTiet ?? []).slice(0, 8),
+            'donDatHang.stats.byNhomChiTiet',
             <Layers size={14} className="text-primary" />
           )}
           {hasPhanLoai && renderBarChart(

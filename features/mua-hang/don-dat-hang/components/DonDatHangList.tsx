@@ -4,6 +4,7 @@ import { Edit, FileText, Trash2 } from 'lucide-react';
 import { cn, formatDateShort, formatNumberVN, formatYmdToDisplay } from '../../../../lib/utils';
 import type { DonDatHang } from '../core/types';
 import { TRANG_THAI_KEY, STATUS_VARIANTS } from '../core/constants';
+import { coVat, nhanPhanTramVat } from '../core/vat';
 import GenericTable from '../../../../components/shared/GenericTable';
 import type { ColumnConfig } from '../../../../store/createGenericStore';
 
@@ -92,6 +93,10 @@ const DonDatHangList: React.FC<Props> = ({
         return <span className="block truncate whitespace-nowrap text-right tabular-nums text-sm text-muted-foreground">{item.so_dong_hang != null ? formatNumberVN(item.so_dong_hang) : '—'}</span>;
       case 'tong_tien':
         return <span className="block truncate whitespace-nowrap text-right tabular-nums text-sm font-medium text-foreground">{item.tong_tien != null ? formatNumberVN(item.tong_tien) : '—'}</span>;
+      case 'vat_phan_tram':
+        return <span className="block truncate whitespace-nowrap text-right tabular-nums text-sm text-muted-foreground">{coVat(item.vat_phan_tram) ? `${nhanPhanTramVat(item.vat_phan_tram)}%` : '—'}</span>;
+      case 'tong_tien_sau_vat':
+        return <span className="block truncate whitespace-nowrap text-right tabular-nums text-sm font-medium text-foreground">{item.tong_tien_sau_vat != null ? formatNumberVN(item.tong_tien_sau_vat) : '—'}</span>;
       case 'ten_nguoi_dat':
         return <span className="block truncate whitespace-nowrap text-sm text-muted-foreground">{item.ten_nguoi_dat ?? '—'}</span>;
       case 'ten_nguoi_duyet':

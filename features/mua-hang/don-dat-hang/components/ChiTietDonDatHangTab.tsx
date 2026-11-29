@@ -24,7 +24,10 @@ import { useChiTietDonDatHangStore } from '../store/useChiTietDonDatHangStore';
 import type { ChiTietDonDatHangFlat, DonDatHang } from '../core/types';
 import { TRANG_THAI_DA_NHAN_DU } from '../core/types';
 import { TRANG_THAI_KEY, STATUS_VARIANTS } from '../core/constants';
+import { chenDongVatXuat } from '../core/vat';
 import ChiTietDonDatHangToolbar from './ChiTietDonDatHangToolbar';
+import { useDanhMucKeToanRef } from '../../../kho-van/danh-muc-ke-toan/hooks/use-danh-muc-ke-toan';
+import { DM_KE_TOAN_CHUA_GAN } from '../services/don-dat-hang-list-query';
 import DonDatHangDetail from './DonDatHangDetail';
 import DonDatHangForm from './DonDatHangForm';
 import TaoPhieuNhapTuDon from './TaoPhieuNhapTuDon';
@@ -137,6 +140,15 @@ const ChiTietDonDatHangTab: React.FC = () => {
     return phanLoaiList.map((value) => ({ label: value, value, count: 1 }));
   }, [phanLoaiList]);
 
+  const { data: dmKeToanList = [] } = useDanhMucKeToanRef();
+  const dmKeToanOptions = useMemo(
+    () => [
+      { label: t('donDatHang.chiTietTab.dmKeToanChuaGan'), value: DM_KE_TOAN_CHUA_GAN, count: 1 },
+      ...dmKeToanList.map((d) => ({ label: d.ten, value: d.id, count: 1 })),
+    ],
+    [dmKeToanList, t]
+  );
+
   const danhMucCap1Options = useMemo(() => {
     const counts: Record<string, number> = {};
     const labels: Record<string, string> = {};
@@ -191,6 +203,7 @@ const ChiTietDonDatHangTab: React.FC = () => {
 
   useEffect(() => {
     const hasCategoryColumns =
+      columns.some((c) => c.id === 'ten_danh_muc_ke_toan') &&
       columns.some((c) => c.id === 'ten_danh_muc_cap1') &&
       columns.some((c) => c.id === 'ten_danh_muc_cap2') &&
       columns.some((c) => c.id === 'phan_loai');
@@ -213,15 +226,23 @@ const ChiTietDonDatHangTab: React.FC = () => {
 
   const exportColumnsChiTiet = useMemo(() => getExportColumnsChiTietDonDatHang(t), [t]);
   const exportMapChiTiet = useCallback((row: ChiTietDonDatHangFlat) => mapChiTietDonDatHangFlatRow(row), []);
-  const { exportData, paginatedData: paginatedExportData, selectedData: selectedExportData } =
+  // File kế toán: mỗi đơn có VAT thêm một dòng «VAT x% PDX-…» sau dòng hàng cuối của đơn.
+  const exportRowsCoVat = useMemo(() => chenDongVatXuat(exportRows), [exportRows]);
+  const { exportData, selectedData: selectedExportData } =
     useExportData<ChiTietDonDatHangFlat>({
-      data: exportRows,
+      data: exportRowsCoVat,
       isOpen: showExport && !exportLoading,
       mapFn: exportMapChiTiet,
       pagination,
       selectedIds: emptySelectedIds,
       keyExtractor: (row) => row.id,
     });
+  // Cắt trang trên dòng thật rồi mới chèn dòng VAT — để «trang hiện tại» khớp bảng đang xem.
+  const paginatedExportData = useMemo(() => {
+    if (!showExport || exportLoading) return [];
+    const start = (pagination.page - 1) * pagination.pageSize;
+    return chenDongVatXuat(exportRows.slice(start, start + pagination.pageSize)).map(exportMapChiTiet);
+  }, [showExport, exportLoading, exportRows, pagination.page, pagination.pageSize, exportMapChiTiet]);
 
   // Phần đồng bộ (đóng dialog → xoá dữ liệu; mở / đổi bộ lọc → bật loading) điều chỉnh ngay
   // lúc render khi deps đổi; effect chỉ còn tải dữ liệu (setState trong callback async).
@@ -383,6 +404,7 @@ const ChiTietDonDatHangTab: React.FC = () => {
             </span>
           </td>
         );
+      case 'ten_danh_muc_ke_toan':
       case 'ten_danh_muc_cap1':
       case 'ten_danh_muc_cap2':
       case 'phan_loai':
@@ -390,9 +412,9 @@ const ChiTietDonDatHangTab: React.FC = () => {
           <td key={col.id} className="px-4 py-3 text-sm text-muted-foreground" style={getColumnCellStyle(col)}>
             <span
               className="block truncate whitespace-nowrap"
-              title={row[col.id as 'ten_danh_muc_cap1' | 'ten_danh_muc_cap2' | 'phan_loai'] ?? ''}
+              title={row[col.id as 'ten_danh_muc_ke_toan' | 'ten_danh_muc_cap1' | 'ten_danh_muc_cap2' | 'phan_loai'] ?? ''}
             >
-              {row[col.id as 'ten_danh_muc_cap1' | 'ten_danh_muc_cap2' | 'phan_loai'] ?? '—'}
+              {row[col.id as 'ten_danh_muc_ke_toan' | 'ten_danh_muc_cap1' | 'ten_danh_muc_cap2' | 'phan_loai'] || '—'}
             </span>
           </td>
         );
@@ -498,6 +520,7 @@ const ChiTietDonDatHangTab: React.FC = () => {
         danhMucCap1Options={danhMucCap1Options}
         danhMucCap2Options={danhMucCap2Options}
         phanLoaiOptions={phanLoaiOptions}
+        dmKeToanOptions={dmKeToanOptions}
         onExport={handleExport}
       />
 

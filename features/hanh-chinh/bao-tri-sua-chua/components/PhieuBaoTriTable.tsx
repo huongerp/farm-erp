@@ -44,7 +44,9 @@ const PhieuBaoTriTable: React.FC<Props> = ({ isFetching, totalRecordsOverride, d
           ? 'bg-destructive/10 text-destructive border-destructive/20'
           : trangThai === 'trich_quy'
             ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20'
-            : 'bg-muted text-muted-foreground border-border';
+            : trangThai === 'da_thanh_toan'
+              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+              : 'bg-muted text-muted-foreground border-border';
     return (
       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${style}`}>
         {getTrangThaiLabel(trangThai, t)}
@@ -89,6 +91,12 @@ const PhieuBaoTriTable: React.FC<Props> = ({ isFetching, totalRecordsOverride, d
       case 'so_tien':
         return (
           <span className="text-sm tabular-nums font-medium">{formatCurrency(item.so_tien)}</span>
+        );
+      case 'so_lit':
+        return (
+          <span className="text-sm tabular-nums">
+            {item.so_lit != null ? item.so_lit.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '—'}
+          </span>
         );
       case 'trang_thai':
         return renderTrangThaiBadge(item.trang_thai);
@@ -185,6 +193,7 @@ const PhieuBaoTriTable: React.FC<Props> = ({ isFetching, totalRecordsOverride, d
       <div className="flex items-center justify-between gap-2 mt-2.5">
         <span className="text-xs text-muted-foreground truncate">
           {t('baoTriSuaChua.store.hangMucCol')}: {item.ten_hang_muc || '—'}
+          {item.so_lit != null && ` · ${item.so_lit.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ${t('baoTriSuaChua.donViLit')}`}
         </span>
         <div className="text-right shrink-0">
           <span className="text-xs text-muted-foreground mr-1.5">{t('baoTriSuaChua.store.soTienCol')}</span>

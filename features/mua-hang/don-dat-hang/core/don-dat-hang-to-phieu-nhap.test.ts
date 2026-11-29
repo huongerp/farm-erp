@@ -40,7 +40,7 @@ describe('phieuDeXuatToDonDatHangPrefill — đặt từng phần', () => {
       ],
     } as PhieuDeXuatVatTu;
     expect(phieuDeXuatToDonDatHangPrefill(phieu, [{ id_hang_hoa: '11', so_luong: 6 }]).chi_tiet).toEqual([
-      { id_hang_hoa: '11', phan_loai: null, muc_dich_su_dung: 'sửa máy', so_luong: 6, don_gia: undefined, ghi_chu: '' },
+      { id_hang_hoa: '11', phan_loai: null, id_danh_muc_ke_toan: null, muc_dich_su_dung: 'sửa máy', so_luong: 6, don_gia: undefined, ghi_chu: '' },
     ]);
   });
 });

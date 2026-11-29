@@ -13,6 +13,7 @@ import {
   deletePhieuKhoManyDb,
   getPhieuKhoByDoiTacDb,
   getPhieuKhoByDonDatHangDb,
+  getPhieuKhoByChiPhiTaiSanDb,
   getDaNhapTheoDonDatHangDb,
   getDongDonDatHangDb,
   getChiTietPhieuKhoAllDb,
@@ -45,6 +46,7 @@ export const deletePhieuKho = deletePhieuKhoDb;
 export const deletePhieuKhoMany = deletePhieuKhoManyDb;
 export const getPhieuKhoByDoiTac = getPhieuKhoByDoiTacDb;
 export const getPhieuKhoByDonDatHang = getPhieuKhoByDonDatHangDb;
+export const getPhieuKhoByChiPhiTaiSan = getPhieuKhoByChiPhiTaiSanDb;
 export const getDaNhapTheoDonDatHang = getDaNhapTheoDonDatHangDb;
 export const getDongDonDatHang = getDongDonDatHangDb;
 export const getChiTietPhieuKhoAll = getChiTietPhieuKhoAllDb;

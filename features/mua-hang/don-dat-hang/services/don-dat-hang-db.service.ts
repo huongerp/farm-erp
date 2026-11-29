@@ -12,7 +12,7 @@ import { getDoiTacRef } from '../../../kho-van/danh-sach-doi-tac/services/doi-ta
 import { getHangHoaRef, type HangHoaRefLite } from '../../../kho-van/danh-sach-hang-hoa/services/hang-hoa-service';
 import type { BranchListScope } from '../../../../lib/branch-scope-query';
 import { postgrestQuotedIlikePattern } from '../../../../lib/postgrest-or-ilike';
-import type { DonDatHangListServerQuery } from './don-dat-hang-list-query';
+import { DM_KE_TOAN_CHUA_GAN, type DonDatHangListServerQuery } from './don-dat-hang-list-query';
 import { TRANG_THAI_DON_DAT_HANG, TRANG_THAI_KEY, trangThaiSauHoanTacNhanDu } from '../core/constants';
 import type {
   DonDatHangStatsByTrangThai,
@@ -29,10 +29,10 @@ const VIEW_DON_DAT_HANG_SUMMARY = 'v_don_dat_hang_summary';
 const VIEW_DON_DAT_HANG_CHI_TIET_FLAT = 'v_don_dat_hang_chi_tiet_flat';
 
 const VIEW_DON_DAT_HANG_SUMMARY_COLUMNS =
-  'id,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,dieu_khoan_thanh_toan,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,so_phieu_de_xuat_ref,ref_ma_nha_cung_cap,ref_ten_nha_cung_cap,ref_ten_kho_nhan,ref_ten_nguoi_dat,ref_ma_nguoi_dat,ref_ten_nguoi_duyet,ref_ma_nguoi_duyet,so_dong_hang,tong_tien';
+  'id,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,dieu_khoan_thanh_toan,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,so_phieu_de_xuat_ref,ref_ma_nha_cung_cap,ref_ten_nha_cung_cap,ref_ten_kho_nhan,ref_ten_nguoi_dat,ref_ma_nguoi_dat,ref_ten_nguoi_duyet,ref_ma_nguoi_duyet,so_dong_hang,tong_tien,vat_phan_tram,tien_vat,tong_tien_sau_vat';
 
 const DON_DAT_HANG_ROW_COLUMNS =
-  'id,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,dieu_khoan_thanh_toan,ghi_chu,trang_thai,tg_tao,tg_cap_nhat';
+  'id,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,dieu_khoan_thanh_toan,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,vat_phan_tram';
 
 function trangThaiFromDb(s: string | null): DonDatHangTrangThai {
   if (s == null || s === '') return TRANG_THAI_CHO_DUYET;
@@ -52,6 +52,8 @@ type DonSummaryRow = DonDbRow & {
   so_dong_hang?: number | null;
   /** numeric → PostgREST có thể trả chuỗi. */
   tong_tien?: number | string | null;
+  tien_vat?: number | string | null;
+  tong_tien_sau_vat?: number | string | null;
 };
 
 interface DonDbRow {
@@ -71,6 +73,8 @@ interface DonDbRow {
   trang_thai: string;
   tg_tao: string | null;
   tg_cap_nhat: string | null;
+  /** numeric → PostgREST có thể trả chuỗi (migration 108). */
+  vat_phan_tram?: number | string | null;
 }
 
 interface ChiTietDbRow {
@@ -79,6 +83,9 @@ interface ChiTietDbRow {
   id_hang_hoa: number;
   phan_loai: string | null;
   muc_dich_su_dung?: string | null;
+  id_danh_muc_ke_toan?: number | null;
+  /** Embed PostgREST `dmkt:fp_var_danh_muc_ke_toan(ten)`. */
+  dmkt?: { ten: string | null } | null;
   so_luong: number;
   don_vi_tinh: string | null;
   don_gia: number | null;
@@ -136,6 +143,7 @@ function rowToDon(
     ten_nguoi_duyet: enrich?.ten_nguoi_duyet ?? null,
     ma_nguoi_duyet: enrich?.ma_nguoi_duyet ?? null,
     dieu_khoan_thanh_toan: row.dieu_khoan_thanh_toan ?? undefined,
+    vat_phan_tram: row.vat_phan_tram != null && row.vat_phan_tram !== '' ? Number(row.vat_phan_tram) : null,
     ghi_chu: row.ghi_chu ?? undefined,
     trang_thai: trangThaiFromDb(row.trang_thai),
     tg_tao: row.tg_tao ?? new Date().toISOString(),
@@ -156,6 +164,8 @@ function rowToChiTiet(row: ChiTietDbRow, idDonStr: string, enrich?: HangHoaLineE
     ten_danh_muc_cap1: enrich?.ten_danh_muc_cap1,
     ten_danh_muc_cap2: enrich?.ten_danh_muc_cap2,
     phan_loai: row.phan_loai ?? null,
+    id_danh_muc_ke_toan: row.id_danh_muc_ke_toan != null ? String(row.id_danh_muc_ke_toan) : null,
+    ten_danh_muc_ke_toan: row.dmkt?.ten ?? null,
     muc_dich_su_dung: row.muc_dich_su_dung?.trim() ? row.muc_dich_su_dung.trim() : null,
     ma_hang: enrich?.ma_hang,
     ten_hang: enrich?.ten_hang,
@@ -182,6 +192,8 @@ function mapDonSummaryRowToDon(row: DonSummaryRow): DonDatHang {
   if (ten_kho_nhan != null) don.ten_kho_nhan = ten_kho_nhan;
   don.so_dong_hang = row.so_dong_hang != null ? Number(row.so_dong_hang) : null;
   don.tong_tien = row.tong_tien != null ? Number(row.tong_tien) : null;
+  don.tien_vat = row.tien_vat != null ? Number(row.tien_vat) : null;
+  don.tong_tien_sau_vat = row.tong_tien_sau_vat != null ? Number(row.tong_tien_sau_vat) : null;
   return don;
 }
 
@@ -267,6 +279,13 @@ function applyChiTietDonDatHangFlatListQuery(q: any, query: DonDatHangListServer
   if (query.ngayFrom) b = b.gte('ngay_dat', query.ngayFrom);
   if (query.ngayTo) b = b.lte('ngay_dat', query.ngayTo);
   if (query.phanLoai.length) b = b.in('phan_loai', query.phanLoai);
+  if (query.idDanhMucKeToan.length) {
+    const ids = query.idDanhMucKeToan.filter((x) => x !== DM_KE_TOAN_CHUA_GAN);
+    const coChuaGan = ids.length !== query.idDanhMucKeToan.length;
+    if (coChuaGan && ids.length) b = b.or(`id_danh_muc_ke_toan.is.null,id_danh_muc_ke_toan.in.(${ids.join(',')})`);
+    else if (coChuaGan) b = b.is('id_danh_muc_ke_toan', null);
+    else b = b.in('id_danh_muc_ke_toan', ids);
+  }
   if (query.idHangHoaByProductFilters?.length) b = b.in('id_hang_hoa', query.idHangHoaByProductFilters);
   const term = (query.searchTerm ?? '').trim();
   if (term) {
@@ -281,6 +300,7 @@ function applyChiTietDonDatHangFlatListQuery(q: any, query: DonDatHangListServer
       `ten_hang.ilike.${pat}`,
       `chi_tiet_ghi_chu.ilike.${pat}`,
       `phan_loai.ilike.${pat}`,
+      `ten_danh_muc_ke_toan.ilike.${pat}`,
       `muc_dich_su_dung.ilike.${pat}`,
       `don_vi_tinh.ilike.${pat}`,
       `trang_thai.ilike.${pat}`,
@@ -316,6 +336,11 @@ interface DonDatHangChiTietFlatViewRow {
   thanh_tien: number | string | null;
   phan_loai: string | null;
   muc_dich_su_dung?: string | null;
+  id_danh_muc_ke_toan?: number | null;
+  ten_danh_muc_ke_toan?: string | null;
+  vat_phan_tram?: number | string | null;
+  tien_vat?: number | string | null;
+  tong_tien_sau_vat?: number | string | null;
   chi_tiet_ghi_chu: string | null;
   ma_hang: string | null;
   ten_hang: string | null;
@@ -344,7 +369,7 @@ interface DonDatHangChiTietFlatViewRow {
 }
 
 const DON_DAT_HANG_CHI_TIET_FLAT_SELECT =
-  'chi_tiet_id,id,id_don_dat_hang,id_hang_hoa,so_luong,don_vi_tinh,don_gia,thanh_tien,phan_loai,muc_dich_su_dung,chi_tiet_ghi_chu,ma_hang,ten_hang,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,so_phieu_de_xuat_ref,ref_ma_nha_cung_cap,ref_ten_nha_cung_cap,ref_ten_kho_nhan,ref_ten_nguoi_dat,ref_ma_nguoi_dat,ref_ten_nguoi_duyet,ref_ma_nguoi_duyet';
+  'chi_tiet_id,id,id_don_dat_hang,id_hang_hoa,so_luong,don_vi_tinh,don_gia,thanh_tien,phan_loai,muc_dich_su_dung,chi_tiet_ghi_chu,ma_hang,ten_hang,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,so_phieu_de_xuat_ref,ref_ma_nha_cung_cap,ref_ten_nha_cung_cap,ref_ten_kho_nhan,ref_ten_nguoi_dat,ref_ma_nguoi_dat,ref_ten_nguoi_duyet,ref_ma_nguoi_duyet,id_danh_muc_ke_toan,ten_danh_muc_ke_toan,vat_phan_tram,tien_vat,tong_tien_sau_vat';
 
 function mapDonDatHangChiTietFlatViewRow(row: DonDatHangChiTietFlatViewRow, enrich?: HangHoaLineEnrich): ChiTietDonDatHangFlat {
   const so_phieu_de_xuat =
@@ -380,6 +405,11 @@ function mapDonDatHangChiTietFlatViewRow(row: DonDatHangChiTietFlatViewRow, enri
     ten_danh_muc_cap1: enrich?.ten_danh_muc_cap1,
     ten_danh_muc_cap2: enrich?.ten_danh_muc_cap2,
     phan_loai: row.phan_loai ?? null,
+    id_danh_muc_ke_toan: row.id_danh_muc_ke_toan != null ? String(row.id_danh_muc_ke_toan) : null,
+    ten_danh_muc_ke_toan: row.ten_danh_muc_ke_toan ?? null,
+    vat_phan_tram: row.vat_phan_tram != null && row.vat_phan_tram !== '' ? Number(row.vat_phan_tram) : null,
+    tien_vat: row.tien_vat != null ? Number(row.tien_vat) : null,
+    tong_tien_sau_vat: row.tong_tien_sau_vat != null ? Number(row.tong_tien_sau_vat) : null,
     muc_dich_su_dung: row.muc_dich_su_dung?.trim() ? row.muc_dich_su_dung.trim() : null,
     ma_hang: row.ma_hang?.trim() ? row.ma_hang.trim() : (enrich?.ma_hang ?? enrich?.ma_hang_hoa ?? undefined),
     ten_hang: row.ten_hang ?? enrich?.ten_hang_hoa ?? enrich?.ten_hang ?? undefined,
@@ -540,7 +570,9 @@ export async function getDonDatHangByIdDb(id: string): Promise<DonDatHang | null
   const [ctRows, hangHoaList] = await Promise.all([
     db
       .from(TABLE_CHI_TIET)
-      .select('id, id_don_dat_hang, id_hang_hoa, phan_loai, muc_dich_su_dung, so_luong, don_vi_tinh, don_gia, thanh_tien, ghi_chu')
+      .select(
+        'id, id_don_dat_hang, id_hang_hoa, phan_loai, muc_dich_su_dung, id_danh_muc_ke_toan, dmkt:fp_var_danh_muc_ke_toan(ten), so_luong, don_vi_tinh, don_gia, thanh_tien, ghi_chu'
+      )
       .eq('id_don_dat_hang', idNum)
       .order('id', { ascending: true })
       .then((r) => r.data ?? []),
@@ -552,7 +584,7 @@ export async function getDonDatHangByIdDb(id: string): Promise<DonDatHang | null
   const p = row as DonSummaryRow;
   const don = mapDonSummaryRowToDon(p);
 
-  const chi_tiet: DonDatHangChiTiet[] = (ctRows as ChiTietDbRow[]).map((ct) => {
+  const chi_tiet: DonDatHangChiTiet[] = (ctRows as unknown as ChiTietDbRow[]).map((ct) => {
     const enrich = hangHoaMap[String(ct.id_hang_hoa)];
     return rowToChiTiet(ct, id, enrich);
   });
@@ -637,6 +669,7 @@ export async function createDonDatHangDb(data: DonDatHangFormValues): Promise<Do
     id_nguoi_dat: Number(data.id_nguoi_dat),
     id_nguoi_duyet: toNum(data.id_nguoi_duyet),
     dieu_khoan_thanh_toan: data.dieu_khoan_thanh_toan?.trim() || null,
+    vat_phan_tram: data.vat_phan_tram ?? null,
     ghi_chu: data.ghi_chu?.trim() || null,
     trang_thai: data.trang_thai,
   };
@@ -656,6 +689,7 @@ export async function createDonDatHangDb(data: DonDatHangFormValues): Promise<Do
       id_don_dat_hang: idDon,
       id_hang_hoa: Number(c.id_hang_hoa),
       phan_loai: c.phan_loai?.trim() || null,
+      id_danh_muc_ke_toan: c.id_danh_muc_ke_toan ? Number(c.id_danh_muc_ke_toan) : null,
       muc_dich_su_dung: c.muc_dich_su_dung?.trim() || null,
       so_luong: Number(c.so_luong),
       don_vi_tinh: hangHoaMap[c.id_hang_hoa.trim()] ?? null,
@@ -703,6 +737,7 @@ export async function updateDonDatHangDb(id: string, data: DonDatHangFormValues)
     id_nguoi_dat: Number(data.id_nguoi_dat),
     id_nguoi_duyet: toNum(data.id_nguoi_duyet),
     dieu_khoan_thanh_toan: data.dieu_khoan_thanh_toan?.trim() || null,
+    vat_phan_tram: data.vat_phan_tram ?? null,
     ghi_chu: data.ghi_chu?.trim() || null,
     trang_thai: data.trang_thai,
   };
@@ -722,6 +757,7 @@ export async function updateDonDatHangDb(id: string, data: DonDatHangFormValues)
       id_don_dat_hang: idNum,
       id_hang_hoa: Number(c.id_hang_hoa),
       phan_loai: c.phan_loai?.trim() || null,
+      id_danh_muc_ke_toan: c.id_danh_muc_ke_toan ? Number(c.id_danh_muc_ke_toan) : null,
       muc_dich_su_dung: c.muc_dich_su_dung?.trim() || null,
       so_luong: Number(c.so_luong),
       don_vi_tinh: hangHoaMap[c.id_hang_hoa.trim()] ?? null,
@@ -956,6 +992,9 @@ export interface ChiTietCategoryStatsItem {
   phan_loai: string | null;
   ten_danh_muc_cap1?: string;
   ten_danh_muc_cap2?: string;
+  /** DM kế toán của dòng PO (migration 106); null = dòng chưa gắn. */
+  ten_danh_muc_ke_toan: string | null;
+  thanh_tien: number;
 }
 
 /** Lấy dữ liệu tối thiểu từ flat view để tính thống kê theo danh mục cấp 1/2 và phân loại. */
@@ -967,9 +1006,14 @@ export async function fetchChiTietForCategoryStatsDb(params: {
   filterBuyer?: string[];
   scope: BranchListScope;
 }): Promise<ChiTietCategoryStatsItem[]> {
-  const rows = await fetchAllRows<{ id_hang_hoa: number; phan_loai: string | null }>((from, to) => {
+  const rows = await fetchAllRows<{
+    id_hang_hoa: number;
+    phan_loai: string | null;
+    ten_danh_muc_ke_toan: string | null;
+    thanh_tien: number | string | null;
+  }>((from, to) => {
     let q = applyDonDatHangScope(
-      db.from(VIEW_DON_DAT_HANG_CHI_TIET_FLAT).select('id_hang_hoa,phan_loai'),
+      db.from(VIEW_DON_DAT_HANG_CHI_TIET_FLAT).select('id_hang_hoa,phan_loai,ten_danh_muc_ke_toan,thanh_tien'),
       params.scope
     ).range(from, to);
     if (params.filterStatus?.length) q = q.in('trang_thai', params.filterStatus);
@@ -997,6 +1041,8 @@ export async function fetchChiTietForCategoryStatsDb(params: {
     phan_loai: r.phan_loai ?? null,
     ten_danh_muc_cap1: hangHoaMap[String(r.id_hang_hoa)]?.ten_danh_muc_cap1,
     ten_danh_muc_cap2: hangHoaMap[String(r.id_hang_hoa)]?.ten_danh_muc_cap2,
+    ten_danh_muc_ke_toan: r.ten_danh_muc_ke_toan ?? null,
+    thanh_tien: Number(r.thanh_tien) || 0,
   }));
 }
 

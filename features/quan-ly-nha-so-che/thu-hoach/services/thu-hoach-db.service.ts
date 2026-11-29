@@ -306,3 +306,31 @@ export async function deleteThuHoachManyDb(ids: string[]): Promise<void> {
   const { error } = await db.from(TABLE).delete().in('id', numIds);
   if (error) throwDbError(error);
 }
+
+/** Một ngày của tuần ISO: Tổng thu Đánh giá đầu vào + ngày đó có dữ liệu ĐGĐV chưa (migration 109). */
+export interface ThuHoachDgdvNgay {
+  thu: (typeof THU_HOACH_DAY_SUFFIXES)[number];
+  ngay: string;
+  tong_thu: number;
+  /** true → ô thực tế khoá theo ĐGĐV (DB trigger ghi đè). */
+  co_dgdv: boolean;
+}
+
+/** RPC `fn_thu_hoach_dgdv_tuan`: 7 ngày (T2 → CN) của tuần ISO `nam`/`tuan` + chi nhánh. */
+export async function getThuHoachDgdvTuanDb(nam: number, tuan: number, idChiNhanh: number): Promise<ThuHoachDgdvNgay[]> {
+  const { data, error } = await db.rpc('fn_thu_hoach_dgdv_tuan', {
+    p_nam: nam,
+    p_tuan: tuan,
+    p_id_chi_nhanh: idChiNhanh,
+  });
+  if (error) throwDbError(error);
+  const rows = (Array.isArray(data) ? data : []) as Record<string, unknown>[];
+  return rows
+    .filter((r) => (THU_HOACH_DAY_SUFFIXES as readonly string[]).includes(String(r.thu)))
+    .map((r) => ({
+      thu: r.thu as ThuHoachDgdvNgay['thu'],
+      ngay: String(r.ngay ?? '').slice(0, 10),
+      tong_thu: Number(r.tong_thu) || 0,
+      co_dgdv: r.co_dgdv === true,
+    }));
+}

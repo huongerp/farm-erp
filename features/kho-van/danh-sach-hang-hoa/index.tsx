@@ -1,8 +1,9 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import type { HangHoaListServerQuery } from './services/hang-hoa-list-query';
-import { fetchAllHangHoaForListQuery, getHangHoaDangDung } from './services/hang-hoa-service';
+import { fetchAllHangHoaForListQuery, getHangHoaDangDung, getDmKeToanRefForImport } from './services/hang-hoa-service';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
 import { Package, ClipboardList } from 'lucide-react';
 import TabGroup from '../../../components/ui/TabGroup';
@@ -13,6 +14,7 @@ import DanhSachHangHoaForm from './components/DanhSachHangHoaForm';
 import DanhSachHangHoaDetail from './components/DanhSachHangHoaDetail';
 import DinhMucTonTab from './components/DinhMucTonTab';
 import InTemQrDialog from './components/InTemQrDialog';
+import GanDmKeToanDialog from './components/GanDmKeToanDialog';
 import XoaHangHoaDangDungDialog from '../../../components/shared/XoaHangHoaDangDungDialog';
 import { phanLoaiXoa, type PhanLoaiXoa } from '../../../lib/hang-hoa-dang-dung';
 import { useHangHoaRefQuery } from '../../../lib/hooks/use-ref-queries';
@@ -67,6 +69,7 @@ const DanhSachHangHoaPage: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showInTem, setShowInTem] = useState(false);
+  const [showGanDmKt, setShowGanDmKt] = useState(false);
   /** Danh mục hàng hoá (cache dùng chung) — lấy mã/tên cho các dòng đã chọn ở mọi trang. */
   const { data: hangHoaRef = [] } = useHangHoaRefQuery();
   const [showExport, setShowExport] = useState(false);
@@ -90,6 +93,7 @@ const DanhSachHangHoaPage: React.FC = () => {
       idDanhMucCha: filters.id_danh_muc_cha ?? [],
       idDanhMuc: filters.id_danh_muc ?? [],
       dvt: filters.dvt ?? [],
+      idDanhMucKeToan: filters.dmKeToanIds ?? [],
       sortColumn: sort.column,
       sortDirection: sort.direction,
       anGia: !xemGia,
@@ -157,6 +161,7 @@ const DanhSachHangHoaPage: React.FC = () => {
       { key: 'danh_muc', label: t('hangHoa.import.danhMucCol'), required: true, hint: t('hangHoa.import.hint_danh_muc') },
       { key: 'dvt', label: t('hangHoa.form.unit'), required: true, hint: t('hangHoa.import.hint_dvt') },
       { key: 'pham_cap', label: t('hangHoa.form.phamCap'), hint: t('hangHoa.import.hint_pham_cap') },
+      { key: 'dm_ke_toan', label: t('hangHoa.form.dmKeToan'), hint: t('hangHoa.import.hint_dm_ke_toan') },
       { key: 'don_gia', label: t('hangHoa.form.price'), hint: t('hangHoa.import.hint_don_gia') },
       { key: 'mo_ta', label: t('hangHoa.store.descCol'), hint: t('hangHoa.import.hint_mo_ta') },
       { key: 'trang_thai', label: t('hangHoa.store.statusCol'), hint: t('hangHoa.import.hint_trang_thai') },
@@ -166,11 +171,18 @@ const DanhSachHangHoaPage: React.FC = () => {
 
   const importSampleRows = useMemo<ImportSampleRow[]>(
     () => [
-      ['SP-001', 'Giấy A4 70gsm', 'VPP', 'Ram', '', 50000, 'Giấy in chất lượng cao', 'Đang hoạt động'],
-      ['SP-002', 'Bút bi xanh', 'VPP', 'Cây', '', 5000, '', 'Đang hoạt động'],
+      ['SP-001', 'Giấy A4 70gsm', 'VPP', 'Ram', '', '', 50000, 'Giấy in chất lượng cao', 'Đang hoạt động'],
+      ['SP-002', 'Bút bi xanh', 'VPP', 'Cây', '', '', 5000, '', 'Đang hoạt động'],
     ],
     []
   );
+
+  const { data: dmKtImportRef = [] } = useQuery({
+    queryKey: ['hangHoa', 'dmKeToanRefImport'],
+    queryFn: getDmKeToanRefForImport,
+    enabled: showImport,
+    staleTime: 1000 * 60 * 15,
+  });
 
   const importReferenceSheets = useMemo<ImportReferenceSheet[]>(() => {
     const danhMucCha = danhMucList.filter((d) => !d.id_cha || d.id_cha.trim() === '');
@@ -202,8 +214,16 @@ const DanhSachHangHoaPage: React.FC = () => {
       });
     }
 
+    if (dmKtImportRef.length > 0) {
+      sheets.push({
+        name: t('hangHoa.import.refSheetDmKeToan'),
+        headers: [t('hangHoa.import.refMaDmKeToan'), t('hangHoa.import.refTenDmKeToan'), t('hangHoa.import.refPhanLoaiDmKeToan')],
+        data: dmKtImportRef.map((d) => [d.ma_dm, d.ten, d.phan_loai]),
+      });
+    }
+
     return sheets;
-  }, [danhMucList, tomTatList, t]);
+  }, [danhMucList, tomTatList, dmKtImportRef, t]);
 
   const EXPORT_COLUMNS = useMemo(
     () =>
@@ -213,6 +233,7 @@ const DanhSachHangHoaPage: React.FC = () => {
           { key: 'ma_hang_hoa', label: t('hangHoa.store.codeCol') },
           { key: 'ten_hang_hoa', label: t('hangHoa.store.nameCol') },
           { key: 'ten_danh_muc', label: t('hangHoa.store.categoryCol') },
+          { key: 'ten_danh_muc_ke_toan', label: t('hangHoa.store.dmKeToanCol') },
           { key: 'dvt', label: t('hangHoa.store.unitCol') },
           { key: 'pham_cap', label: t('hangHoa.store.phamCapCol') },
           { key: 'don_gia', label: t('hangHoa.store.priceCol') },
@@ -274,6 +295,7 @@ const DanhSachHangHoaPage: React.FC = () => {
       ma_hang_hoa: item.ma_hang_hoa,
       ten_hang_hoa: item.ten_hang_hoa,
       ten_danh_muc: item.ten_danh_muc ?? '',
+      ten_danh_muc_ke_toan: item.ten_danh_muc_ke_toan ?? '',
       dvt: item.dvt ?? '',
       pham_cap: item.pham_cap ?? '',
       // Không xem được giá → không đưa giá vào dữ liệu xuất (kể cả khi file/Google Sheet lấy theo hàng).
@@ -457,6 +479,7 @@ const DanhSachHangHoaPage: React.FC = () => {
               onDeleteMany={handleDeleteMany}
               onStatusChangeMany={handleStatusChangeMany}
               onPrintQrMany={() => setShowInTem(true)}
+              onGanDmKeToanMany={canUpdate ? () => setShowGanDmKt(true) : undefined}
               canCreate={canCreate}
               canUpdate={canUpdate}
               canDelete={canDelete}
@@ -553,6 +576,16 @@ const DanhSachHangHoaPage: React.FC = () => {
               .filter((h) => selectedIds.has(h.id) && h.ma_hang)
               .map((h) => ({ ma: h.ma_hang, ten: h.ten_hang, dvt: h.dvt }))}
             onClose={() => setShowInTem(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showGanDmKt && (
+          <GanDmKeToanDialog
+            ids={Array.from(selectedIds)}
+            onClose={() => setShowGanDmKt(false)}
+            onDone={clearSelection}
           />
         )}
       </AnimatePresence>

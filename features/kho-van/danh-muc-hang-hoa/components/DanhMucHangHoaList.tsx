@@ -17,6 +17,7 @@ import { useTreeFlatten } from '../../../../lib/hooks';
 import { getNameStyleDefault } from '../../../../lib/tree-utils';
 import type { ColumnConfig } from '../../../../store/createGenericStore';
 import { getColumnCellStyle } from '../../../../store/createGenericStore';
+import { useDanhMucKeToanRef } from '../../danh-muc-ke-toan/hooks/use-danh-muc-ke-toan';
 import Tooltip from '../../../../components/ui/Tooltip';
 
 interface Props {
@@ -64,6 +65,8 @@ const DanhMucHangHoaList: React.FC<Props> = ({
   onView,
 }) => {
   const { t } = useTranslation();
+  const { data: dsDmKt = [] } = useDanhMucKeToanRef();
+  const dmKtTenMap = useMemo(() => Object.fromEntries(dsDmKt.map((d) => [d.id, d.ten])), [dsDmKt]);
 
   const visibleColumns = useMemo(
     () => columns.filter((c) => c.visible).sort((a, b) => a.order - b.order),
@@ -178,6 +181,16 @@ const DanhMucHangHoaList: React.FC<Props> = ({
             <span className="text-xs text-muted-foreground line-clamp-2">{item.mo_ta ?? '—'}</span>
           </td>
         );
+      case 'ten_danh_muc_ke_toan': {
+        const ten = item.id_danh_muc_ke_toan ? dmKtTenMap[item.id_danh_muc_ke_toan] : undefined;
+        return (
+          <td key={col.id} className="px-6 py-3.5" style={getColumnCellStyle(col)}>
+            <span className="text-sm text-muted-foreground truncate block" title={ten ?? ''}>
+              {ten ?? '—'}
+            </span>
+          </td>
+        );
+      }
       case 'trang_thai':
         return (
           <td key={col.id} className="px-6 py-3.5" style={getColumnCellStyle(col)}>

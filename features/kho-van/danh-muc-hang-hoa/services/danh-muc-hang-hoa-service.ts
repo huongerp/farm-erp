@@ -8,7 +8,7 @@ import { throwDbError } from '../../../../lib/db-errors';
 const TABLE = 'fp_mh_danh_muc_hang_hoa';
 
 const DM_HH_COLUMNS =
-  'id,ma_danh_muc,ten_danh_muc,danh_muc_cha_id,thu_tu,mo_ta,trang_thai,tg_tao,tg_cap_nhat';
+  'id,ma_danh_muc,ten_danh_muc,danh_muc_cha_id,thu_tu,mo_ta,id_danh_muc_ke_toan,trang_thai,tg_tao,tg_cap_nhat';
 
 /** Row từ DB fp_mh_danh_muc_hang_hoa */
 interface DanhMucHangHoaRow {
@@ -18,6 +18,7 @@ interface DanhMucHangHoaRow {
   danh_muc_cha_id: number | null;
   thu_tu: number | null;
   mo_ta: string | null;
+  id_danh_muc_ke_toan?: number | null;
   trang_thai: string | null;
   tg_tao: string | null;
   tg_cap_nhat: string | null;
@@ -31,19 +32,22 @@ function rowToDanhMuc(row: DanhMucHangHoaRow): DanhMucHangHoa {
     id_cha: row.danh_muc_cha_id != null ? String(row.danh_muc_cha_id) : null,
     thu_tu: row.thu_tu != null ? Math.max(1, row.thu_tu) : 1,
     mo_ta: row.mo_ta ?? undefined,
+    id_danh_muc_ke_toan: row.id_danh_muc_ke_toan != null ? String(row.id_danh_muc_ke_toan) : null,
     trang_thai: (row.trang_thai as DanhMucHangHoa['trang_thai']) ?? TRANG_THAI_HOAT_DONG.DANG_HOAT_DONG,
     tg_tao: row.tg_tao ?? new Date().toISOString(),
     tg_cap_nhat: row.tg_cap_nhat ?? new Date().toISOString(),
   };
 }
 
-const DM_HH_REF_COLUMNS = 'id, ten_danh_muc, danh_muc_cha_id';
+const DM_HH_REF_COLUMNS = 'id, ten_danh_muc, danh_muc_cha_id, id_danh_muc_ke_toan';
 
 /** Chỉ cột cần cho buildTenDanhMuc trong ref hàng hóa — nhẹ hơn getAllDanhMucHangHoa. */
 export async function getDanhMucHangHoaRefRows(): Promise<
-  { id: string; ten_danh_muc: string; id_cha: string | null }[]
+  { id: string; ten_danh_muc: string; id_cha: string | null; id_danh_muc_ke_toan: string | null }[]
 > {
-  const data = await fetchAllRows<Pick<DanhMucHangHoaRow, 'id' | 'ten_danh_muc' | 'danh_muc_cha_id'>>(
+  const data = await fetchAllRows<
+    Pick<DanhMucHangHoaRow, 'id' | 'ten_danh_muc' | 'danh_muc_cha_id'> & { id_danh_muc_ke_toan?: number | null }
+  >(
     (from, to) =>
       db
         .from(TABLE)
@@ -56,6 +60,7 @@ export async function getDanhMucHangHoaRefRows(): Promise<
     id: String(row.id),
     ten_danh_muc: row.ten_danh_muc ?? '',
     id_cha: row.danh_muc_cha_id != null ? String(row.danh_muc_cha_id) : null,
+    id_danh_muc_ke_toan: row.id_danh_muc_ke_toan != null ? String(row.id_danh_muc_ke_toan) : null,
   }));
 }
 
@@ -118,6 +123,7 @@ export const createDanhMucHangHoa = async (
     danh_muc_cha_id: data.id_cha && data.id_cha.trim() ? Number(data.id_cha) : null,
     thu_tu: Math.max(1, data.thu_tu ?? 1),
     mo_ta: data.mo_ta?.trim() || null,
+    id_danh_muc_ke_toan: data.id_danh_muc_ke_toan ? Number(data.id_danh_muc_ke_toan) : null,
     trang_thai: data.trang_thai,
   };
 
@@ -139,6 +145,7 @@ export const updateDanhMucHangHoa = async (
     danh_muc_cha_id: data.id_cha && data.id_cha.trim() ? Number(data.id_cha) : null,
     thu_tu: Math.max(1, data.thu_tu ?? 1),
     mo_ta: data.mo_ta?.trim() || null,
+    id_danh_muc_ke_toan: data.id_danh_muc_ke_toan ? Number(data.id_danh_muc_ke_toan) : null,
     trang_thai: data.trang_thai,
     tg_cap_nhat: new Date().toISOString(),
   };
@@ -197,4 +204,37 @@ export const updateDanhMucHangHoaStatusMany = async (
     .update({ trang_thai: status, tg_cap_nhat: new Date().toISOString() })
     .in('id', idNums);
   if (error) throwDbError(error);
+};
+
+const HANG_HOA_TABLE = 'fp_mh_danh_sach_hang_hoa';
+
+/** Điều kiện «hàng hoá thuộc danh mục này» — gắn trực tiếp cấp 2 hoặc qua cấp 1. */
+const dieuKienThuocDanhMuc = (idNum: number) => `danh_muc_id.eq.${idNum},danh_muc_cha_id.eq.${idNum}`;
+
+/** Số hàng hoá thuộc danh mục (cấp 1 hoặc 2) đang chưa gắn DM kế toán. */
+export const demHangHoaChuaGanDmKt = async (idDanhMuc: string): Promise<number> => {
+  const idNum = Number(idDanhMuc);
+  if (Number.isNaN(idNum)) return 0;
+  const { count, error } = await db
+    .from(HANG_HOA_TABLE)
+    .select('id', { count: 'exact', head: true })
+    .is('id_danh_muc_ke_toan', null)
+    .or(dieuKienThuocDanhMuc(idNum));
+  if (error) throwDbError(error);
+  return count ?? 0;
+};
+
+/** Điền DM kế toán cho hàng hoá thuộc danh mục mà chưa gắn — một lệnh UPDATE; trả số dòng đã điền. */
+export const dienDmKtChoHangHoaChuaGan = async (idDanhMuc: string, idDmKt: string): Promise<number> => {
+  const idNum = Number(idDanhMuc);
+  const idKt = Number(idDmKt);
+  if (Number.isNaN(idNum) || Number.isNaN(idKt)) return 0;
+  const { data, error } = await db
+    .from(HANG_HOA_TABLE)
+    .update({ id_danh_muc_ke_toan: idKt })
+    .is('id_danh_muc_ke_toan', null)
+    .or(dieuKienThuocDanhMuc(idNum))
+    .select('id');
+  if (error) throwDbError(error);
+  return data?.length ?? 0;
 };

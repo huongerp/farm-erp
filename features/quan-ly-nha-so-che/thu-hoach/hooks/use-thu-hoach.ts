@@ -16,8 +16,28 @@ import {
   getThuHoachTomTat,
 } from '../services/thu-hoach-service';
 import type { ThuHoachKeHoachFormValues, ThuHoachThucTeFormValues } from '../core/schema';
+import { getThuHoachDgdvTuanDb } from '../services/thu-hoach-db.service';
+import { idChiNhanhChoRpc } from '../../danh-gia-dau-vao/services/danh-gia-dau-vao-tong-ngay.service';
 
 export const QUERY_KEY_THU_HOACH = ['thuHoach'] as const;
+
+/**
+ * Tổng thu Đánh giá đầu vào theo 7 ngày của tuần (migration 109) — ngày có ĐGĐV thì ô thực tế khoá.
+ * Dưới `QUERY_KEY_THU_HOACH` nên lưu ĐGĐV (invalidate key này) là tải lại.
+ */
+export function useThuHoachDgdvTuan(
+  nam: number | null | undefined,
+  tuan: number | null | undefined,
+  idChiNhanh: string | number | null | undefined
+) {
+  const cn = idChiNhanhChoRpc(idChiNhanh);
+  return useQuery({
+    queryKey: [...QUERY_KEY_THU_HOACH, 'dgdvTuan', nam, tuan, cn],
+    queryFn: () => getThuHoachDgdvTuanDb(nam!, tuan!, cn!),
+    enabled: !!nam && !!tuan && cn != null,
+    staleTime: 1000 * 30,
+  });
+}
 
 /** Một trang danh sách — lọc / sắp xếp / phân trang chạy ở PostgREST. */
 export function useThuHoachPage(query: ThuHoachListServerQuery, enabled = true) {

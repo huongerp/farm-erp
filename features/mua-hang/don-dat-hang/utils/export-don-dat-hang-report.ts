@@ -1,14 +1,17 @@
 import type { TFunction } from 'i18next';
 import type { WorkSheet } from 'xlsx';
-import { formatDate, formatDateTime, getTodayISODate } from '../../../../lib/utils';
+import { formatDate, formatDateTime, formatNumberVN, getTodayISODate } from '../../../../lib/utils';
 import i18n from '../../../../lib/i18n';
 import { useUIStore } from '../../../../store/useStore';
 import { bangHinhHtml, choAnhTai } from '../../../../lib/phieu-in/bang-hinh';
 import { TRANG_THAI_KEY } from '../core/constants';
+import { chenDongVatXuat } from '../core/vat';
 import type { ChiTietDonDatHangFlat, DonDatHang } from '../core/types';
 import type {
+  DonDatHangCategoryStats,
   DonDatHangStatsByTrangThai,
   DonDatHangStatsSummary,
+  StatsAmountItem,
   StatsChartItem,
 } from '../components/stats/useDonDatHangStats';
 import {
@@ -31,16 +34,11 @@ function oBaoCao(gt: unknown, key: string): string | number {
   return typeof o.excel === 'number' ? o.excel : o.hienThi;
 }
 
-export interface DonDatHangCategoryReportStats {
-  byDanhMucCap1: StatsChartItem[];
-  byDanhMucCap2: StatsChartItem[];
-  byPhanLoai: StatsChartItem[];
-}
+export type DonDatHangCategoryReportStats = DonDatHangCategoryStats;
 
 export interface DonDatHangReportStats {
   summary: DonDatHangStatsSummary;
   byTrangThai: DonDatHangStatsByTrangThai[];
-  bySupplier: StatsChartItem[];
   byBuyer: StatsChartItem[];
   byMonth: StatsChartItem[];
   categoryStats?: DonDatHangCategoryReportStats | null;
@@ -139,6 +137,7 @@ function buildStatsListQuery(filters: DonDatHangReportFilters): DonDatHangListSe
     idDanhMucCap1: [],
     idDanhMucCap2: [],
     phanLoai: [],
+    idDanhMucKeToan: [],
     idHangHoaByProductFilters: null,
     scope: { viewAll: true, viewByBranch: false, allowedKhoNumericIds: [], ownEmployeeIdNum: null },
   };
@@ -167,6 +166,28 @@ function countTableRows(data: StatsChartItem[], t: TFunction): Array<Record<stri
     [t('donDatHang.stats.itemNameCol')]: row.name,
     [t('donDatHang.stats.countCol')]: row.value,
   }));
+}
+
+function amountTableHeaders(t: TFunction): string[] {
+  return [...countTableHeaders(t), t('donDatHang.stats.amountCol')];
+}
+
+/** Bảng có Số tiền: các dòng + dòng Tổng cộng cuối (số giữ là số để Excel cộng được). */
+function amountTableRows(data: StatsAmountItem[], t: TFunction): Array<Record<string, string | number>> {
+  const [ten, sl, tien] = amountTableHeaders(t);
+  const rows: Array<Record<string, string | number>> = data.map((row) => ({
+    [ten]: row.name,
+    [sl]: row.value,
+    [tien]: row.amount,
+  }));
+  if (data.length) {
+    rows.push({
+      [ten]: t('donDatHang.stats.totalRow'),
+      [sl]: data.reduce((s, r) => s + r.value, 0),
+      [tien]: data.reduce((s, r) => s + r.amount, 0),
+    });
+  }
+  return rows;
 }
 
 export async function exportDonDatHangReportToXLSX({
@@ -219,10 +240,6 @@ export async function exportDonDatHangReportToXLSX({
   setColumnWidths(wsStatus, [24, 14]);
   XLSX.utils.book_append_sheet(wb, wsStatus, 'TheoTrangThai');
 
-  const wsSupplier = sheetFromRows(XLSX, countTableRows(stats.bySupplier, t), countTableHeaders(t));
-  setColumnWidths(wsSupplier, [32, 14]);
-  XLSX.utils.book_append_sheet(wb, wsSupplier, 'TheoNhaCungCap');
-
   const wsBuyer = sheetFromRows(XLSX, countTableRows(stats.byBuyer, t), countTableHeaders(t));
   setColumnWidths(wsBuyer, [32, 14]);
   XLSX.utils.book_append_sheet(wb, wsBuyer, 'TheoNguoiDat');
@@ -238,13 +255,13 @@ export async function exportDonDatHangReportToXLSX({
 
   const cat = stats.categoryStats;
   if (cat) {
-    const wsCap1 = sheetFromRows(XLSX, countTableRows(cat.byDanhMucCap1, t), countTableHeaders(t));
-    setColumnWidths(wsCap1, [32, 14]);
-    XLSX.utils.book_append_sheet(wb, wsCap1, 'TheoDanhMucCap1');
+    const wsDmKt = sheetFromRows(XLSX, amountTableRows(cat.byDanhMucKeToan, t), amountTableHeaders(t));
+    setColumnWidths(wsDmKt, [32, 14, 18]);
+    XLSX.utils.book_append_sheet(wb, wsDmKt, 'TheoDanhMucKT');
 
-    const wsCap2 = sheetFromRows(XLSX, countTableRows(cat.byDanhMucCap2, t), countTableHeaders(t));
-    setColumnWidths(wsCap2, [32, 14]);
-    XLSX.utils.book_append_sheet(wb, wsCap2, 'TheoDanhMucCap2');
+    const wsNhom = sheetFromRows(XLSX, amountTableRows(cat.byNhomChiTiet, t), amountTableHeaders(t));
+    setColumnWidths(wsNhom, [32, 14, 18]);
+    XLSX.utils.book_append_sheet(wb, wsNhom, 'TheoNhomChiTiet');
 
     const wsPl = sheetFromRows(XLSX, countTableRows(cat.byPhanLoai, t), countTableHeaders(t));
     setColumnWidths(wsPl, [32, 14]);
@@ -252,7 +269,7 @@ export async function exportDonDatHangReportToXLSX({
   }
 
   const chiTietHeaders = CHI_TIET_DON_DAT_HANG_EXPORT_KEYS.map((key) => t(`donDatHang.export.chiTiet.${key}`));
-  const chiTietSheetRows = chiTietRows.map((row) => {
+  const chiTietSheetRows = chenDongVatXuat(chiTietRows).map((row) => {
     const mapped = mapChiTietDonDatHangFlatRow(row);
     const out: Record<string, string | number> = {};
     CHI_TIET_DON_DAT_HANG_EXPORT_KEYS.forEach((key) => {
@@ -302,6 +319,46 @@ function buildKpiHTML(stats: DonDatHangReportStats, t: TFunction): string {
     </div>`
     )
     .join('')}
+</section>`;
+}
+
+function buildAmountTableHTML(title: string, rows: StatsAmountItem[], t: TFunction): string {
+  const tongSl = rows.reduce((s, r) => s + r.value, 0);
+  const tongTien = rows.reduce((s, r) => s + r.amount, 0);
+  return `
+<section>
+  <h2>${escapeHtml(title)}</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>${escapeHtml(t('donDatHang.stats.itemNameCol'))}</th>
+        <th class="number">${escapeHtml(t('donDatHang.stats.countCol'))}</th>
+        <th class="number">${escapeHtml(t('donDatHang.stats.amountCol'))}</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${
+        rows.length === 0
+          ? `<tr><td colspan="3" class="empty">${escapeHtml(t('donDatHang.stats.noData'))}</td></tr>`
+          : rows
+              .map(
+                (row) => `
+        <tr>
+          <td>${escapeHtml(row.name)}</td>
+          <td class="number">${row.value}</td>
+          <td class="number">${escapeHtml(formatNumberVN(row.amount))}</td>
+        </tr>`
+              )
+              .join('') +
+            `
+        <tr>
+          <th>${escapeHtml(t('donDatHang.stats.totalRow'))}</th>
+          <th class="number">${tongSl}</th>
+          <th class="number">${escapeHtml(formatNumberVN(tongTien))}</th>
+        </tr>`
+      }
+    </tbody>
+  </table>
 </section>`;
 }
 
@@ -499,15 +556,14 @@ export function buildDonDatHangReportPrintHTML({
     ${buildMonthTableHTML(stats.byMonth, t)}
   </div>
   <div class="two-col">
-    ${buildCountTableHTML(t('donDatHang.stats.bySupplier'), stats.bySupplier, t)}
     ${buildCountTableHTML(t('donDatHang.stats.byBuyer'), stats.byBuyer, t)}
+    ${cat ? buildCountTableHTML(t('donDatHang.stats.byPhanLoai'), cat.byPhanLoai, t) : ''}
   </div>
   ${
     cat
-      ? `<div class="three-col">
-    ${buildCountTableHTML(t('donDatHang.stats.byDanhMucCap1'), cat.byDanhMucCap1, t)}
-    ${buildCountTableHTML(t('donDatHang.stats.byDanhMucCap2'), cat.byDanhMucCap2, t)}
-    ${buildCountTableHTML(t('donDatHang.stats.byPhanLoai'), cat.byPhanLoai, t)}
+      ? `<div class="two-col">
+    ${buildAmountTableHTML(t('donDatHang.stats.byDanhMucKeToan'), cat.byDanhMucKeToan, t)}
+    ${buildAmountTableHTML(t('donDatHang.stats.byNhomChiTiet'), cat.byNhomChiTiet, t)}
   </div>`
       : ''
   }

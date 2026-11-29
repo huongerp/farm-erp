@@ -49,6 +49,10 @@ export async function exportDonDatHangToXLSX(po: DonDatHang, chiTiet: DonDatHang
     rows.push(
       [
         '#',
+        t('donDatHang.chiTietTab.dmKeToanCol'),
+        t('donDatHang.chiTietTab.categoryLevel1Col'),
+        t('donDatHang.chiTietTab.categoryLevel2Col'),
+        t('donDatHang.chiTietTab.classificationCol'),
         t('donDatHang.form.item') + ' (mã)',
         t('donDatHang.form.item') + ' (tên)',
         t('donDatHang.form.unit'),
@@ -62,6 +66,10 @@ export async function exportDonDatHangToXLSX(po: DonDatHang, chiTiet: DonDatHang
     chiTiet.forEach((c, idx) => {
       rows.push([
         idx + 1,
+        safe(c.ten_danh_muc_ke_toan),
+        safe(c.ten_danh_muc_cap1),
+        safe(c.ten_danh_muc_cap2),
+        safe(c.phan_loai),
         safe(c.ma_hang),
         safe(c.ten_hang),
         safe(c.don_vi_tinh),
@@ -76,6 +84,10 @@ export async function exportDonDatHangToXLSX(po: DonDatHang, chiTiet: DonDatHang
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [
     { wch: 4 },
+    { wch: 22 },
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 16 },
     { wch: 16 },
     { wch: 28 },
     { wch: 10 },
@@ -85,11 +97,11 @@ export async function exportDonDatHangToXLSX(po: DonDatHang, chiTiet: DonDatHang
     { wch: 24 },
     { wch: 24 },
   ];
-  // Đơn giá (col F, idx 5) và Thành tiền (col G, idx 6) là số thật → định dạng phân tách hàng nghìn
+  // Đơn giá (col J, idx 9) và Thành tiền (col K, idx 10) là số thật → định dạng phân tách hàng nghìn
   const detailStartRow = infoRows.length + 2; // sau info + dòng trống + header
   const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
   for (let R = detailStartRow; R <= range.e.r; R++) {
-    for (const C of [5, 6]) {
+    for (const C of [9, 10]) {
       const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
       if (cell && typeof cell.v === 'number') cell.z = '#,##0';
     }

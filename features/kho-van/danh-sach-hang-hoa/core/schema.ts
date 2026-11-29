@@ -27,6 +27,8 @@ export const hangHoaSchema = z.object({
   mo_ta: z.string().optional().nullable(),
   /** Đường dẫn hình ảnh (`/media/f/...`, kho ảnh VPS). */
   hinh_anh: z.string().optional().nullable(),
+  /** DM kế toán của hàng (tùy chọn; trống = dùng mặc định của danh mục). */
+  id_danh_muc_ke_toan: z.string().optional().nullable(),
 });
 
 export type HangHoaFormValues = z.infer<typeof hangHoaSchema>;

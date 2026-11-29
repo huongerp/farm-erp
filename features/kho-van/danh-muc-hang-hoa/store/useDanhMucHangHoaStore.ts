@@ -11,8 +11,9 @@ export const DEFAULT_COLUMNS: ColumnConfig[] = [
   { id: 'ma_danh_muc', label: i18n.t('danhMucHangHoa.store.codeCol'), visible: true, minWidth: 120, maxWidth: 180, order: 2 },
   { id: 'ten_cha', label: i18n.t('danhMucHangHoa.store.tenCha'), visible: true, minWidth: 140, maxWidth: 260, order: 3 },
   { id: 'mo_ta', label: i18n.t('danhMucHangHoa.store.descCol'), visible: true, minWidth: 160, maxWidth: 280, order: 4 },
-  { id: 'trang_thai', label: i18n.t('danhMucHangHoa.store.statusCol'), visible: true, minWidth: 100, maxWidth: 140, order: 5 },
-  { id: 'tg_cap_nhat', label: i18n.t('danhMucHangHoa.store.updatedCol'), visible: true, minWidth: 100, maxWidth: 140, order: 6 },
+  { id: 'ten_danh_muc_ke_toan', label: i18n.t('danhMucHangHoa.store.dmKeToanCol'), visible: true, minWidth: 140, maxWidth: 240, order: 5 },
+  { id: 'trang_thai', label: i18n.t('danhMucHangHoa.store.statusCol'), visible: true, minWidth: 100, maxWidth: 140, order: 6 },
+  { id: 'tg_cap_nhat', label: i18n.t('danhMucHangHoa.store.updatedCol'), visible: true, minWidth: 100, maxWidth: 140, order: 7 },
 ];
 
 const initialFilters: DanhMucHangHoaFilters = {

@@ -624,6 +624,8 @@
   "page.khoVan.descs.danhMucHangHoa": "Nhóm hàng, đơn vị tính, quy cách.",
   "page.khoVan.modules.danhSachHangHoa": "Danh sách hàng hóa",
   "page.khoVan.descs.danhSachHangHoa": "Mã hàng, tên, tồn, giá.",
+  "page.khoVan.modules.danhMucKeToan": "Danh mục kế toán",
+  "page.khoVan.descs.danhMucKeToan": "DM kế toán + phân loại chi phí, gắn mặc định cho hàng hoá và đơn đặt hàng.",
   "page.khoVan.modules.danhSachKho": "Danh sách kho",
   "page.khoVan.descs.danhSachKho": "Chi nhánh kho, vị trí, người phụ trách.",
   "page.khoVan.modules.danhSachNhaCungCap": "Danh sách nhà cung cấp",

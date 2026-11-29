@@ -2,7 +2,9 @@ import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller, SubmitHandler, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { List, FileText, ArrowUpFromLine, Power, Folder } from 'lucide-react';
+import { List, FileText, ArrowUpFromLine, Power, Folder, BookText } from 'lucide-react';
+import Combobox from '../../../../components/ui/Combobox';
+import { useDanhMucKeToanRef } from '../../danh-muc-ke-toan/hooks/use-danh-muc-ke-toan';
 import Input from '../../../../components/ui/Input';
 import Textarea from '../../../../components/ui/Textarea';
 import StatusToggle from '../../../../components/ui/StatusToggle';
@@ -48,6 +50,7 @@ const DanhMucHangHoaForm: React.FC<Props> = ({
       id_cha: '',
       thu_tu: defaultThuTu ?? 1,
       mo_ta: '',
+      id_danh_muc_ke_toan: '',
       trang_thai: TRANG_THAI_HOAT_DONG.DANG_HOAT_DONG,
     }),
     [defaultThuTu]
@@ -68,6 +71,7 @@ const DanhMucHangHoaForm: React.FC<Props> = ({
         id_cha: initialData.id_cha || '',
         thu_tu: initialData.thu_tu,
         mo_ta: initialData.mo_ta ?? '',
+        id_danh_muc_ke_toan: initialData.id_danh_muc_ke_toan ?? '',
         trang_thai: initialData.trang_thai,
       });
     } else {
@@ -84,6 +88,7 @@ const DanhMucHangHoaForm: React.FC<Props> = ({
       ...data,
       id_cha: data.id_cha && data.id_cha.trim() ? data.id_cha : null,
       mo_ta: data.mo_ta?.trim() || undefined,
+      id_danh_muc_ke_toan: data.id_danh_muc_ke_toan || null,
     };
     if (isEdit && initialData) {
       updateMutation.mutate({ id: initialData.id, data: sanitizedData });
@@ -91,6 +96,15 @@ const DanhMucHangHoaForm: React.FC<Props> = ({
       createMutation.mutate(sanitizedData);
     }
   };
+
+  const { data: dsDmKt = [] } = useDanhMucKeToanRef();
+  const dmKtOptions = useMemo(
+    () =>
+      dsDmKt
+        .filter((d) => d.trang_thai === TRANG_THAI_HOAT_DONG.DANG_HOAT_DONG || d.id === initialData?.id_danh_muc_ke_toan)
+        .map((d) => ({ value: d.id, label: d.ten, subLabel: d.ma_dm ?? undefined })),
+    [dsDmKt, initialData?.id_danh_muc_ke_toan]
+  );
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
 
@@ -165,6 +179,26 @@ const DanhMucHangHoaForm: React.FC<Props> = ({
               {...register('thu_tu')}
               error={errors.thu_tu?.message}
             />
+            <div className="col-span-1 sm:col-span-2">
+              <Controller
+                name="id_danh_muc_ke_toan"
+                control={control}
+                render={({ field }) => (
+                  <Combobox
+                    label={t('danhMucHangHoa.form.dmKeToan')}
+                    options={dmKtOptions}
+                    value={field.value ?? ''}
+                    onChange={(v) => field.onChange(v ?? '')}
+                    placeholder={t('danhMucHangHoa.form.dmKeToanPlaceholder')}
+                    icon={<BookText size={12} />}
+                    searchable
+                    clearable
+                    dropdownInPortal
+                  />
+                )}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">{t('danhMucHangHoa.form.dmKeToanHint')}</p>
+            </div>
             <div className="col-span-1 sm:col-span-2">
               <Textarea
                 {...register('mo_ta')}

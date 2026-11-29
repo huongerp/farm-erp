@@ -3,6 +3,7 @@ import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
 import {
   HANG_HOA_SORTABLE_DB_COLUMNS,
   HANG_HOA_SORT_MAC_DINH,
+  HANG_HOA_CHUA_GAN_DM_KT,
   type HangHoaListServerQuery,
 } from './hang-hoa-list-query';
 import { getCachedRef, REF_CACHE_KEYS } from '../../../../lib/ref-cache';
@@ -20,16 +21,19 @@ import type { ImportErrorRow, ImportMode } from '../../../../lib/import-types';
 import { matchKey, normalizeText, parseImportNumber } from '../../../../lib/import-common';
 import { throwDbError } from '../../../../lib/db-errors';
 import { tuDongRpc, type PhieuDangDung } from '../../../../lib/hang-hoa-dang-dung';
+import { dmKeToanMacDinh, type NguonDmKeToan } from '../../danh-muc-ke-toan/core/mac-dinh';
+import { getDanhMucKeToanRef } from '../../danh-muc-ke-toan/services/danh-muc-ke-toan-service';
+import { invalidateRefCache } from '../../../../lib/ref-cache';
 
 const TABLE = 'fp_mh_danh_sach_hang_hoa';
 
 /** Danh sách — có mo_ta, hinh_anh (đường dẫn ảnh ngắn) cho cột ảnh trên list. */
 const HANG_HOA_LIST_COLUMNS =
-  'id,danh_muc_id,danh_muc_cha_id,ma_hang_hoa,ten_hang_hoa,dvt,pham_cap,thu_tu,trang_thai,don_gia,mo_ta,hinh_anh,tg_tao,tg_cap_nhat';
+  'id,danh_muc_id,danh_muc_cha_id,ma_hang_hoa,ten_hang_hoa,dvt,pham_cap,thu_tu,trang_thai,don_gia,mo_ta,hinh_anh,id_danh_muc_ke_toan,tg_tao,tg_cap_nhat';
 
 /** Chi tiết form/preview — đủ mo_ta, hinh_anh. */
 const HANG_HOA_DETAIL_COLUMNS =
-  'id,danh_muc_id,danh_muc_cha_id,ma_hang_hoa,ten_hang_hoa,dvt,pham_cap,thu_tu,trang_thai,don_gia,mo_ta,hinh_anh,tg_tao,tg_cap_nhat';
+  'id,danh_muc_id,danh_muc_cha_id,ma_hang_hoa,ten_hang_hoa,dvt,pham_cap,thu_tu,trang_thai,don_gia,mo_ta,hinh_anh,id_danh_muc_ke_toan,tg_tao,tg_cap_nhat';
 
 /** Row từ DB fp_mh_danh_sach_hang_hoa */
 interface HangHoaRow {
@@ -45,6 +49,8 @@ interface HangHoaRow {
   don_gia: string | number | null;
   mo_ta: string | null;
   hinh_anh: string | null;
+  /** DM kế toán mặc định của hàng (migration 106). */
+  id_danh_muc_ke_toan?: number | null;
   tg_tao: string | null;
   tg_cap_nhat: string | null;
 }
@@ -55,7 +61,11 @@ function normalizeTrangThaiHangHoa(raw: string | null): HangHoa['trang_thai'] {
   return s === TRANG_THAI_HOAT_DONG.NGUNG_HOAT_DONG ? TRANG_THAI_HOAT_DONG.NGUNG_HOAT_DONG : TRANG_THAI_HOAT_DONG.DANG_HOAT_DONG;
 }
 
-function rowToHangHoa(row: HangHoaRow, danhMuc?: { ten_danh_muc?: string; ten_danh_muc_cap1?: string; ten_danh_muc_cap2?: string }): HangHoa {
+function rowToHangHoa(
+  row: HangHoaRow,
+  danhMuc?: { ten_danh_muc?: string; ten_danh_muc_cap1?: string; ten_danh_muc_cap2?: string },
+  tenDmKeToan?: string | null
+): HangHoa {
   const donGia = row.don_gia != null ? Number(row.don_gia) : null;
   const ma = row.ma_hang_hoa ?? '';
   const ten = row.ten_hang_hoa ?? '';
@@ -81,6 +91,8 @@ function rowToHangHoa(row: HangHoaRow, danhMuc?: { ten_danh_muc?: string; ten_da
     pham_cap: row.pham_cap ?? null,
     mo_ta: row.mo_ta ?? null,
     hinh_anh: row.hinh_anh ?? null,
+    id_danh_muc_ke_toan: row.id_danh_muc_ke_toan != null ? String(row.id_danh_muc_ke_toan) : null,
+    ten_danh_muc_ke_toan: tenDmKeToan ?? null,
   };
 }
 
@@ -107,11 +119,18 @@ async function enrichWithTenDanhMuc(rows: HangHoaRow[]): Promise<HangHoa[]> {
   } catch (e) {
     console.warn('[hang-hoa-service] Không tải được danh mục hàng hóa – bỏ qua enrich:', e);
   }
+  // Tên DM kế toán: ref nhỏ, đã cache IndexedDB — lỗi thì chỉ mất cột tên.
+  const tenDmKt = new Map<string, string>();
+  try {
+    (await getDanhMucKeToanRef()).forEach((d) => tenDmKt.set(d.id, d.ten));
+  } catch (e) {
+    console.warn('[hang-hoa-service] Không tải được DM kế toán – bỏ qua tên DM kế toán:', e);
+  }
   return rows.map((row) => {
     const danh_muc_id = row.danh_muc_id != null ? String(row.danh_muc_id) : null;
     const danh_muc_cha_id = row.danh_muc_cha_id != null ? String(row.danh_muc_cha_id) : null;
     const danhMuc = buildDanhMucNames(dmList, danh_muc_id, danh_muc_cha_id);
-    return rowToHangHoa(row, danhMuc);
+    return rowToHangHoa(row, danhMuc, row.id_danh_muc_ke_toan != null ? tenDmKt.get(String(row.id_danh_muc_ke_toan)) : null);
   });
 }
 
@@ -142,6 +161,14 @@ function applyHangHoaListQuery(q: any, query: HangHoaListServerQuery): any {
     sel = sel.in('danh_muc_id', query.idDanhMuc.map(Number).filter(Number.isFinite));
   }
   if (query.dvt.length > 0) sel = sel.in('dvt', query.dvt);
+
+  if (query.idDanhMucKeToan.length > 0) {
+    const chuaGan = query.idDanhMucKeToan.includes(HANG_HOA_CHUA_GAN_DM_KT);
+    const ids = query.idDanhMucKeToan.filter((v) => v !== HANG_HOA_CHUA_GAN_DM_KT).map(Number).filter(Number.isFinite);
+    if (chuaGan && ids.length > 0) sel = sel.or(`id_danh_muc_ke_toan.is.null,id_danh_muc_ke_toan.in.(${ids.join(',')})`);
+    else if (chuaGan) sel = sel.is('id_danh_muc_ke_toan', null);
+    else if (ids.length > 0) sel = sel.in('id_danh_muc_ke_toan', ids);
+  }
 
   sel = applyPostgrestSearch(sel, query.searchTerm, query.anGia ? HANG_HOA_SEARCH_SPEC_AN_GIA : HANG_HOA_SEARCH_SPEC);
 
@@ -192,6 +219,7 @@ export interface HangHoaTomTat {
   danh_muc_id: string | null;
   danh_muc_cha_id: string | null;
   trang_thai: string | null;
+  id_danh_muc_ke_toan: string | null;
 }
 
 export async function getHangHoaTomTat(): Promise<HangHoaTomTat[]> {
@@ -203,10 +231,11 @@ export async function getHangHoaTomTat(): Promise<HangHoaTomTat[]> {
     danh_muc_id: number | null;
     danh_muc_cha_id: number | null;
     trang_thai: string | null;
+    id_danh_muc_ke_toan: number | null;
   }>((from, to) =>
     db
       .from(TABLE)
-      .select('id,thu_tu,dvt,pham_cap,danh_muc_id,danh_muc_cha_id,trang_thai')
+      .select('id,thu_tu,dvt,pham_cap,danh_muc_id,danh_muc_cha_id,trang_thai,id_danh_muc_ke_toan')
       .order('thu_tu', { ascending: true })
       .range(from, to)
   );
@@ -218,6 +247,7 @@ export async function getHangHoaTomTat(): Promise<HangHoaTomTat[]> {
     danh_muc_id: r.danh_muc_id != null ? String(r.danh_muc_id) : null,
     danh_muc_cha_id: r.danh_muc_cha_id != null ? String(r.danh_muc_cha_id) : null,
     trang_thai: r.trang_thai,
+    id_danh_muc_ke_toan: r.id_danh_muc_ke_toan != null ? String(r.id_danh_muc_ke_toan) : null,
   }));
 }
 
@@ -253,6 +283,11 @@ export type HangHoaRefLite = {
   pham_cap?: string | null;
   /** Chuẩn hóa giống HangHoa — dùng lọc tạo danh sách kiểm kê kho. */
   trang_thai: HangHoa['trang_thai'];
+  /** DM kế toán gắn thẳng trên hàng (null = chưa gắn). */
+  id_danh_muc_ke_toan?: string | null;
+  /** DM kế toán dùng cho dòng đơn: hàng → danh mục cấp 2 → cấp 1. */
+  id_danh_muc_ke_toan_mac_dinh?: string | null;
+  nguon_dm_ke_toan?: NguonDmKeToan | null;
 };
 
 export const getHangHoaRef = async (): Promise<HangHoaRefLite[]> => {
@@ -261,7 +296,7 @@ export const getHangHoaRef = async (): Promise<HangHoaRefLite[]> => {
       fetchAllRows<HangHoaRow>((from, to) =>
         db
           .from(TABLE)
-          .select('id, ma_hang_hoa, ten_hang_hoa, dvt, pham_cap, danh_muc_id, danh_muc_cha_id, thu_tu, trang_thai, don_gia')
+          .select('id, ma_hang_hoa, ten_hang_hoa, dvt, pham_cap, danh_muc_id, danh_muc_cha_id, thu_tu, trang_thai, don_gia, id_danh_muc_ke_toan')
           .order('thu_tu', { ascending: true })
           .order('ma_hang_hoa', { ascending: true })
           .range(from, to)
@@ -271,6 +306,10 @@ export const getHangHoaRef = async (): Promise<HangHoaRefLite[]> => {
         return [] as Awaited<ReturnType<typeof getDanhMucHangHoaRefRows>>;
       }),
     ]);
+    const dmKtTheoDanhMuc: Record<string, string | null> = {};
+    dmList.forEach((d) => {
+      dmKtTheoDanhMuc[d.id] = d.id_danh_muc_ke_toan ?? null;
+    });
     return rows.map((row) => {
       const ma = row.ma_hang_hoa ?? '';
       const ten = row.ten_hang_hoa ?? '';
@@ -299,6 +338,11 @@ export const getHangHoaRef = async (): Promise<HangHoaRefLite[]> => {
         don_gia: Number.isFinite(donGia) ? donGia : null,
         pham_cap: row.pham_cap ?? null,
         trang_thai: normalizeTrangThaiHangHoa(row.trang_thai),
+        ...(() => {
+          const id_danh_muc_ke_toan = row.id_danh_muc_ke_toan != null ? String(row.id_danh_muc_ke_toan) : null;
+          const md = dmKeToanMacDinh({ id_danh_muc_ke_toan, danh_muc_id, danh_muc_cha_id }, dmKtTheoDanhMuc);
+          return { id_danh_muc_ke_toan, id_danh_muc_ke_toan_mac_dinh: md.id, nguon_dm_ke_toan: md.nguon };
+        })(),
       };
     });
   });
@@ -355,6 +399,7 @@ export const createHangHoa = async (data: HangHoaFormValues): Promise<HangHoa> =
     pham_cap: data.pham_cap?.trim() || null,
     mo_ta: data.mo_ta?.trim() || null,
     hinh_anh: data.hinh_anh?.trim() || null,
+    id_danh_muc_ke_toan: data.id_danh_muc_ke_toan ? Number(data.id_danh_muc_ke_toan) : null,
   };
 
   const { data: inserted, error } = await db.from(TABLE).insert(payload).select(HANG_HOA_DETAIL_COLUMNS).single();
@@ -398,6 +443,7 @@ export const updateHangHoa = async (id: string, data: HangHoaFormValues, boQuaDo
     pham_cap: data.pham_cap?.trim() || null,
     mo_ta: data.mo_ta?.trim() || null,
     hinh_anh: data.hinh_anh?.trim() || null,
+    id_danh_muc_ke_toan: data.id_danh_muc_ke_toan ? Number(data.id_danh_muc_ke_toan) : null,
     tg_cap_nhat: new Date().toISOString(),
   };
 
@@ -424,6 +470,19 @@ export const updateHangHoaStatus = async (id: string, status: HangHoa['trang_tha
   if (error) throwDbError(error);
   const [enriched] = await enrichWithTenDanhMuc([updated as HangHoaRow]);
   return enriched;
+};
+
+/** Gán (hoặc bỏ gán khi null) DM kế toán cho nhiều hàng — một lệnh UPDATE. */
+export const ganDmKeToanHangLoat = async (ids: string[], idDmKt: string | null): Promise<number> => {
+  const idNums = ids.map(Number).filter((n) => !Number.isNaN(n));
+  if (idNums.length === 0) return 0;
+  const { error } = await db
+    .from(TABLE)
+    .update({ id_danh_muc_ke_toan: idDmKt ? Number(idDmKt) : null, tg_cap_nhat: new Date().toISOString() })
+    .in('id', idNums);
+  if (error) throwDbError(error);
+  invalidateRefCache('hangHoa');
+  return idNums.length;
 };
 
 export const deleteHangHoa = async (id: string): Promise<void> => {
@@ -514,8 +573,9 @@ export const importHangHoa = async (
   let updated = 0;
 
   // Đọc dữ liệu đối chiếu: danh mục + hàng hóa đã có + thu_tu lớn nhất.
-  const [dmList, existingRows, maxRowRes] = await Promise.all([
+  const [dmList, dmKtList, existingRows, maxRowRes] = await Promise.all([
     getAllDanhMucHangHoa(),
+    getDanhMucKeToanRef(),
     fetchAllRows<{ id: number; ma_hang_hoa: string | null; ten_hang_hoa: string | null }>((from, to) =>
       db.from(TABLE).select('id,ma_hang_hoa,ten_hang_hoa').order('id', { ascending: true }).range(from, to)
     ),
@@ -525,6 +585,18 @@ export const importHangHoa = async (
   const danhMucCap2 = dmList.filter((d) => d.id_cha != null && d.id_cha.trim() !== '');
   const dmByMa = new Map(danhMucCap2.map((d) => [d.ma_danh_muc.trim().toUpperCase(), { id: d.id, id_cha: d.id_cha }]));
   const dmByTen = new Map(danhMucCap2.map((d) => [d.ten_danh_muc.trim().toLowerCase(), { id: d.id, id_cha: d.id_cha }]));
+
+  // DM kế toán: nhận mã hoặc tên (không phân biệt hoa thường); trống → mặc định của danh mục.
+  const dmKtByMa = new Map<string, string>();
+  const dmKtByTen = new Map<string, string>();
+  dmKtList.forEach((d) => {
+    if (d.ma_dm) dmKtByMa.set(d.ma_dm.trim().toLowerCase(), d.id);
+    dmKtByTen.set(d.ten.trim().toLowerCase(), d.id);
+  });
+  const dmKtTheoDanhMuc: Record<string, string | null> = {};
+  dmList.forEach((d) => {
+    dmKtTheoDanhMuc[d.id] = d.id_danh_muc_ke_toan ?? null;
+  });
 
   const refIndex = new Map<string, number | null>();
   const idByMa = new Map<string, number>();
@@ -570,6 +642,23 @@ export const importHangHoa = async (
     if (!dm) rowErrors.push(i18n.t('hangHoa.import.categoryNotFound', { value: danhMucInput || '(trống)' }));
 
     // Đơn giá không parse được thì báo lỗi, không âm thầm gán 0.
+    const dmKtInput = normalizeText(raw.dm_ke_toan);
+    // Ô DM KT có giá trị → ghi; ô trống → hàng mới lấy mặc định của danh mục, hàng đã có thì GIỮ
+    // nguyên DM KT đang gắn (file mẫu cũ không có cột này không được xoá dữ liệu).
+    let idDmKt: number | null = null;
+    let idDmKtMacDinh: number | null = null;
+    if (dmKtInput) {
+      const found = dmKtByMa.get(dmKtInput.toLowerCase()) ?? dmKtByTen.get(dmKtInput.toLowerCase());
+      if (found) idDmKt = Number(found);
+      else rowErrors.push(i18n.t('hangHoa.import.dmKeToanNotFound', { value: dmKtInput }));
+    } else if (dm) {
+      const md = dmKeToanMacDinh(
+        { danh_muc_id: String(dm.danh_muc_id), danh_muc_cha_id: dm.danh_muc_cha_id != null ? String(dm.danh_muc_cha_id) : null },
+        dmKtTheoDanhMuc
+      );
+      idDmKtMacDinh = md.id ? Number(md.id) : null;
+    }
+
     const donGia = parseImportNumber(raw.don_gia);
     if (!donGia.ok) rowErrors.push(i18n.t('hangHoa.import.priceInvalid', { value: String(raw.don_gia ?? '') }));
 
@@ -594,6 +683,7 @@ export const importHangHoa = async (
       don_gia: donGia.ok ? donGia.value ?? 0 : 0,
       pham_cap: normalizeText(raw.pham_cap) || null,
       mo_ta: normalizeText(raw.mo_ta) || null,
+      ...(idDmKt != null ? { id_danh_muc_ke_toan: idDmKt } : {}),
     };
 
     const existingId = refIndex.get(refValue);
@@ -603,7 +693,11 @@ export const importHangHoa = async (
         errors.push({ row: excelRow, ma_hang_hoa: ma, ten_hang_hoa: ten, msg: i18n.t('hangHoa.service.duplicateCode'), values });
         return;
       }
-      toInsert.push({ row: excelRow, values, payload: { ...basePayload, thu_tu: nextThuTu++ } });
+      toInsert.push({
+        row: excelRow,
+        values,
+        payload: { ...basePayload, id_danh_muc_ke_toan: idDmKt ?? idDmKtMacDinh, thu_tu: nextThuTu++ },
+      });
       return;
     }
 
@@ -641,7 +735,17 @@ export const importHangHoa = async (
       ...toUpdate.map((i) => ({ ...i, isUpdate: true })),
     ].map((i) => ({ ...i, payload: { ...i.payload, tg_cap_nhat: now } }));
 
-    const res = await bulkUpsert(TABLE, tagged, 'ma_hang_hoa');
+    // Upsert theo lô lấy HỢP các cột của mọi dòng — dòng thiếu cột bị ghi NULL. Tách riêng các dòng
+    // không gửi id_danh_muc_ke_toan (ô trống, giữ DM KT đang gắn) để không bị xoá.
+    const coDmKt = tagged.filter((i) => 'id_danh_muc_ke_toan' in i.payload);
+    const khongDmKt = tagged.filter((i) => !('id_danh_muc_ke_toan' in i.payload));
+    const res1 = await bulkUpsert(TABLE, coDmKt, 'ma_hang_hoa');
+    const res2 = res1.unsupported ? res1 : await bulkUpsert(TABLE, khongDmKt, 'ma_hang_hoa');
+    const res = {
+      unsupported: res1.unsupported || res2.unsupported,
+      done: [...res1.done, ...(res2 === res1 ? [] : res2.done)],
+      failed: [...res1.failed, ...(res2 === res1 ? [] : res2.failed)],
+    };
     if (!res.unsupported) {
       res.done.forEach((item) => {
         if (item.isUpdate) updated++;
@@ -679,4 +783,10 @@ export const getDanhMucRefForImport = async (): Promise<Array<{ ma_danh_muc: str
       ten_danh_muc: d.ten_danh_muc,
       ten_cap1: (d.id_cha && byId[d.id_cha]) ?? '',
     }));
+};
+
+/** DM kế toán cho sheet tham chiếu của template import (Mã, Tên, Phân loại). */
+export const getDmKeToanRefForImport = async (): Promise<Array<{ ma_dm: string; ten: string; phan_loai: string }>> => {
+  const ds = await getDanhMucKeToanRef();
+  return ds.map((d) => ({ ma_dm: d.ma_dm ?? '', ten: d.ten, phan_loai: d.phan_loai ?? '' }));
 };

@@ -12,6 +12,7 @@ import {
   deleteHangHoa,
   deleteHangHoaMany,
   importHangHoa,
+  ganDmKeToanHangLoat,
 } from '../services/hang-hoa-service';
 import type { HangHoaFormValues } from '../core/schema';
 import i18n from '../../../../lib/i18n';
@@ -161,3 +162,18 @@ export const useImportHangHoa = (onSuccess?: () => void) => {
     onError: (err: Error) => toast.error(err.message),
   });
 };
+
+/** Gán / bỏ gán DM kế toán cho nhiều hàng một lượt. */
+export function useGanDmKeToanHangLoat() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, idDmKt }: { ids: string[]; idDmKt: string | null }) => ganDmKeToanHangLoat(ids, idDmKt),
+    onSuccess: (soDong) => {
+      qc.invalidateQueries({ queryKey: HANG_HOA_QUERY_KEY });
+      qc.invalidateQueries({ queryKey: HANG_HOA_REF_QUERY_KEY });
+      invalidateRefCache('hangHoa');
+      toast.success(i18n.t('hangHoa.ganDmKeToan.success', { count: soDong }));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}

@@ -3,6 +3,11 @@ import type { DuBaoSlDongThungFormValues } from './schema';
 import type { DgdvCanMauNgay } from '../../danh-gia-dau-vao/services/danh-gia-dau-vao-tong-ngay.service';
 import { computeDuBaoSlDongThungKpi, type DuBaoSlDongThungKpiInput } from './kpi';
 
+/** Mặc định phiếu mới (khách chốt 29/11/2026): tỷ lệ thu hồi 95%, quy cách 13 kg/thùng — cả KH và TT.
+ *  TT chỉ quản trị sửa được; DB trigger `fn_du_bao_trg_mac_dinh_tt` (migration 109) cũng điền khi gửi 0. */
+export const TY_LE_THU_HOI_MAC_DINH_PCT = 95;
+export const QUY_CACH_DONG_THUNG_MAC_DINH = 13;
+
 export function defaultFormValues(): DuBaoSlDongThungFormValues {
   const today = new Date().toISOString().slice(0, 10);
   return {
@@ -12,11 +17,11 @@ export function defaultFormValues(): DuBaoSlDongThungFormValues {
     so_buong_can_mau: 0,
     tong_can_nang_mau: 0,
     tong_buong_nhap_ke_hoach: 0,
-    ty_le_thu_hoi_ke_hoach_pct: 0,
-    quy_cach_dong_thung_ke_hoach: 0,
+    ty_le_thu_hoi_ke_hoach_pct: TY_LE_THU_HOI_MAC_DINH_PCT,
+    quy_cach_dong_thung_ke_hoach: QUY_CACH_DONG_THUNG_MAC_DINH,
     tong_buong_nhap_thuc_te: 0,
-    ty_le_thu_hoi_thuc_te_pct: 0,
-    quy_cach_dong_thung_thuc_te: 0,
+    ty_le_thu_hoi_thuc_te_pct: TY_LE_THU_HOI_MAC_DINH_PCT,
+    quy_cach_dong_thung_thuc_te: QUY_CACH_DONG_THUNG_MAC_DINH,
     ghi_chu: null,
   };
 }

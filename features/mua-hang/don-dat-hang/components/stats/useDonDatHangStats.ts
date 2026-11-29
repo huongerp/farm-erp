@@ -116,33 +116,66 @@ export interface ChiTietCategoryRow {
   phan_loai: string | null;
   ten_danh_muc_cap1?: string;
   ten_danh_muc_cap2?: string;
+  /** DM kế toán của dòng PO; trống = dòng chưa gắn. */
+  ten_danh_muc_ke_toan?: string | null;
+  /** Thành tiền dòng chi tiết (VNĐ). */
+  thanh_tien?: number | null;
 }
 
-/** Tính thống kê theo danh mục cấp 1, cấp 2 và phân loại từ dữ liệu chi tiết. */
-export function computeDonDatHangCategoryStats(rows: ChiTietCategoryRow[]) {
-  const cap1Map = new Map<string, number>();
-  const cap2Map = new Map<string, number>();
+/** Mục thống kê có kèm tổng tiền. */
+export interface StatsAmountItem extends StatsChartItem {
+  amount: number;
+}
+
+export interface DonDatHangCategoryStats {
+  /** Theo DM kế toán của dòng PO. */
+  byDanhMucKeToan: StatsAmountItem[];
+  /** Theo nhóm chi tiết (= danh mục hàng hoá cấp 2). */
+  byNhomChiTiet: StatsAmountItem[];
+  byPhanLoai: StatsChartItem[];
+}
+
+/**
+ * Tính thống kê từ dữ liệu chi tiết đơn:
+ * - Danh mục KT (DM kế toán của dòng) / Nhóm chi tiết (danh mục cấp 2): số dòng + tổng thành tiền,
+ *   xếp theo tiền giảm dần. Dòng chưa gắn DM KT gom vào `nhanChuaGanDmKt`.
+ * - Phân loại: số dòng.
+ */
+export function computeDonDatHangCategoryStats(
+  rows: ChiTietCategoryRow[],
+  nhanChuaGanDmKt = '—'
+): DonDatHangCategoryStats {
+  const dmKtMap = new Map<string, { value: number; amount: number }>();
+  const nhomMap = new Map<string, { value: number; amount: number }>();
   const phanLoaiMap = new Map<string, number>();
 
-  rows.forEach((r) => {
-    const cap1 = r.ten_danh_muc_cap1?.trim() || '—';
-    cap1Map.set(cap1, (cap1Map.get(cap1) ?? 0) + 1);
+  const addAmount = (m: Map<string, { value: number; amount: number }>, key: string, tien: number) => {
+    const cur = m.get(key);
+    if (cur) {
+      cur.value += 1;
+      cur.amount += tien;
+    } else m.set(key, { value: 1, amount: tien });
+  };
 
-    const cap2 = r.ten_danh_muc_cap2?.trim() || '—';
-    cap2Map.set(cap2, (cap2Map.get(cap2) ?? 0) + 1);
+  rows.forEach((r) => {
+    const tien = Number(r.thanh_tien) || 0;
+    addAmount(dmKtMap, r.ten_danh_muc_ke_toan?.trim() || nhanChuaGanDmKt, tien);
+    addAmount(nhomMap, r.ten_danh_muc_cap2?.trim() || '—', tien);
 
     const pl = r.phan_loai?.trim() || '—';
     phanLoaiMap.set(pl, (phanLoaiMap.get(pl) ?? 0) + 1);
   });
 
-  const toSorted = (m: Map<string, number>): StatsChartItem[] =>
+  const toSortedByAmount = (m: Map<string, { value: number; amount: number }>): StatsAmountItem[] =>
     Array.from(m.entries())
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
+      .map(([name, { value, amount }]) => ({ name, value, amount }))
+      .sort((a, b) => b.amount - a.amount || b.value - a.value);
 
   return {
-    byDanhMucCap1: toSorted(cap1Map),
-    byDanhMucCap2: toSorted(cap2Map),
-    byPhanLoai: toSorted(phanLoaiMap),
+    byDanhMucKeToan: toSortedByAmount(dmKtMap),
+    byNhomChiTiet: toSortedByAmount(nhomMap),
+    byPhanLoai: Array.from(phanLoaiMap.entries())
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value),
   };
 }

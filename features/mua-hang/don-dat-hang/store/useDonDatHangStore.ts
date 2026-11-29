@@ -10,6 +10,7 @@ export interface DonDatHangFilters {
   danhMucCap1Ids?: string[];
   danhMucCap2Ids?: string[];
   phanLoai?: string[];
+  danhMucKeToanIds?: string[];
   /** Kỳ lọc theo Ngày đặt; 'all' = không lọc. Optional vì store tab Chi tiết dùng chung builder. */
   datePreset?: DateRangePresetId;
   customDateFrom?: string;
@@ -25,12 +26,14 @@ const getDefaultColumns = (): ColumnConfig[] => [
   { id: 'ten_kho_nhan', label: i18n.t('donDatHang.store.warehouseCol'), visible: true, minWidth: 180, maxWidth: 280, order: 5 },
   { id: 'so_dong_hang', label: i18n.t('donDatHang.store.lineCountCol'), visible: true, minWidth: 100, maxWidth: 140, order: 6 },
   { id: 'tong_tien', label: i18n.t('donDatHang.store.totalAmountCol'), visible: true, minWidth: 140, maxWidth: 200, order: 7 },
-  { id: 'ten_nguoi_dat', label: i18n.t('donDatHang.store.buyerCol'), visible: true, minWidth: 160, maxWidth: 240, order: 8 },
-  { id: 'ten_nguoi_duyet', label: i18n.t('donDatHang.store.approverCol'), visible: true, minWidth: 160, maxWidth: 240, order: 9 },
-  { id: 'trang_thai', label: i18n.t('donDatHang.store.statusCol'), visible: true, minWidth: 132, maxWidth: 196, order: 10 },
-  { id: 'tg_cap_nhat', label: i18n.t('donDatHang.store.updatedCol'), visible: true, minWidth: 160, maxWidth: 220, order: 11 },
-  { id: 'ghi_chu', label: i18n.t('donDatHang.store.noteCol'), visible: false, minWidth: 200, maxWidth: 380, order: 12 },
-  { id: 'tg_tao', label: i18n.t('donDatHang.store.createdCol'), visible: false, minWidth: 140, maxWidth: 200, order: 13 },
+  { id: 'vat_phan_tram', label: i18n.t('donDatHang.store.vatCol'), visible: true, minWidth: 90, maxWidth: 120, order: 8 },
+  { id: 'tong_tien_sau_vat', label: i18n.t('donDatHang.store.totalAfterVatCol'), visible: true, minWidth: 150, maxWidth: 210, order: 9 },
+  { id: 'ten_nguoi_dat', label: i18n.t('donDatHang.store.buyerCol'), visible: true, minWidth: 160, maxWidth: 240, order: 10 },
+  { id: 'ten_nguoi_duyet', label: i18n.t('donDatHang.store.approverCol'), visible: true, minWidth: 160, maxWidth: 240, order: 11 },
+  { id: 'trang_thai', label: i18n.t('donDatHang.store.statusCol'), visible: true, minWidth: 132, maxWidth: 196, order: 12 },
+  { id: 'tg_cap_nhat', label: i18n.t('donDatHang.store.updatedCol'), visible: true, minWidth: 160, maxWidth: 220, order: 13 },
+  { id: 'ghi_chu', label: i18n.t('donDatHang.store.noteCol'), visible: false, minWidth: 200, maxWidth: 380, order: 14 },
+  { id: 'tg_tao', label: i18n.t('donDatHang.store.createdCol'), visible: false, minWidth: 140, maxWidth: 200, order: 15 },
 ];
 
 const initialFilters: DonDatHangFilters = {
@@ -41,6 +44,7 @@ const initialFilters: DonDatHangFilters = {
   danhMucCap1Ids: [],
   danhMucCap2Ids: [],
   phanLoai: [],
+  danhMucKeToanIds: [],
   datePreset: 'all',
   customDateFrom: '',
   customDateEnd: '',

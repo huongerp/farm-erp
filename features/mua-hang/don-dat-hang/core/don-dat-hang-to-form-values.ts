@@ -10,6 +10,7 @@ export function mapPhieuDeXuatChiTietToDonDatHangLines(
   return (chiTiet ?? []).map((ct) => ({
     id_hang_hoa: ct.id_hang_hoa,
     phan_loai: null,
+    id_danh_muc_ke_toan: null,
     muc_dich_su_dung: ct.ghi_chu?.trim() || null,
     so_luong: ct.so_luong,
     don_gia: undefined,
@@ -66,6 +67,7 @@ export function donDatHangToFormValues(
     chi_tiet: (p.chi_tiet ?? []).map((ct) => ({
       id_hang_hoa: ct.id_hang_hoa,
       phan_loai: ct.phan_loai ?? null,
+      id_danh_muc_ke_toan: ct.id_danh_muc_ke_toan ?? null,
       muc_dich_su_dung: ct.muc_dich_su_dung?.trim() || null,
       so_luong: ct.so_luong,
       don_gia: ct.don_gia,

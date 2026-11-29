@@ -8,6 +8,7 @@ import {
   List,
   Warehouse,
   Truck,
+  Calculator,
 } from 'lucide-react';
 import type { ModuleItem } from '../components/dashboard/SubModuleCard';
 import type { ModuleGroup } from '../components/dashboard/ModuleDashboardLayout';
@@ -38,6 +39,7 @@ export const KHO_VAN_MODULE_SLUGS: string[] = [
   'bao-cao-nhap-xuat-ton',
   'danh-muc-hang-hoa',
   'danh-sach-hang-hoa',
+  'danh-muc-ke-toan',
   'danh-sach-kho',
   'danh-sach-doi-tac',
 ];
@@ -123,6 +125,13 @@ export function getKhoVanGroups(
           descKey: 'page.khoVan.descs.danhSachHangHoa',
           icon: List,
           color: 'bg-slate-500',
+        }),
+        item({
+          slug: 'danh-muc-ke-toan',
+          titleKey: 'page.khoVan.modules.danhMucKeToan',
+          descKey: 'page.khoVan.descs.danhMucKeToan',
+          icon: Calculator,
+          color: 'bg-teal-500',
         }),
         item({
           slug: 'danh-sach-kho',

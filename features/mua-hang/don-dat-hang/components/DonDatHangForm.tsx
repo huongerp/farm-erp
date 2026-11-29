@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useForm, useWatch, Controller, SubmitHandler, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FileText, Calendar, Building2, Warehouse, User, Package, CreditCard, Edit, Trash2, Tag } from 'lucide-react';
+import { FileText, Calendar, Building2, Warehouse, User, Package, CreditCard, Edit, Trash2, Tag, Percent, Calculator } from 'lucide-react';
 import Input from '../../../../components/ui/Input';
 import Textarea from '../../../../components/ui/Textarea';
 import Combobox from '../../../../components/ui/Combobox';
@@ -14,6 +14,16 @@ import { mapDongChonToDonDatHangLines, mapPhieuDeXuatChiTietToDonDatHangLines } 
 import { getDaDatTheoPhieuDeXuat, getDongPhieuDeXuatVatTu } from '../services/don-dat-hang-service';
 import { moTaDongVuot, timDongVuot, tinhConLai } from '../../../../lib/thuc-hien-tung-phan';
 import { TRANG_THAI_CHO_DUYET, TRANG_THAI_HUY, type DonDatHang } from '../core/types';
+import { MUC_VAT_GOI_Y, coVat, nhanPhanTramVat, tinhVatDon } from '../core/vat';
+import { dienMacDinhDong, doiDmKeToanTrenDong, doiHangTrenDong } from '../core/dong-mac-dinh';
+import { gomHangCanGhiDmKt, type HangCanGhiDmKt } from '../../../kho-van/danh-muc-ke-toan/core/mac-dinh';
+import { PHAN_LOAI_CHUAN } from '../../../kho-van/danh-muc-ke-toan/core/constants';
+import type { DanhMucKeToanRef } from '../../../kho-van/danh-muc-ke-toan/services/danh-muc-ke-toan-service';
+import { useDanhMucKeToanRef } from '../../../kho-van/danh-muc-ke-toan/hooks/use-danh-muc-ke-toan';
+import { useModulePermission } from '../../../he-thong/phan-quyen/hooks/use-module-permission';
+import GhiDmKeToanHangHoaDialog from './GhiDmKeToanHangHoaDialog';
+import { ghiDmKeToanMacDinhHangHoa } from '../services/ghi-dm-ke-toan-hang-hoa';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Kho } from '../../../kho-van/danh-sach-kho/core/types';
 import type { EmployeeRef } from '../../../he-thong/nhan-vien/services/nhan-vien-service';
 import type { DoiTacRefLite } from '../../../kho-van/danh-sach-doi-tac/services/doi-tac-service';
@@ -37,6 +47,8 @@ interface ChiTietLineDrawerProps {
   hangHoaOptions: Array<{ value: string; label: string; subLabel?: string }>;
   phanLoaiOptions: Array<{ value: string; label: string }>;
   hangHoaMap: Record<string, HangHoaRefLite>;
+  dmKeToanOptions: Array<{ value: string; label: string; subLabel?: string }>;
+  dmKeToanTheoId: Record<string, DanhMucKeToanRef>;
   onClose: () => void;
   onSave: (value: DonDatHangChiTietFormItem) => void;
 }
@@ -44,6 +56,7 @@ interface ChiTietLineDrawerProps {
 const EMPTY_LINE: DonDatHangChiTietFormItem = {
   id_hang_hoa: '',
   phan_loai: null,
+  id_danh_muc_ke_toan: null,
   muc_dich_su_dung: null,
   so_luong: 0,
   don_gia: undefined,
@@ -57,6 +70,8 @@ const ChiTietLineDrawer: React.FC<ChiTietLineDrawerProps> = ({
   hangHoaOptions,
   phanLoaiOptions,
   hangHoaMap,
+  dmKeToanOptions,
+  dmKeToanTheoId,
   onClose,
   onSave,
 }) => {
@@ -83,6 +98,22 @@ const ChiTietLineDrawer: React.FC<ChiTietLineDrawerProps> = ({
   const soLuong = Number(formValue.so_luong) || 0;
   const donGia = Number(formValue.don_gia) || 0;
   const thanhTien = soLuong * donGia;
+  // Gợi ý nguồn của DM KT khi ô đang đúng giá trị mặc định (theo hàng hoá / theo danh mục).
+  const dangTheoMacDinh =
+    !!selectedHangHoa?.id_danh_muc_ke_toan_mac_dinh &&
+    formValue.id_danh_muc_ke_toan === selectedHangHoa.id_danh_muc_ke_toan_mac_dinh;
+  const goiYDmKeToan = !dangTheoMacDinh
+    ? selectedHangHoa && formValue.id_danh_muc_ke_toan && formValue.id_danh_muc_ke_toan !== selectedHangHoa.id_danh_muc_ke_toan
+      ? t('donDatHang.form.dmKeToanKhacHang')
+      : null
+    : selectedHangHoa?.nguon_dm_ke_toan === 'hang'
+      ? t('donDatHang.form.dmKeToanTheoHang')
+      : t('donDatHang.form.dmKeToanTheoDanhMuc', {
+          ten:
+            selectedHangHoa?.nguon_dm_ke_toan === 'nhom'
+              ? selectedHangHoa?.ten_danh_muc_cap2
+              : selectedHangHoa?.ten_danh_muc_cap1,
+        });
   const itemInvalid = submitted && !formValue.id_hang_hoa;
   const quantityInvalid = submitted && soLuong <= 0;
 
@@ -93,6 +124,7 @@ const ChiTietLineDrawer: React.FC<ChiTietLineDrawerProps> = ({
     onSave({
       id_hang_hoa: formValue.id_hang_hoa,
       phan_loai: formValue.phan_loai?.trim() || null,
+      id_danh_muc_ke_toan: formValue.id_danh_muc_ke_toan || null,
       muc_dich_su_dung: formValue.muc_dich_su_dung?.trim() || null,
       so_luong: soLuong,
       don_gia: formValue.don_gia != null ? Number(formValue.don_gia) : undefined,
@@ -130,7 +162,7 @@ const ChiTietLineDrawer: React.FC<ChiTietLineDrawerProps> = ({
                   const id = v ? String(v) : '';
                   const h = id ? hangHoaMap[id] : null;
                   setFormValue((prev) => ({
-                    ...prev,
+                    ...doiHangTrenDong(prev, prev.id_hang_hoa ? hangHoaMap[prev.id_hang_hoa] : null, h, dmKeToanTheoId),
                     id_hang_hoa: id,
                     don_gia: h?.don_gia ?? 0,
                   }));
@@ -140,6 +172,22 @@ const ChiTietLineDrawer: React.FC<ChiTietLineDrawerProps> = ({
                 dropdownInPortal
                 error={itemInvalid ? t('donDatHang.validation.itemRequired') : undefined}
               />
+            </div>
+            <div className="col-span-1 sm:col-span-2">
+              <Combobox
+                label={t('donDatHang.chiTietTab.dmKeToanCol')}
+                icon={<Calculator size={12} />}
+                options={dmKeToanOptions}
+                value={formValue.id_danh_muc_ke_toan || null}
+                onChange={(v) => {
+                  const idDm = v ? String(v) : null;
+                  setFormValue((prev) => doiDmKeToanTrenDong(prev, idDm, selectedHangHoa, dmKeToanTheoId));
+                }}
+                placeholder={t('donDatHang.form.dmKeToanPlaceholder')}
+                searchable
+                dropdownInPortal
+              />
+              {goiYDmKeToan && <p className="mt-1 text-xs text-muted-foreground italic">{goiYDmKeToan}</p>}
             </div>
             <Input
               label={t('donDatHang.chiTietTab.categoryLevel1Col')}
@@ -264,6 +312,7 @@ const DonDatHangForm: React.FC<Props> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const isEdit = !!initialData;
   const createMutation = useCreateDonDatHang(onClose);
   const updateMutation = useUpdateDonDatHang(onClose);
@@ -337,10 +386,29 @@ const DonDatHangForm: React.FC<Props> = ({
     return m;
   }, [hangHoaList]);
 
+  // Phân loại chuẩn (file kế toán) đứng đầu, sau đó các giá trị đã gõ trên đơn cũ.
   const phanLoaiOptions = useMemo(
-    () => phanLoaiList.map((value) => ({ value, label: value })),
+    () =>
+      [...new Set<string>([...PHAN_LOAI_CHUAN, ...phanLoaiList])].map((value) => ({ value, label: value })),
     [phanLoaiList]
   );
+
+  const { data: dmKeToanList = [] } = useDanhMucKeToanRef();
+  const dmKeToanTheoId = useMemo(() => {
+    const m: Record<string, DanhMucKeToanRef> = {};
+    dmKeToanList.forEach((d) => { m[d.id] = d; });
+    return m;
+  }, [dmKeToanList]);
+  const dmKeToanOptions = useMemo(
+    () =>
+      dmKeToanList
+        .filter((d) => d.trang_thai === TRANG_THAI_HOAT_DONG.DANG_HOAT_DONG)
+        .map((d) => ({ value: d.id, label: d.ten, subLabel: d.phan_loai ?? undefined })),
+    [dmKeToanList]
+  );
+  const { canUpdate: coQuyenSuaHangHoa } = useModulePermission('kho-van/danh-sach-hang-hoa');
+  /** Chờ người dùng chọn có ghi DM KT làm mặc định cho hàng hoá không, rồi mới lưu đơn. */
+  const [choGhiDmKt, setChoGhiDmKt] = useState<{ ds: HangCanGhiDmKt[]; luu: (chon: HangCanGhiDmKt[]) => void } | null>(null);
 
   const defaultValues: Partial<DonDatHangFormValues> = {
     so_po: '',
@@ -352,6 +420,7 @@ const DonDatHangForm: React.FC<Props> = ({
     id_nguoi_dat: '',
     id_nguoi_duyet: null,
     dieu_khoan_thanh_toan: '',
+    vat_phan_tram: null,
     ghi_chu: '',
     trang_thai: TRANG_THAI_CHO_DUYET,
     chi_tiet: [],
@@ -375,6 +444,7 @@ const DonDatHangForm: React.FC<Props> = ({
   );
   const appliedPhieuIdRef = useRef<string | null>(null);
   const chiTietValues = useWatch({ control, name: 'chi_tiet' }) ?? [];
+  const vatPhanTram = useWatch({ control, name: 'vat_phan_tram' });
 
   useEffect(() => {
     if (!isEdit && nextSoPo) {
@@ -439,11 +509,13 @@ const DonDatHangForm: React.FC<Props> = ({
         id_nguoi_dat: initialData.id_nguoi_dat,
         id_nguoi_duyet: initialData.id_nguoi_duyet ?? null,
         dieu_khoan_thanh_toan: initialData.dieu_khoan_thanh_toan ?? '',
+        vat_phan_tram: initialData.vat_phan_tram ?? null,
         ghi_chu: initialData.ghi_chu ?? '',
         trang_thai: initialData.trang_thai,
         chi_tiet: (initialData.chi_tiet ?? []).map((ct) => ({
           id_hang_hoa: ct.id_hang_hoa,
           phan_loai: ct.phan_loai ?? null,
+          id_danh_muc_ke_toan: ct.id_danh_muc_ke_toan ?? null,
           muc_dich_su_dung: ct.muc_dich_su_dung ?? null,
           so_luong: ct.so_luong,
           don_gia: ct.don_gia,
@@ -497,20 +569,47 @@ const DonDatHangForm: React.FC<Props> = ({
       id_nguoi_duyet: data.id_nguoi_duyet === '' || data.id_nguoi_duyet === undefined ? null : data.id_nguoi_duyet,
       dieu_khoan_thanh_toan: data.dieu_khoan_thanh_toan?.trim() || undefined,
       ghi_chu: data.ghi_chu?.trim() || undefined,
-      chi_tiet: validChiTiet.map((c) => ({
-        id_hang_hoa: c.id_hang_hoa.trim(),
-        phan_loai: c.phan_loai?.trim() || null,
-        muc_dich_su_dung: c.muc_dich_su_dung?.trim() || null,
-        so_luong: Number(c.so_luong),
-        don_gia: c.don_gia,
-        ghi_chu: c.ghi_chu?.trim() || undefined,
-      })),
+      // Ô DM KT / Phân loại còn trống (dòng điền sẵn từ phiếu đề xuất, đơn cũ) → lưu đúng giá trị
+      // mặc định đang hiện mờ trên bảng.
+      chi_tiet: validChiTiet.map((c) => {
+        const dong = dienMacDinhDong(
+          { phan_loai: c.phan_loai?.trim() || null, id_danh_muc_ke_toan: c.id_danh_muc_ke_toan || null },
+          hangHoaMap[c.id_hang_hoa.trim()],
+          dmKeToanTheoId
+        );
+        return {
+          id_hang_hoa: c.id_hang_hoa.trim(),
+          phan_loai: dong.phan_loai,
+          id_danh_muc_ke_toan: dong.id_danh_muc_ke_toan,
+          muc_dich_su_dung: c.muc_dich_su_dung?.trim() || null,
+          so_luong: Number(c.so_luong),
+          don_gia: c.don_gia,
+          ghi_chu: c.ghi_chu?.trim() || undefined,
+        };
+      }),
     };
-    if (isEdit && initialData) {
-      updateMutation.mutate({ id: initialData.id, data: sanitized });
-    } else {
-      createMutation.mutate(sanitized);
-    }
+    const luuDon = async (ghiHang: HangCanGhiDmKt[]) => {
+      setChoGhiDmKt(null);
+      try {
+        if (isEdit && initialData) await updateMutation.mutateAsync({ id: initialData.id, data: sanitized });
+        else await createMutation.mutateAsync(sanitized);
+      } catch {
+        return; // toast lỗi đã hiện ở hook
+      }
+      if (ghiHang.length === 0) return;
+      try {
+        await ghiDmKeToanMacDinhHangHoa(ghiHang);
+        void queryClient.invalidateQueries({ queryKey: ['hangHoa'] });
+        toast.success(t('donDatHang.ghiDmKt.daGhi', { count: ghiHang.length }));
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : String(e));
+      }
+    };
+    const canGhi = coQuyenSuaHangHoa
+      ? gomHangCanGhiDmKt(sanitized.chi_tiet ?? [], (id) => hangHoaMap[id]?.id_danh_muc_ke_toan)
+      : [];
+    if (canGhi.length > 0) setChoGhiDmKt({ ds: canGhi, luu: luuDon });
+    else await luuDon([]);
   };
 
   const handleAddLine = () => {
@@ -536,14 +635,19 @@ const DonDatHangForm: React.FC<Props> = ({
   const isLoading = createMutation.isPending || updateMutation.isPending;
   const lineDrawerInitialData =
     editingLineIndex != null
-      ? {
-          id_hang_hoa: chiTietValues[editingLineIndex]?.id_hang_hoa ?? '',
-          phan_loai: chiTietValues[editingLineIndex]?.phan_loai ?? null,
-          muc_dich_su_dung: chiTietValues[editingLineIndex]?.muc_dich_su_dung ?? null,
-          so_luong: Number(chiTietValues[editingLineIndex]?.so_luong) || 0,
-          don_gia: chiTietValues[editingLineIndex]?.don_gia,
-          ghi_chu: chiTietValues[editingLineIndex]?.ghi_chu ?? '',
-        }
+      ? dienMacDinhDong(
+          {
+            id_hang_hoa: chiTietValues[editingLineIndex]?.id_hang_hoa ?? '',
+            phan_loai: chiTietValues[editingLineIndex]?.phan_loai ?? null,
+            id_danh_muc_ke_toan: chiTietValues[editingLineIndex]?.id_danh_muc_ke_toan ?? null,
+            muc_dich_su_dung: chiTietValues[editingLineIndex]?.muc_dich_su_dung ?? null,
+            so_luong: Number(chiTietValues[editingLineIndex]?.so_luong) || 0,
+            don_gia: chiTietValues[editingLineIndex]?.don_gia,
+            ghi_chu: chiTietValues[editingLineIndex]?.ghi_chu ?? '',
+          },
+          hangHoaMap[chiTietValues[editingLineIndex]?.id_hang_hoa ?? ''],
+          dmKeToanTheoId
+        )
       : EMPTY_LINE;
 
   return (
@@ -666,14 +770,33 @@ const DonDatHangForm: React.FC<Props> = ({
                 />
               )}
             />
-            <div className="col-span-1 sm:col-span-2">
+            <Input
+              label={t('donDatHang.form.paymentTerms')}
+              placeholder={t('donDatHang.form.paymentTermsPlaceholder')}
+              icon={<CreditCard size={12} />}
+              {...register('dieu_khoan_thanh_toan')}
+              error={errors.dieu_khoan_thanh_toan?.message}
+            />
+            <div>
+              {/* Gõ số bất kỳ hoặc chọn mức gợi ý (datalist); để trống = không VAT. */}
               <Input
-                label={t('donDatHang.form.paymentTerms')}
-                placeholder={t('donDatHang.form.paymentTermsPlaceholder')}
-                icon={<CreditCard size={12} />}
-                {...register('dieu_khoan_thanh_toan')}
-                error={errors.dieu_khoan_thanh_toan?.message}
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                step="any"
+                list="ddh-muc-vat"
+                label={t('donDatHang.form.vat')}
+                placeholder={t('donDatHang.form.vatPlaceholder')}
+                icon={<Percent size={12} />}
+                {...register('vat_phan_tram')}
+                error={errors.vat_phan_tram?.message}
               />
+              <datalist id="ddh-muc-vat">
+                {MUC_VAT_GOI_Y.map((m) => (
+                  <option key={m} value={m}>{`${m}%`}</option>
+                ))}
+              </datalist>
             </div>
             <div className="col-span-1 sm:col-span-2">
               <Textarea
@@ -701,6 +824,7 @@ const DonDatHangForm: React.FC<Props> = ({
           <thead className="sticky top-0 z-[1] bg-muted border-b border-border">
             <tr>
               <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap w-10">#</th>
+              <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[150px]">{t('donDatHang.chiTietTab.dmKeToanCol')}</th>
               <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[140px]">{t('donDatHang.chiTietTab.categoryLevel1Col')}</th>
               <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[140px]">{t('donDatHang.chiTietTab.categoryLevel2Col')}</th>
               <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[150px]">{t('donDatHang.chiTietTab.classificationCol')}</th>
@@ -718,7 +842,7 @@ const DonDatHangForm: React.FC<Props> = ({
           <tbody className="[&>tr>td]:border-b [&>tr>td]:border-border">
             {fields.length === 0 ? (
               <tr>
-                <td colSpan={13} className="px-4 py-6 text-center text-muted-foreground text-xs">
+                <td colSpan={14} className="px-4 py-6 text-center text-muted-foreground text-xs">
                   {t('donDatHang.form.noItems')}
                 </td>
               </tr>
@@ -732,13 +856,21 @@ const DonDatHangForm: React.FC<Props> = ({
                 const soLuong = Number(chiTietValues[index]?.so_luong) || 0;
                 const donGia = Number(chiTietValues[index]?.don_gia) || 0;
                 const thanhTien = soLuong * donGia;
+                // Ô trống → hiện mặc định (chữ nghiêng mờ) — lúc lưu sẽ ghi đúng giá trị này.
+                const idDmLuu = chiTietValues[index]?.id_danh_muc_ke_toan || null;
+                const phanLoaiLuu = chiTietValues[index]?.phan_loai?.trim() || null;
+                const macDinh = dienMacDinhDong({ id_danh_muc_ke_toan: idDmLuu, phan_loai: phanLoaiLuu }, h, dmKeToanTheoId);
+                const tenDmKt = macDinh.id_danh_muc_ke_toan ? dmKeToanTheoId[macDinh.id_danh_muc_ke_toan]?.ten : null;
                 return (
                   <tr key={field.id} className="hover:bg-muted/60 transition-colors">
                     <td className="px-4 py-2.5 text-muted-foreground tabular-nums">{index + 1}</td>
+                    <td className={`px-4 py-2.5 text-xs max-w-[180px] truncate ${idDmLuu ? 'text-foreground' : 'text-muted-foreground italic'}`} title={tenDmKt ?? ''}>
+                      {tenDmKt || '—'}
+                    </td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground">{h?.ten_danh_muc_cap1 ?? '—'}</td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground">{h?.ten_danh_muc_cap2 ?? '—'}</td>
-                    <td className="px-4 py-2.5 text-xs text-muted-foreground max-w-[180px] truncate" title={chiTietValues[index]?.phan_loai ?? ''}>
-                      {chiTietValues[index]?.phan_loai || '—'}
+                    <td className={`px-4 py-2.5 text-xs max-w-[180px] truncate ${phanLoaiLuu ? 'text-muted-foreground' : 'text-muted-foreground/70 italic'}`} title={macDinh.phan_loai ?? ''}>
+                      {macDinh.phan_loai || '—'}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-xs">{maHang}</td>
                     <td className="px-4 py-2.5 text-sm min-w-[12rem] max-w-md truncate" title={tenHang}>{tenHang}</td>
@@ -785,14 +917,34 @@ const DonDatHangForm: React.FC<Props> = ({
                 const dg = Number(r?.don_gia) || 0;
                 return s + sl * dg;
               }, 0);
+              const { tienVat, tongSauVat } = tinhVatDon(tongTien, vatPhanTram);
+              const hienVat = coVat(vatPhanTram);
               return (
-                <tr key="totals" className="bg-muted/50 border-t-2 border-border font-medium">
-                  <td colSpan={6} className="px-4 py-2.5 text-muted-foreground text-xs" />
-                  <td className="px-4 py-2.5 text-xs tabular-nums">{formatNumberVN(tongSoLuong)}</td>
-                  <td className="px-4 py-2.5 text-xs" />
-                  <td className="px-4 py-2.5 text-xs tabular-nums">{formatNumberVN(tongTien)}</td>
-                  <td colSpan={3} className="px-4 py-2.5 text-xs" />
-                </tr>
+                <>
+                  <tr key="totals" className="bg-muted/50 border-t-2 border-border font-medium">
+                    <td colSpan={7} className="px-4 py-2.5 text-muted-foreground text-xs" />
+                    <td className="px-4 py-2.5 text-xs tabular-nums">{formatNumberVN(tongSoLuong)}</td>
+                    <td className="px-4 py-2.5 text-xs" />
+                    <td className="px-4 py-2.5 text-xs tabular-nums">{formatNumberVN(tongTien)}</td>
+                    <td colSpan={3} className="px-4 py-2.5 text-xs" />
+                  </tr>
+                  {hienVat && (
+                    <>
+                      <tr key="vat" className="bg-muted/50 font-medium">
+                        <td colSpan={9} className="px-4 py-2.5 text-right text-muted-foreground text-xs">
+                          {t('donDatHang.vat.dongVat', { phanTram: nhanPhanTramVat(vatPhanTram) })}
+                        </td>
+                        <td className="px-4 py-2.5 text-xs tabular-nums">{formatNumberVN(tienVat)}</td>
+                        <td colSpan={3} className="px-4 py-2.5 text-xs" />
+                      </tr>
+                      <tr key="sau-vat" className="bg-muted/50 font-semibold">
+                        <td colSpan={9} className="px-4 py-2.5 text-right text-xs">{t('donDatHang.vat.tongSauVat')}</td>
+                        <td className="px-4 py-2.5 text-xs tabular-nums">{formatNumberVN(tongSauVat)}</td>
+                        <td colSpan={3} className="px-4 py-2.5 text-xs" />
+                      </tr>
+                    </>
+                  )}
+                </>
               );
             })()}
           </tbody>
@@ -807,11 +959,24 @@ const DonDatHangForm: React.FC<Props> = ({
         hangHoaOptions={hangHoaComboboxOptions}
         phanLoaiOptions={phanLoaiOptions}
         hangHoaMap={hangHoaMap}
+        dmKeToanOptions={dmKeToanOptions}
+        dmKeToanTheoId={dmKeToanTheoId}
         onClose={() => {
           setLineDrawerOpen(false);
           setEditingLineIndex(null);
         }}
         onSave={handleSaveLine}
+      />
+
+      <GhiDmKeToanHangHoaDialog
+        ds={choGhiDmKt?.ds ?? null}
+        tenHang={(id) => {
+          const h = hangHoaMap[id];
+          return h ? [h.ma_hang, h.ten_hang].filter(Boolean).join(' - ') : id;
+        }}
+        tenDm={(id) => (id ? dmKeToanTheoId[id]?.ten ?? id : '')}
+        onQuayLai={() => setChoGhiDmKt(null)}
+        onXong={(chon) => void choGhiDmKt?.luu(chon)}
       />
     </>
   );

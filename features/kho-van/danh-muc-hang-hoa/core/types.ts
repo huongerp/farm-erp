@@ -8,6 +8,8 @@ export interface DanhMucHangHoa {
   id_cha: string | null;
   thu_tu: number;
   mo_ta?: string;
+  /** DM kế toán mặc định — hàng hoá thuộc nhóm mà chưa gắn DM KT riêng sẽ dùng giá trị này. */
+  id_danh_muc_ke_toan?: string | null;
   trang_thai: TrangThaiHoatDong;
   tg_tao: string;
   tg_cap_nhat: string;

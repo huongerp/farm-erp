@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 25/11/2026
+Cập nhật lần cuối: 29/11/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -34,6 +34,8 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Báo cáo sơ chế: quản trị cài hệ số quy đổi theo farm × phẩm cấp (⚙ Cài đặt), form phiếu tự điền | ✅ xong (migration 092 đã chạy 22/11/2026) |
 | Báo cáo sơ chế: tồn đầu ngày (mục 6) = tồn cuối phiếu liền trước cùng farm, khoá ô, tự nối chuỗi khi sửa phiếu cũ (mốc 02/11/2026); Dự báo SL đóng thùng dòng 10 đổi thành tồn đầu + thu − KSC − tồn cuối | ✅ xong (migration 100 đã chạy 24/11/2026) |
 | Báo cáo sơ chế: super admin cài mục tiêu KPI (Năng suất, Tỷ lệ lỗi) theo farm × ngày hiệu lực trong ⚙ Cài đặt, áp tất cả farm một lần; form phiếu khoá mục tiêu, phiếu đã lưu tính lại thưởng | 🔨 code xong (migration 103 đã chạy 25/11/2026), chờ khách cài mục tiêu và soát phiếu thật |
+| Đơn đặt hàng (PO): VAT % cho cả đơn (chọn 0/5/8/10 hoặc gõ, trống = không VAT) — phiếu in có dòng Thuế VAT + Tổng sau VAT, danh sách có cột VAT/Tổng sau VAT, xuất Chi tiết thêm dòng «VAT x% PDX-…» cho file kế toán, gợi ý thanh toán lấy tổng sau VAT | 🔨 code xong (migration 108 đã chạy 29/11/2026), chờ kế toán soát |
+| Danh mục kế toán (module mới ở Thiết lập và danh mục, 23 mục + Phân loại theo file kế toán): hàng hoá / danh mục hàng hoá gắn DM KT mặc định (chip lọc, gán hàng loạt, import Excel); dòng PO tự điền DM KT + Phân loại, lưu đơn hỏi ghi DM KT làm mặc định cho hàng; phiếu in / xuất PO có 4 cột DM kế toán · Danh mục · Nhóm chi tiết · Phân loại | 🔨 code xong (migration 106-danh-muc-ke-toan đã chạy 29/11/2026), chờ kế toán soát |
 | Phiếu kho Sơ chế/Phân thuốc — tab Theo hạng mục: suy giá như NXT, luân chuyển farm đi → farm đến, theo farm, hàng chưa có giá | ✅ xong (migration 082 đã chạy 17/11/2026) |
 | Phiếu kho Sơ chế/Phân thuốc — tab đổi thành «Theo phẩm cấp» (phẩm cấp cố định theo danh mục hàng hoá), lọc Phẩm cấp ở Chi tiết dòng | ✅ xong (migration 088 đã chạy 20/11/2026) |
 | Giám sát chất lượng: tối thiểu 50 thùng kiểm/farm/ngày mới tính % lỗi QC (dưới mức = «Chưa đạt kiểm tra» ở Báo cáo sơ chế), cột/lọc/sắp xếp «Lỗi» ở danh sách phiếu | ✅ xong (migration 081 đã chạy 17/11/2026) |

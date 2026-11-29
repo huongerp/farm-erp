@@ -257,6 +257,13 @@ const PhieuKhoDetail: React.FC<Props> = ({ data, loai, onClose, onEdit, onDelete
                 icon={<Package size={12} />}
               />
             )}
+            {isXuat && data.id_chi_phi_tai_san && (
+              <DetailField
+                label={t('phieuKho.detail.linkChiPhiTaiSan')}
+                value={data.ma_phieu_chi_phi_tai_san?.trim() || `#${data.id_chi_phi_tai_san}`}
+                icon={<Package size={12} />}
+              />
+            )}
             {isXuat && data.id_khach_hang && (
               <DetailField
                 label={t('phieuKho.form.customer')}
