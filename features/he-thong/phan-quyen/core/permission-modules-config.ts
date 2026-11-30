@@ -34,6 +34,8 @@ export const MODULES_WITH_APPROVE = new Set<string>([
   'kho-van/phieu-kho',
   'quan-ly-nha-so-che/phieu-kho-phan-thuoc',
   'quan-ly-nha-so-che/de-xuat-mua-hang',
+  /** Phản ánh khách hàng: Duyệt = chốt bồi thường / hoàn tất vụ (trigger fn_pakh_kiem_sua, migration 114). */
+  'quan-ly-nha-so-che/phan-anh-khach-hang',
   'phan-thuoc/phieu-kho-phan-thuoc',
   'phan-thuoc/de-xuat-mua-hang',
   /** Phiếu đề xuất vật tư: module_id trong phân quyền là mua-hang/... (URL /mua-hang/phieu-de-xuat-vat-tu) */
@@ -114,9 +116,13 @@ export const PERMISSION_FUNCTIONS: PermissionFunction[] = [
         { id: BASE('quan-ly-nha-so-che', 'nhat-ky-pha-phen'), nameKey: 'page.quanLyNhaSoChe.modules.nhatKyPhaPhen' },
         { id: BASE('quan-ly-nha-so-che', 'nhat-ky-phun-cui'), nameKey: 'page.quanLyNhaSoChe.modules.nhatKyPhunCui' },
       ]},
-      { groupTitleKey: 'page.quanLyNhaSoChe.groupKeHoach', modules: [
+      /** Chất lượng: QC tại nhà sơ chế + phản ánh của khách sau xuất hàng (module_id giữ nguyên khi chuyển nhóm). */
+      { groupTitleKey: 'page.quanLyNhaSoChe.groupChatLuong', modules: [
         { id: BASE('quan-ly-nha-so-che', 'giam-sat-chat-luong'), nameKey: 'page.quanLyNhaSoChe.modules.giamSatChatLuong' },
         { id: BASE('quan-ly-nha-so-che', 'danh-gia-dau-vao'), nameKey: 'page.quanLyNhaSoChe.modules.danhGiaDauVao' },
+        { id: BASE('quan-ly-nha-so-che', 'phan-anh-khach-hang'), nameKey: 'page.quanLyNhaSoChe.modules.phanAnhKhachHang' },
+      ]},
+      { groupTitleKey: 'page.quanLyNhaSoChe.groupKeHoach', modules: [
         { id: BASE('quan-ly-nha-so-che', 'thu-hoach'), nameKey: 'page.quanLyNhaSoChe.modules.thuHoach' },
         /** BCNC: quyền Sửa/Xóa thường chỉ áp dụng cho phiếu mình tạo và chưa khóa; quản trị sửa/xóa tất cả. */
         { id: BASE('quan-ly-nha-so-che', 'bao-cao-nhan-cong'), nameKey: 'page.quanLyNhaSoChe.modules.baoCaoNhanCong' },

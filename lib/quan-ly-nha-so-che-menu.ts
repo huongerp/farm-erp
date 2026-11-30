@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Sprout, Truck, PackagePlus, Package, BookOpen, Users, Layers, Boxes, BarChart3, ClipboardList, ClipboardCheck, ClipboardPen, Settings, BadgeCheck, UserCheck, ListChecks, Wrench, FlaskConical, SprayCan } from 'lucide-react';
+import { Sprout, Truck, PackagePlus, Package, BookOpen, Users, Layers, Boxes, BarChart3, ClipboardList, ClipboardCheck, ClipboardPen, Settings, BadgeCheck, UserCheck, ListChecks, Wrench, FlaskConical, SprayCan, MessageSquareWarning } from 'lucide-react';
 import type { ModuleItem } from '../components/dashboard/SubModuleCard';
 import type { ModuleGroup } from '../components/dashboard/ModuleDashboardLayout';
 
@@ -30,6 +30,7 @@ export const QUAN_LY_NHA_SO_CHE_MODULE_SLUGS: string[] = [
   'nhat-ky-phun-cui',
   'giam-sat-chat-luong',
   'danh-gia-dau-vao',
+  'phan-anh-khach-hang',
   'thu-hoach',
   'bao-cao-nhan-cong',
   'bao-cao-so-che',
@@ -105,7 +106,7 @@ export function getQuanLyNhaSoCheGroups(
       ],
     },
     {
-      groupTitle: t('page.quanLyNhaSoChe.groupKeHoach'),
+      groupTitle: t('page.quanLyNhaSoChe.groupChatLuong'),
       items: [
         item({
           slug: 'giam-sat-chat-luong',
@@ -121,6 +122,18 @@ export function getQuanLyNhaSoCheGroups(
           icon: ClipboardPen,
           color: 'bg-fuchsia-600',
         }),
+        item({
+          slug: 'phan-anh-khach-hang',
+          titleKey: 'page.quanLyNhaSoChe.modules.phanAnhKhachHang',
+          descKey: 'page.quanLyNhaSoChe.descs.phanAnhKhachHang',
+          icon: MessageSquareWarning,
+          color: 'bg-rose-600',
+        }),
+      ],
+    },
+    {
+      groupTitle: t('page.quanLyNhaSoChe.groupKeHoach'),
+      items: [
         item({
           slug: 'thu-hoach',
           titleKey: 'page.quanLyNhaSoChe.modules.thuHoach',

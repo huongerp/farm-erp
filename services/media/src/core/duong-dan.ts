@@ -13,6 +13,7 @@ export const THU_MUC_HOP_LE = [
   'dang-ky-tham-quan',
   'bao-cao-nhan-cong',
   'giam-sat-chat-luong',
+  'phan-anh-kh',
   'cong-ty',
 ] as const;
 export type ThuMuc = (typeof THU_MUC_HOP_LE)[number];
