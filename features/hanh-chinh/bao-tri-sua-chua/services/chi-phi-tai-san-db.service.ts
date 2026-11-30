@@ -28,7 +28,7 @@ const TABLE_TAI_SAN = 'fp_ts_tai_san';
 const TABLE_NHAN_VIEN = 'fp_var_nhan_vien';
 
 const PHIEU_CHI_PHI_ROW_COLUMNS =
-  'id,ma_phieu,ngay,id_tai_san,ma_tai_san,ten_tai_san,id_chi_nhanh,ten_chi_nhanh,id_hang_muc,ten_hang_muc,mo_ta,so_tien,so_lit,id_nha_cung_cap,ten_nha_cung_cap,ghi_chu,id_trang_thai,ten_trang_thai,nguoi_duyet,id_nguoi_duyet,tg_duyet,id_nguoi_tao,ten_nguoi_tao,tg_tao,tg_cap_nhat';
+  'id,ma_phieu,ngay,id_tai_san,ma_tai_san,ten_tai_san,id_chi_nhanh,ten_chi_nhanh,id_hang_muc,ten_hang_muc,mo_ta,so_tien,so_lit,so_km,id_nha_cung_cap,ten_nha_cung_cap,ghi_chu,id_trang_thai,ten_trang_thai,nguoi_duyet,id_nguoi_duyet,tg_duyet,id_nguoi_tao,ten_nguoi_tao,tg_tao,tg_cap_nhat';
 
 const RPC_NEXT_MA_PHIEU = 'get_next_ma_phieu_chi_phi_tai_san';
 
@@ -127,6 +127,7 @@ interface DbPhieuRow {
   mo_ta: string;
   so_tien: number;
   so_lit: number | string | null;
+  so_km: number | string | null;
   id_nha_cung_cap: number | null;
   ten_nha_cung_cap: string | null;
   ghi_chu: string | null;
@@ -200,6 +201,7 @@ function rowToPhieu(row: DbPhieuRow): PhieuBaoTriSuaChua {
     mo_ta: row.mo_ta,
     so_tien: Number(row.so_tien),
     so_lit: row.so_lit != null ? Number(row.so_lit) : null,
+    so_km: row.so_km != null ? Number(row.so_km) : null,
     id_nha_cung_cap: row.id_nha_cung_cap != null ? String(row.id_nha_cung_cap) : null,
     ten_nha_cung_cap: row.ten_nha_cung_cap ?? null,
     ghi_chu: row.ghi_chu ?? null,
@@ -237,7 +239,7 @@ const BTSC_SEARCH_SPEC = {
     'nguoi_duyet',
     'ten_nguoi_tao',
   ],
-  numeric: ['id', 'so_tien', 'so_lit'],
+  numeric: ['id', 'so_tien', 'so_lit', 'so_km'],
   dates: ['ngay'],
 } as const;
 
@@ -383,6 +385,7 @@ export async function createPhieuChiPhiDb(
     mo_ta: data.mo_ta.trim(),
     so_tien: data.so_tien,
     so_lit: data.so_lit ?? null,
+    so_km: data.so_km ?? null,
     ...nhaCungCapPayload(data),
     ghi_chu: data.ghi_chu?.trim() ?? null,
     id_trang_thai: idTrangThai,
@@ -415,6 +418,7 @@ export async function updatePhieuChiPhiDb(
     mo_ta: data.mo_ta.trim(),
     so_tien: data.so_tien,
     so_lit: data.so_lit ?? null,
+    so_km: data.so_km ?? null,
     ...nhaCungCapPayload(data),
     ghi_chu: data.ghi_chu?.trim() ?? null,
   };

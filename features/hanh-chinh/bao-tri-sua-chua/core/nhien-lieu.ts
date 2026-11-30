@@ -24,3 +24,9 @@ export function donGiaMoiLit(soTien: unknown, soLit: unknown): number | null {
   if (lit == null || !Number.isFinite(tien) || tien <= 0) return null;
   return Math.round(tien / lit);
 }
+
+/** Số km công-tơ-mét lúc đổ nhiên liệu: số nguyên > 0, còn lại null (ô trống của NumberInput là 0). */
+export function chuanHoaSoKm(soKm: unknown): number | null {
+  const n = Number(soKm);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}

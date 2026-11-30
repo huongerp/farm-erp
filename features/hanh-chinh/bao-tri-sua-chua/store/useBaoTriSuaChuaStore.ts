@@ -35,6 +35,7 @@ export const DEFAULT_COLUMNS: ColumnConfig[] = [
   { id: 'mo_ta', label: i18n.t('baoTriSuaChua.store.moTaCol'), visible: true, minWidth: COLUMN_WIDTH_NOTE_MIN, maxWidth: COLUMN_WIDTH_NOTE_MAX, order: 6 },
   { id: 'so_tien', label: i18n.t('baoTriSuaChua.store.soTienCol'), visible: true, minWidth: 110, order: 7 },
   { id: 'so_lit', label: i18n.t('baoTriSuaChua.store.soLitCol'), visible: true, minWidth: 80, order: 7.5 },
+  { id: 'so_km', label: i18n.t('baoTriSuaChua.store.soKmCol'), visible: true, minWidth: 80, order: 7.6 },
   { id: 'ten_nha_cung_cap', label: i18n.t('baoTriSuaChua.store.nhaCungCapCol'), visible: true, minWidth: COLUMN_WIDTH_ENTITY_MIN, maxWidth: COLUMN_WIDTH_ENTITY_MAX, order: 8 },
   { id: 'trang_thai', label: i18n.t('baoTriSuaChua.store.trangThaiCol'), visible: true, minWidth: 110, order: 9 },
   { id: 'nguoi_duyet', label: i18n.t('baoTriSuaChua.store.nguoiDuyetCol'), visible: true, minWidth: COLUMN_WIDTH_PERSON_MIN, maxWidth: COLUMN_WIDTH_PERSON_MAX, order: 10 },

@@ -11,6 +11,7 @@ export const phieuBaoTriSuaChuaSchema = z.object({
   mo_ta: z.string().min(1, { message: i18n.t('baoTriSuaChua.validation.moTaRequired') }),
   so_tien: z.coerce.number().min(0, { message: i18n.t('baoTriSuaChua.validation.soTienMin') }),
   so_lit: z.coerce.number().min(0, { message: i18n.t('baoTriSuaChua.validation.soLitMin') }).optional(),
+  so_km: z.coerce.number().min(0, { message: i18n.t('baoTriSuaChua.validation.soKmMin') }).optional(),
   id_nha_cung_cap: z.string().optional().nullable(),
   ghi_chu: z.string().optional().nullable(),
   trang_thai: trangThaiEnum.optional(),

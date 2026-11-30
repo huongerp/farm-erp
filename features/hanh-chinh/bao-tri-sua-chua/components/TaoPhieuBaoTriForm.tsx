@@ -21,7 +21,7 @@ import { useAuthStore } from '../../../../store/useStore';
 import { TRANG_THAI, TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { TRANG_THAI_OPTIONS, getHangMucLabel } from '../core/constants';
 import { thongTinDuyet } from '../core/duyet';
-import { chuanHoaSoLit, donGiaMoiLit, laLoaiNhienLieu } from '../core/nhien-lieu';
+import { chuanHoaSoKm, chuanHoaSoLit, donGiaMoiLit, laLoaiNhienLieu } from '../core/nhien-lieu';
 import { formatCurrency } from '../../../../lib/utils';
 import type { PhieuBaoTriSuaChua } from '../core/types';
 import type { LoaiChiPhi } from '../../thiet-lap-tai-san/core/types';
@@ -35,6 +35,7 @@ const DEFAULT_VALUES: PhieuBaoTriSuaChuaFormValues = {
   mo_ta: '',
   so_tien: 0,
   so_lit: 0,
+  so_km: 0,
   id_nha_cung_cap: '',
   ghi_chu: null,
   trang_thai: undefined,
@@ -85,6 +86,7 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
         mo_ta: initialData.mo_ta,
         so_tien: initialData.so_tien,
         so_lit: initialData.so_lit ?? 0,
+        so_km: initialData.so_km ?? 0,
         id_nha_cung_cap: initialData.id_nha_cung_cap ?? '',
         ghi_chu: initialData.ghi_chu ?? null,
         trang_thai: initialData.trang_thai,
@@ -194,6 +196,7 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
       so_tien: Number(data.so_tien) || 0,
       // Chỉ phiếu Nhiên liệu mới có số lít; đổi sang loại khác thì xoá.
       so_lit: laLoaiNhienLieu(loaiChiPhi.find((l) => l.id === data.id_hang_muc)) ? chuanHoaSoLit(data.so_lit) : null,
+      so_km: laLoaiNhienLieu(loaiChiPhi.find((l) => l.id === data.id_hang_muc)) ? chuanHoaSoKm(data.so_km) : null,
       id_nha_cung_cap: data.id_nha_cung_cap || null,
       ten_nha_cung_cap: data.id_nha_cung_cap
         ? (nhaCungCapList.find((d) => d.id === data.id_nha_cung_cap)?.ten_ncc ?? initialData?.ten_nha_cung_cap ?? null)
@@ -376,6 +379,27 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
                     {t('baoTriSuaChua.form.donGiaLit', { gia: formatCurrency(donGiaLit) })}
                   </p>
                 )}
+              </div>
+            )}
+            {laNhienLieu && (
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t('baoTriSuaChua.form.soKm')}</label>
+                <Controller
+                  name="so_km"
+                  control={control}
+                  render={({ field }) => (
+                    <NumberInput
+                      value={field.value ?? 0}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      min={0}
+                      maxFractionDigits={0}
+                      placeholder={t('baoTriSuaChua.form.soKmPlaceholder')}
+                      error={errors.so_km?.message}
+                      className={errors.so_km ? 'border-destructive' : undefined}
+                    />
+                  )}
+                />
               </div>
             )}
             <div>

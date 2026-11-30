@@ -209,6 +209,12 @@ const PhieuBaoTriDetail: React.FC<Props> = ({
                 value={`${displayData.so_lit.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ${t('baoTriSuaChua.donViLit')}`}
               />
             )}
+            {displayData.so_km != null && (
+              <DetailField
+                label={t('baoTriSuaChua.store.soKmCol')}
+                value={`${displayData.so_km.toLocaleString('vi-VN')} ${t('baoTriSuaChua.donViKm')}`}
+              />
+            )}
             <DetailField label={t('baoTriSuaChua.store.nhaCungCapCol')} value={displayData.ten_nha_cung_cap || '—'} />
             <DetailField
               label={t('baoTriSuaChua.store.trangThaiCol')}

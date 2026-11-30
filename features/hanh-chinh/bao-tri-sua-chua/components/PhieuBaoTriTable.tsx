@@ -98,6 +98,12 @@ const PhieuBaoTriTable: React.FC<Props> = ({ isFetching, totalRecordsOverride, d
             {item.so_lit != null ? item.so_lit.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '—'}
           </span>
         );
+      case 'so_km':
+        return (
+          <span className="text-sm tabular-nums">
+            {item.so_km != null ? item.so_km.toLocaleString('vi-VN') : '—'}
+          </span>
+        );
       case 'trang_thai':
         return renderTrangThaiBadge(item.trang_thai);
       case 'nguoi_duyet':
@@ -194,6 +200,7 @@ const PhieuBaoTriTable: React.FC<Props> = ({ isFetching, totalRecordsOverride, d
         <span className="text-xs text-muted-foreground truncate">
           {t('baoTriSuaChua.store.hangMucCol')}: {item.ten_hang_muc || '—'}
           {item.so_lit != null && ` · ${item.so_lit.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} ${t('baoTriSuaChua.donViLit')}`}
+          {item.so_km != null && ` · ${item.so_km.toLocaleString('vi-VN')} ${t('baoTriSuaChua.donViKm')}`}
         </span>
         <div className="text-right shrink-0">
           <span className="text-xs text-muted-foreground mr-1.5">{t('baoTriSuaChua.store.soTienCol')}</span>
