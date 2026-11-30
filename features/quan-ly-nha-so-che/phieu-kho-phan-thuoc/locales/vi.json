@@ -28,7 +28,6 @@
   "phieuKhoPhanThuoc.form.autoCodePlaceholder": "Tự sinh khi lưu",
   "phieuKhoPhanThuoc.form.codePlaceholder": "Nhập số phiếu",
   "phieuKhoPhanThuoc.form.date": "Ngày phiếu",
-  "phieuKhoPhanThuoc.form.dateLockedHint": "Chỉ cấp bậc 1 hoặc quản trị mới đổi được ngày phiếu",
   "phieuKhoPhanThuoc.form.warehouse": "Kho",
   "phieuKhoPhanThuoc.form.warehouseFrom": "Kho xuất / nguồn",
   "phieuKhoPhanThuoc.form.warehouseTo": "Kho nhập / đích",

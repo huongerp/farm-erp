@@ -36,6 +36,8 @@ import DeXuatMuaHangToolbar from './DeXuatMuaHangToolbar';
 import DeXuatMuaHangList from './DeXuatMuaHangList';
 import DeXuatMuaHangForm from './DeXuatMuaHangForm';
 import ChonHangNhapKhoDialog from './ChonHangNhapKhoDialog';
+import TaoDonTuDeXuatNsc from '../../../mua-hang/don-dat-hang/components/TaoDonTuDeXuatNsc';
+import { DON_DAT_HANG_MODULE_ID } from '../../../mua-hang/don-dat-hang/hooks/use-don-dat-hang-view-scope';
 import type { DongDaChon } from '../../../../lib/thuc-hien-tung-phan';
 import DeXuatMuaHangDetail, { type DeXuatMuaHangApprovePayload } from './DeXuatMuaHangDetail';
 import ExportDialog from '../../../../components/shared/LazyExportDialog';
@@ -58,6 +60,7 @@ const DanhSachTab: React.FC = () => {
   const { canCreate, canUpdate, canDelete, canApprove, canAdmin } = useModulePermissionFromContext();
   const { canCreate: canCreateHangHoa } = useModulePermission(khoModuleId(bt, 'hang-hoa-phan-thuoc'));
   const { canCreate: canCreatePhieuKho } = useModulePermission(khoModuleId(bt, 'phieu-kho-phan-thuoc'));
+  const { canCreate: canCreateDonDatHang } = useModulePermission(DON_DAT_HANG_MODULE_ID);
   const user = useAuthStore((s) => s.user);
   /** Trao đổi trên dòng hàng: chỉ quản trị module hoặc cấp bậc 1 (RPC migration 039 kiểm lại). */
   const coTheSuaTraoDoi = canAdmin || laCapBacToanQuyen(user?.cap_bac);
@@ -88,6 +91,7 @@ const DanhSachTab: React.FC = () => {
   const [bulkApprove, setBulkApprove] = useState<{ ids: string[]; skipped: number } | null>(null);
   /** Bước 1: popup chọn hàng + SL nhập lần này; bước 2: form phiếu kho với các dòng đã chọn. */
   const [chonHangNhapFrom, setChonHangNhapFrom] = useState<DeXuatMuaHang | null>(null);
+  const [createDonDatHangFrom, setCreateDonDatHangFrom] = useState<DeXuatMuaHang | null>(null);
   const [createPhieuKhoFrom, setCreatePhieuKhoFrom] = useState<{ phieu: DeXuatMuaHang; dongChon: DongDaChon[] } | null>(null);
 
   const { data: khoList = [] } = useKhoList();
@@ -467,6 +471,11 @@ const DanhSachTab: React.FC = () => {
             onCreatePhieuKho={
               canCreatePhieuKho ? (item) => setChonHangNhapFrom(viewingPhieuFull ?? item) : undefined
             }
+            onCreateDonDatHang={
+              bt.taoPoTuDeXuat && canCreateDonDatHang && viewingPhieuFull
+                ? () => setCreateDonDatHangFrom(viewingPhieuFull)
+                : undefined
+            }
             canEdit={!!canUpdate}
             canDelete={canDelete}
             showOverdueBadge={isOverdue(viewingPhieuFull ?? viewingItem)}
@@ -489,6 +498,17 @@ const DanhSachTab: React.FC = () => {
               setCreatePhieuKhoFrom({ phieu: chonHangNhapFrom, dongChon });
               setChonHangNhapFrom(null);
             }}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {createDonDatHangFrom && (
+          <TaoDonTuDeXuatNsc
+            phieu={createDonDatHangFrom}
+            khoList={khoList}
+            employees={employees}
+            onClose={() => setCreateDonDatHangFrom(null)}
           />
         )}
       </AnimatePresence>

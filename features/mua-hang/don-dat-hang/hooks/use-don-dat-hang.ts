@@ -6,6 +6,8 @@ import {
   getDonDatHangById,
   getDaDatTheoPhieuDeXuat,
   getDonDatHangByPhieuDeXuat,
+  getDaDatTheoDeXuatNsc,
+  getDonDatHangByDeXuatNsc,
   createDonDatHang,
   updateDonDatHang,
   updateDonDatHangTrangThai,
@@ -118,6 +120,31 @@ export const useDaDatTheoPhieuDeXuat = (idPhieuDeXuat: string | null | undefined
     queryKey: [...BY_PHIEU_DE_XUAT_QUERY_KEY, 'daDat', idPhieuDeXuat],
     queryFn: () => getDaDatTheoPhieuDeXuat(idPhieuDeXuat!),
     enabled: !!idPhieuDeXuat,
+    staleTime: 1000 * 30,
+  });
+};
+
+/** Đơn lập từ một Đề xuất mua hàng NSC — key dưới byPhieuDeXuat để mutation đơn làm mới luôn. */
+export const useDonDatHangByDeXuatNsc = (
+  idDeXuat: string | null | undefined,
+  phamVi: { scope: BranchListScope; isLoading: boolean }
+) => {
+  const { scope, isLoading: scopeLoading } = phamVi;
+  return useQuery({
+    queryKey: [...BY_PHIEU_DE_XUAT_QUERY_KEY, 'nsc', idDeXuat],
+    queryFn: () => getDonDatHangByDeXuatNsc(idDeXuat!),
+    enabled: !!idDeXuat && !scopeLoading,
+    staleTime: 1000 * 60 * 2,
+    select: (list) => list.filter((don) => donDatHangTrongPhamVi(don, scope)),
+  });
+};
+
+/** SL đã đặt theo hàng NSC của một Đề xuất mua hàng NSC (đặt hàng từng phần). */
+export const useDaDatTheoDeXuatNsc = (idDeXuat: string | null | undefined) => {
+  return useQuery({
+    queryKey: [...BY_PHIEU_DE_XUAT_QUERY_KEY, 'nsc', 'daDat', idDeXuat],
+    queryFn: () => getDaDatTheoDeXuatNsc(idDeXuat!),
+    enabled: !!idDeXuat,
     staleTime: 1000 * 30,
   });
 };

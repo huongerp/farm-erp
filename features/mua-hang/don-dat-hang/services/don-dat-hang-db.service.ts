@@ -29,10 +29,10 @@ const VIEW_DON_DAT_HANG_SUMMARY = 'v_don_dat_hang_summary';
 const VIEW_DON_DAT_HANG_CHI_TIET_FLAT = 'v_don_dat_hang_chi_tiet_flat';
 
 const VIEW_DON_DAT_HANG_SUMMARY_COLUMNS =
-  'id,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,dieu_khoan_thanh_toan,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,so_phieu_de_xuat_ref,ref_ma_nha_cung_cap,ref_ten_nha_cung_cap,ref_ten_kho_nhan,ref_ten_nguoi_dat,ref_ma_nguoi_dat,ref_ten_nguoi_duyet,ref_ma_nguoi_duyet,so_dong_hang,tong_tien,vat_phan_tram,tien_vat,tong_tien_sau_vat';
+  'id,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,dieu_khoan_thanh_toan,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,so_phieu_de_xuat_ref,ref_ma_nha_cung_cap,ref_ten_nha_cung_cap,ref_ten_kho_nhan,ref_ten_nguoi_dat,ref_ma_nguoi_dat,ref_ten_nguoi_duyet,ref_ma_nguoi_duyet,so_dong_hang,tong_tien,vat_phan_tram,tien_vat,tong_tien_sau_vat,id_farm_de_xuat_mua_hang';
 
 const DON_DAT_HANG_ROW_COLUMNS =
-  'id,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,dieu_khoan_thanh_toan,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,vat_phan_tram';
+  'id,so_po,ngay_dat,ngay_giao_dk,id_nha_cung_cap,ten_nha_cung_cap,id_kho_nhan,ten_kho_nhan,id_phieu_de_xuat_vat_tu,id_nguoi_dat,id_nguoi_duyet,dieu_khoan_thanh_toan,ghi_chu,trang_thai,tg_tao,tg_cap_nhat,vat_phan_tram,id_farm_de_xuat_mua_hang';
 
 function trangThaiFromDb(s: string | null): DonDatHangTrangThai {
   if (s == null || s === '') return TRANG_THAI_CHO_DUYET;
@@ -66,6 +66,7 @@ interface DonDbRow {
   id_kho_nhan: number | null;
   ten_kho_nhan: string | null;
   id_phieu_de_xuat_vat_tu: number | null;
+  id_farm_de_xuat_mua_hang?: number | null;
   id_nguoi_dat: number;
   id_nguoi_duyet: number | null;
   dieu_khoan_thanh_toan: string | null;
@@ -91,6 +92,7 @@ interface ChiTietDbRow {
   don_gia: number | null;
   thanh_tien: number | null;
   ghi_chu: string | null;
+  id_hang_hoa_nguon?: number | null;
 }
 
 type HangHoaLineEnrich = Pick<
@@ -135,6 +137,7 @@ function rowToDon(
     id_kho_nhan: row.id_kho_nhan != null ? String(row.id_kho_nhan) : null,
     ten_kho_nhan: row.ten_kho_nhan ?? null,
     id_phieu_de_xuat_vat_tu: row.id_phieu_de_xuat_vat_tu != null ? String(row.id_phieu_de_xuat_vat_tu) : null,
+    id_farm_de_xuat_mua_hang: row.id_farm_de_xuat_mua_hang != null ? String(row.id_farm_de_xuat_mua_hang) : null,
     so_phieu_de_xuat: enrich?.so_phieu_de_xuat ?? null,
     id_nguoi_dat: String(row.id_nguoi_dat),
     ten_nguoi_dat: enrich?.ten_nguoi_dat,
@@ -169,6 +172,7 @@ function rowToChiTiet(row: ChiTietDbRow, idDonStr: string, enrich?: HangHoaLineE
     muc_dich_su_dung: row.muc_dich_su_dung?.trim() ? row.muc_dich_su_dung.trim() : null,
     ma_hang: enrich?.ma_hang,
     ten_hang: enrich?.ten_hang,
+    id_hang_hoa_nguon: row.id_hang_hoa_nguon != null ? String(row.id_hang_hoa_nguon) : null,
   };
 }
 
@@ -571,7 +575,7 @@ export async function getDonDatHangByIdDb(id: string): Promise<DonDatHang | null
     db
       .from(TABLE_CHI_TIET)
       .select(
-        'id, id_don_dat_hang, id_hang_hoa, phan_loai, muc_dich_su_dung, id_danh_muc_ke_toan, dmkt:fp_var_danh_muc_ke_toan(ten), so_luong, don_vi_tinh, don_gia, thanh_tien, ghi_chu'
+        'id, id_don_dat_hang, id_hang_hoa, phan_loai, muc_dich_su_dung, id_danh_muc_ke_toan, dmkt:fp_var_danh_muc_ke_toan(ten), so_luong, don_vi_tinh, don_gia, thanh_tien, ghi_chu, id_hang_hoa_nguon'
       )
       .eq('id_don_dat_hang', idNum)
       .order('id', { ascending: true })
@@ -643,6 +647,60 @@ export async function getDongPhieuDeXuatVatTuDb(idPhieuDeXuat: string): Promise<
   return toDongSoLuong(data);
 }
 
+/** Các đơn lập từ một Đề xuất mua hàng NSC (section trong drawer đề xuất NSC) — chỉ header. */
+export async function getDonDatHangByDeXuatNscDb(idDeXuat: string): Promise<DonDatHang[]> {
+  const idNum = Number(idDeXuat);
+  if (!idDeXuat || Number.isNaN(idNum)) return [];
+  const { data, error } = await db
+    .from(VIEW_DON_DAT_HANG_SUMMARY)
+    .select(VIEW_DON_DAT_HANG_SUMMARY_COLUMNS)
+    .eq('id_farm_de_xuat_mua_hang', idNum)
+    .order('ngay_dat', { ascending: false })
+    .order('so_po', { ascending: false });
+  if (error) throwDbError(error);
+  return ((data ?? []) as DonSummaryRow[]).map((row) => mapDonSummaryRowToDon(row));
+}
+
+/**
+ * SL ĐÃ ĐẶT theo Đề xuất mua hàng NSC, tính theo HÀNG NSC (`id_hang_hoa_nguon`) vì hàng của PO thuộc
+ * danh mục Mua hàng khác id. Trừ đơn "Hủy"; `boQuaDonId`: đơn đang sửa.
+ */
+export async function getDaDatTheoDeXuatNscDb(
+  idDeXuat: string,
+  boQuaDonId?: string | null
+): Promise<{ id_hang_hoa: string; so_luong: number }[]> {
+  const idNum = Number(idDeXuat);
+  if (!idDeXuat || Number.isNaN(idNum)) return [];
+  let q = db.from(TABLE_DON).select('id').eq('id_farm_de_xuat_mua_hang', idNum).neq('trang_thai', TRANG_THAI_HUY);
+  if (boQuaDonId && !Number.isNaN(Number(boQuaDonId))) q = q.neq('id', Number(boQuaDonId));
+  const { data: don, error } = await q;
+  if (error) throwDbError(error);
+  const ids = ((don ?? []) as { id: number }[]).map((d) => d.id);
+  if (ids.length === 0) return [];
+  const { data, error: errCt } = await db
+    .from(TABLE_CHI_TIET)
+    .select('id_hang_hoa_nguon, so_luong')
+    .in('id_don_dat_hang', ids)
+    .not('id_hang_hoa_nguon', 'is', null);
+  if (errCt) throwDbError(errCt);
+  return ((data ?? []) as { id_hang_hoa_nguon: number; so_luong: number | string }[]).map((l) => ({
+    id_hang_hoa: String(l.id_hang_hoa_nguon),
+    so_luong: Number(l.so_luong) || 0,
+  }));
+}
+
+/** Dòng hàng (hàng NSC) của Đề xuất mua hàng NSC — nguồn để chặn PO đặt vượt SL đề xuất. */
+export async function getDongDeXuatNscDb(idDeXuat: string): Promise<{ id_hang_hoa: string; so_luong: number }[]> {
+  const idNum = Number(idDeXuat);
+  if (!idDeXuat || Number.isNaN(idNum)) return [];
+  const { data, error } = await db
+    .from('fp_farm_de_xuat_mua_hang_chi_tiet')
+    .select('id_hang_hoa, so_luong')
+    .eq('id_de_xuat_mua_hang', idNum);
+  if (error) throwDbError(error);
+  return toDongSoLuong(data);
+}
+
 export async function createDonDatHangDb(data: DonDatHangFormValues): Promise<DonDatHang> {
   const soPo = data.so_po.trim();
   const { data: existing } = await db.from(TABLE_DON).select('id').eq('so_po', soPo).maybeSingle();
@@ -666,6 +724,7 @@ export async function createDonDatHangDb(data: DonDatHangFormValues): Promise<Do
     id_kho_nhan: toNum(data.id_kho_nhan),
     ten_kho_nhan: data.id_kho_nhan ? (khoMap[data.id_kho_nhan] ?? null) : null,
     id_phieu_de_xuat_vat_tu: toNum(data.id_phieu_de_xuat_vat_tu),
+    id_farm_de_xuat_mua_hang: toNum(data.id_farm_de_xuat_mua_hang),
     id_nguoi_dat: Number(data.id_nguoi_dat),
     id_nguoi_duyet: toNum(data.id_nguoi_duyet),
     dieu_khoan_thanh_toan: data.dieu_khoan_thanh_toan?.trim() || null,
@@ -695,6 +754,7 @@ export async function createDonDatHangDb(data: DonDatHangFormValues): Promise<Do
       don_vi_tinh: hangHoaMap[c.id_hang_hoa.trim()] ?? null,
       don_gia: Number(c.don_gia ?? 0),
       ghi_chu: c.ghi_chu?.trim() || null,
+      id_hang_hoa_nguon: toNum(c.id_hang_hoa_nguon),
     }));
     const { error: errCt } = await db.from(TABLE_CHI_TIET).insert(ctRows);
     if (errCt) throwDbError(errCt);
@@ -734,6 +794,7 @@ export async function updateDonDatHangDb(id: string, data: DonDatHangFormValues)
     id_kho_nhan: toNum(data.id_kho_nhan),
     ten_kho_nhan: data.id_kho_nhan ? (khoMap[data.id_kho_nhan] ?? null) : null,
     id_phieu_de_xuat_vat_tu: toNum(data.id_phieu_de_xuat_vat_tu),
+    id_farm_de_xuat_mua_hang: toNum(data.id_farm_de_xuat_mua_hang),
     id_nguoi_dat: Number(data.id_nguoi_dat),
     id_nguoi_duyet: toNum(data.id_nguoi_duyet),
     dieu_khoan_thanh_toan: data.dieu_khoan_thanh_toan?.trim() || null,
@@ -763,6 +824,7 @@ export async function updateDonDatHangDb(id: string, data: DonDatHangFormValues)
       don_vi_tinh: hangHoaMap[c.id_hang_hoa.trim()] ?? null,
       don_gia: Number(c.don_gia ?? 0),
       ghi_chu: c.ghi_chu?.trim() || null,
+      id_hang_hoa_nguon: toNum(c.id_hang_hoa_nguon),
     }));
     const { error: errCt } = await db.from(TABLE_CHI_TIET).insert(ctRows);
     if (errCt) throwDbError(errCt);

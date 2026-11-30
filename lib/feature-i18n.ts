@@ -188,7 +188,7 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'danh-muc-tai-san': ['bao-tri-sua-chua', 'cap-phat-thu-hoi', 'thiet-lap-tai-san'],
   'danh-sach-doi-tac': ['phieu-kho'],
   'danh-sach-hang-hoa': ['danh-muc-hang-hoa', 'danh-muc-ke-toan', 'ton-kho'],
-  'de-xuat-mua-hang': ['hang-hoa-phan-thuoc', 'phieu-kho', 'phieu-kho-phan-thuoc', 'thiet-lap-de-xuat-mua-hang', 'thu-chi-quy', 'ton-kho-phan-thuoc'],
+  'de-xuat-mua-hang': ['don-dat-hang', 'hang-hoa-phan-thuoc', 'phieu-kho', 'phieu-kho-phan-thuoc', 'thiet-lap-de-xuat-mua-hang', 'thu-chi-quy', 'ton-kho-phan-thuoc'],
   'giam-sat-chat-luong': ['hang-hoa-phan-thuoc'],
   'checklist-ban-giao': ['checklist-mau'],
   'bao-duong-thiet-bi': ['danh-gia-dau-vao'],

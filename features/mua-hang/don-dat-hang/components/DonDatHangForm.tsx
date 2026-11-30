@@ -11,7 +11,12 @@ import NumberInput from '../../../../components/ui/NumberInput';
 import Button from '../../../../components/ui/Button';
 import { DonDatHangFormValues, getDonDatHangSchema, type DonDatHangChiTietFormItem } from '../core/schema';
 import { mapDongChonToDonDatHangLines, mapPhieuDeXuatChiTietToDonDatHangLines } from '../core/don-dat-hang-to-form-values';
-import { getDaDatTheoPhieuDeXuat, getDongPhieuDeXuatVatTu } from '../services/don-dat-hang-service';
+import {
+  getDaDatTheoPhieuDeXuat,
+  getDongPhieuDeXuatVatTu,
+  getDaDatTheoDeXuatNsc,
+  getDongDeXuatNsc,
+} from '../services/don-dat-hang-service';
 import { moTaDongVuot, timDongVuot, tinhConLai } from '../../../../lib/thuc-hien-tung-phan';
 import { TRANG_THAI_CHO_DUYET, TRANG_THAI_HUY, type DonDatHang } from '../core/types';
 import { MUC_VAT_GOI_Y, coVat, nhanPhanTramVat, tinhVatDon } from '../core/vat';
@@ -299,6 +304,8 @@ interface Props {
   initialData?: DonDatHang | null;
   /** Giá trị điền sẵn khi tạo mới (ví dụ: từ phiếu đề xuất vật tư) */
   prefillValues?: Partial<DonDatHangFormValues>;
+  /** Số phiếu Đề xuất mua hàng NSC khi đơn lập từ NSC (hiện chỉ-đọc thay ô chọn phiếu đề xuất). */
+  soPhieuDeXuatNsc?: string | null;
   onClose: () => void;
 }
 
@@ -309,11 +316,15 @@ const DonDatHangForm: React.FC<Props> = ({
   phieuDeXuatList = [],
   initialData,
   prefillValues,
+  soPhieuDeXuatNsc,
   onClose,
 }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const isEdit = !!initialData;
+  /** Đơn gắn Đề xuất mua hàng NSC: số phiếu truyền vào (tạo mới) hoặc đọc từ đơn đang sửa. */
+  const soDeXuatNsc =
+    soPhieuDeXuatNsc ?? (initialData?.id_farm_de_xuat_mua_hang ? (initialData.so_phieu_de_xuat ?? `#${initialData.id_farm_de_xuat_mua_hang}`) : null);
   const createMutation = useCreateDonDatHang(onClose);
   const updateMutation = useUpdateDonDatHang(onClose);
   const { data: nextSoPo, isLoading: loadingSoPo } = useNextSoPoDonDatHang(!isEdit);
@@ -417,6 +428,7 @@ const DonDatHangForm: React.FC<Props> = ({
     id_nha_cung_cap: '',
     id_kho_nhan: null,
     id_phieu_de_xuat_vat_tu: null,
+    id_farm_de_xuat_mua_hang: null,
     id_nguoi_dat: '',
     id_nguoi_duyet: null,
     dieu_khoan_thanh_toan: '',
@@ -506,6 +518,7 @@ const DonDatHangForm: React.FC<Props> = ({
         id_nha_cung_cap: initialData.id_nha_cung_cap,
         id_kho_nhan: initialData.id_kho_nhan ?? null,
         id_phieu_de_xuat_vat_tu: initialData.id_phieu_de_xuat_vat_tu ?? null,
+        id_farm_de_xuat_mua_hang: initialData.id_farm_de_xuat_mua_hang ?? null,
         id_nguoi_dat: initialData.id_nguoi_dat,
         id_nguoi_duyet: initialData.id_nguoi_duyet ?? null,
         dieu_khoan_thanh_toan: initialData.dieu_khoan_thanh_toan ?? '',
@@ -520,6 +533,7 @@ const DonDatHangForm: React.FC<Props> = ({
           so_luong: ct.so_luong,
           don_gia: ct.don_gia,
           ghi_chu: ct.ghi_chu ?? '',
+          id_hang_hoa_nguon: ct.id_hang_hoa_nguon ?? null,
         })),
       });
     } else {
@@ -562,10 +576,41 @@ const DonDatHangForm: React.FC<Props> = ({
         return;
       }
     }
+    // Đơn lập từ Đề xuất mua hàng NSC: đối chiếu theo HÀNG NSC gốc của dòng (id_hang_hoa_nguon);
+    // dòng thêm tay (không có nguồn) không tính vào đề xuất.
+    const idDeXuatNsc = data.id_farm_de_xuat_mua_hang ? String(data.id_farm_de_xuat_mua_hang) : null;
+    if (idDeXuatNsc && data.trang_thai !== TRANG_THAI_HUY) {
+      const theoNguon = (rows: readonly { id_hang_hoa_nguon?: string | null; so_luong: number | string }[] | null | undefined) =>
+        (rows ?? []).map((r) => ({ id_hang_hoa: r.id_hang_hoa_nguon ?? null, so_luong: r.so_luong }));
+      try {
+        const [nguon, daDatKhac] = await Promise.all([
+          getDongDeXuatNsc(idDeXuatNsc),
+          getDaDatTheoDeXuatNsc(idDeXuatNsc, isEdit ? initialData?.id : null),
+        ]);
+        const vuot = timDongVuot(nguon, daDatKhac, theoNguon(validChiTiet), isEdit ? theoNguon(initialData?.chi_tiet) : null);
+        if (vuot.length > 0) {
+          const tenTheoNguon = new Map(validChiTiet.map((c) => [String(c.id_hang_hoa_nguon ?? ''), c.id_hang_hoa]));
+          toast.error(
+            t('common.tungPhan.vuotSoLuong', {
+              soPhieu: soDeXuatNsc ?? `#${idDeXuatNsc}`,
+              chiTiet: moTaDongVuot(vuot, (id) => hangHoaMap[tenTheoNguon.get(id) ?? '']?.ten_hang ?? '', (ten, toiDa) =>
+                t('common.tungPhan.vuotDong', { ten, toiDa: formatNumberVN(toiDa) })
+              ),
+            }),
+            { duration: 8000 }
+          );
+          return;
+        }
+      } catch {
+        toast.error(t('common.tungPhan.khongKiemTraDuoc'));
+        return;
+      }
+    }
     const sanitized: DonDatHangFormValues = {
       ...data,
       id_kho_nhan: data.id_kho_nhan === '' || data.id_kho_nhan === undefined ? null : data.id_kho_nhan,
       id_phieu_de_xuat_vat_tu: data.id_phieu_de_xuat_vat_tu === '' || data.id_phieu_de_xuat_vat_tu === undefined ? null : data.id_phieu_de_xuat_vat_tu,
+      id_farm_de_xuat_mua_hang: data.id_farm_de_xuat_mua_hang || null,
       id_nguoi_duyet: data.id_nguoi_duyet === '' || data.id_nguoi_duyet === undefined ? null : data.id_nguoi_duyet,
       dieu_khoan_thanh_toan: data.dieu_khoan_thanh_toan?.trim() || undefined,
       ghi_chu: data.ghi_chu?.trim() || undefined,
@@ -585,6 +630,7 @@ const DonDatHangForm: React.FC<Props> = ({
           so_luong: Number(c.so_luong),
           don_gia: c.don_gia,
           ghi_chu: c.ghi_chu?.trim() || undefined,
+          id_hang_hoa_nguon: c.id_hang_hoa_nguon || null,
         };
       }),
     };
@@ -626,7 +672,8 @@ const DonDatHangForm: React.FC<Props> = ({
     if (editingLineIndex == null) {
       append(value);
     } else {
-      update(editingLineIndex, value);
+      // Drawer dòng không biết hàng NSC gốc → giữ lại để còn đếm đã đặt theo đề xuất NSC.
+      update(editingLineIndex, { ...value, id_hang_hoa_nguon: chiTietValues[editingLineIndex]?.id_hang_hoa_nguon ?? null });
     }
     setLineDrawerOpen(false);
     setEditingLineIndex(null);
@@ -731,6 +778,15 @@ const DonDatHangForm: React.FC<Props> = ({
                 />
               )}
             />
+            {soDeXuatNsc ? (
+              <Input
+                label={t('donDatHang.form.linkRequestNsc')}
+                value={soDeXuatNsc}
+                readOnly
+                disabled
+                icon={<FileText size={12} />}
+              />
+            ) : (
             <Controller
               name="id_phieu_de_xuat_vat_tu"
               control={control}
@@ -752,6 +808,7 @@ const DonDatHangForm: React.FC<Props> = ({
                 />
               )}
             />
+            )}
             <Controller
               name="id_nguoi_dat"
               control={control}

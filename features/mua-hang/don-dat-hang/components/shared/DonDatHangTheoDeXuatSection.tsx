@@ -7,7 +7,7 @@ import Tooltip from '../../../../../components/ui/Tooltip';
 import { cn, formatDate, formatNumberVN } from '../../../../../lib/utils';
 import { useModulePermission } from '../../../../he-thong/phan-quyen/hooks/use-module-permission';
 import { useKhoList } from '../../../../kho-van/danh-sach-kho/hooks/use-kho';
-import { useDonDatHangByPhieuDeXuat, useDonDatHangById } from '../../hooks/use-don-dat-hang';
+import { useDonDatHangByDeXuatNsc, useDonDatHangByPhieuDeXuat, useDonDatHangById } from '../../hooks/use-don-dat-hang';
 import { DON_DAT_HANG_MODULE_ID, useDonDatHangServerScope } from '../../hooks/use-don-dat-hang-view-scope';
 import { STATUS_VARIANTS, TRANG_THAI_KEY } from '../../core/constants';
 import type { DonDatHang } from '../../core/types';
@@ -15,6 +15,8 @@ import DonDatHangDetail from '../DonDatHangDetail';
 
 export interface DonDatHangTheoDeXuatSectionProps {
   idPhieuDeXuat: string | number;
+  /** Nguồn đề xuất: Phiếu đề xuất vật tư (Kho vận, mặc định) hoặc Đề xuất mua hàng NSC. */
+  nguon?: 'kho-van' | 'nsc';
   /** Mở form tạo đơn từ phiếu đề xuất (luồng sẵn có của module đề xuất). */
   onAdd?: () => void;
   /** Tầng drawer cho drawer đơn mở từ section. */
@@ -24,11 +26,12 @@ export interface DonDatHangTheoDeXuatSectionProps {
 
 /**
  * Section "Đơn đặt hàng" trong drawer chi tiết Phiếu đề xuất vật tư: các đơn có
- * `id_phieu_de_xuat_vat_tu` = phiếu này. Bấm dòng mở drawer đơn CHỈ XEM (duyệt / sửa
+ * `id_phieu_de_xuat_vat_tu` (hoặc `id_farm_de_xuat_mua_hang` khi nguon = 'nsc') = phiếu này. Bấm dòng mở drawer đơn CHỈ XEM (duyệt / sửa
  * đơn vẫn làm ở module Đơn đặt hàng). Quyền + phạm vi xem theo module Đơn đặt hàng.
  */
 const DonDatHangTheoDeXuatSection: React.FC<DonDatHangTheoDeXuatSectionProps> = ({
   idPhieuDeXuat,
+  nguon = 'kho-van',
   onAdd,
   stackLevel = 1,
   className,
@@ -38,7 +41,10 @@ const DonDatHangTheoDeXuatSection: React.FC<DonDatHangTheoDeXuatSectionProps> = 
   const phamVi = useDonDatHangServerScope();
   const idStr = idPhieuDeXuat != null ? String(idPhieuDeXuat) : '';
 
-  const { data: items = [], isLoading } = useDonDatHangByPhieuDeXuat(perm.canView && idStr ? idStr : null, phamVi);
+  const idXem = perm.canView && idStr ? idStr : null;
+  const theoKhoVan = useDonDatHangByPhieuDeXuat(nguon === 'kho-van' ? idXem : null, phamVi);
+  const theoNsc = useDonDatHangByDeXuatNsc(nguon === 'nsc' ? idXem : null, phamVi);
+  const { data: items = [], isLoading } = nguon === 'nsc' ? theoNsc : theoKhoVan;
   const [detailItem, setDetailItem] = useState<DonDatHang | null>(null);
   const { data: detailFull } = useDonDatHangById(detailItem?.id, phamVi);
   const { data: khoList = [] } = useKhoList();

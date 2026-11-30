@@ -9,6 +9,9 @@ import {
   getDaDatTheoPhieuDeXuatDb,
   getDongPhieuDeXuatVatTuDb,
   getDonDatHangByPhieuDeXuatDb,
+  getDaDatTheoDeXuatNscDb,
+  getDongDeXuatNscDb,
+  getDonDatHangByDeXuatNscDb,
   getDonDatHangPageDb,
   fetchAllDonDatHangForListQueryDb,
   getChiTietDonDatHangPageDb,
@@ -62,6 +65,9 @@ export const getDonDatHangById = getDonDatHangByIdDb;
 export const getDaDatTheoPhieuDeXuat = getDaDatTheoPhieuDeXuatDb;
 export const getDongPhieuDeXuatVatTu = getDongPhieuDeXuatVatTuDb;
 export const getDonDatHangByPhieuDeXuat = getDonDatHangByPhieuDeXuatDb;
+export const getDaDatTheoDeXuatNsc = getDaDatTheoDeXuatNscDb;
+export const getDongDeXuatNsc = getDongDeXuatNscDb;
+export const getDonDatHangByDeXuatNsc = getDonDatHangByDeXuatNscDb;
 export const createDonDatHang = (data: DonDatHangFormValues) => createDonDatHangDb(data);
 export const updateDonDatHang = updateDonDatHangDb;
 export const updateDonDatHangTrangThai = (

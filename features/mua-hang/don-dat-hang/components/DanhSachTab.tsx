@@ -416,7 +416,12 @@ const DanhSachTab: React.FC = () => {
             onHoanTacNhanDu={canCreate ? handleHoanTacNhanDu : undefined}
             // Chờ viewingPoFull load xong mới cho tạo phiếu nhập — nếu không, item có thể là dòng
             // summary (chưa có chi_tiet) và phiếu nhập tạo ra sẽ trống, không có dòng hàng nào.
-            onCreatePhieuNhapKho={canCreate && viewingPoFull ? () => setCreatePhieuNhapFrom(viewingPoFull) : undefined}
+            onCreatePhieuNhapKho={
+              // Đơn lập từ đề xuất NSC: hàng nhập kho NSC bằng phiếu kho NSC, không nhập kho Kho vận từ đơn.
+              canCreate && viewingPoFull && !viewingPoFull.id_farm_de_xuat_mua_hang
+                ? () => setCreatePhieuNhapFrom(viewingPoFull)
+                : undefined
+            }
             idChiNhanhKhoNhan={
               khoList.find((k) => String(k.id) === String((viewingPoFull ?? viewingItem).id_kho_nhan))?.id_chi_nhanh ?? null
             }

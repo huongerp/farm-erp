@@ -267,7 +267,11 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
             <DetailField label={t('donDatHang.form.deliveryDate')} value={data.ngay_giao_dk} icon={<Calendar size={12} />} />
             <DetailField label={t('donDatHang.form.supplier')} value={data.ten_nha_cung_cap ?? '—'} icon={<Building2 size={12} />} />
             <DetailField label={t('donDatHang.form.warehouse')} value={data.ten_kho_nhan ?? '—'} icon={<Warehouse size={12} />} />
-            <DetailField label={t('donDatHang.form.linkRequest')} value={data.so_phieu_de_xuat ?? '—'} icon={<FileText size={12} />} />
+            <DetailField
+              label={t(data.id_farm_de_xuat_mua_hang ? 'donDatHang.form.linkRequestNsc' : 'donDatHang.form.linkRequest')}
+              value={data.so_phieu_de_xuat ?? '—'}
+              icon={<FileText size={12} />}
+            />
             <DetailField label={t('donDatHang.form.buyer')} value={data.ten_nguoi_dat ?? '—'} icon={<User size={12} />} />
             <DetailField label={t('donDatHang.form.approver')} value={data.ten_nguoi_duyet ?? '—'} icon={<UserCheck size={12} />} />
             <DetailField label={t('donDatHang.form.paymentTerms')} value={data.dieu_khoan_thanh_toan ?? '—'} icon={<CreditCard size={12} />} />

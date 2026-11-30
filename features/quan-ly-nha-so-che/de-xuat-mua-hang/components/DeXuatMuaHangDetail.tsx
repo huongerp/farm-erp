@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FileText, Calendar, Warehouse, User, UserCheck, Package, CheckCircle, Printer, X, Copy, PackagePlus, Hourglass } from 'lucide-react';
+import { FileText, Calendar, Warehouse, User, UserCheck, Package, CheckCircle, Printer, X, Copy, PackagePlus, Hourglass, ShoppingCart } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
@@ -9,6 +9,7 @@ import type { DeXuatMuaHang, DeXuatMuaHangChiTiet } from '../core/types';
 import type { TrangThaiDeXuatMuaHang } from '../core/constants';
 import { useDaNhapTheoDeXuat } from '../../phieu-kho-phan-thuoc/hooks/use-phieu-kho-pt';
 import PhieuKhoTheoDeXuatSection from '../../phieu-kho-phan-thuoc/components/shared/PhieuKhoTheoDeXuatSection';
+import DonDatHangTheoDeXuatSection from '../../../mua-hang/don-dat-hang/components/shared/DonDatHangTheoDeXuatSection';
 import { conHangChuaDu, tinhConLai } from '../../../../lib/thuc-hien-tung-phan';
 import {
   TRANG_THAI_DA_DUYET,
@@ -85,6 +86,8 @@ interface Props {
   onPrint?: (item: DeXuatMuaHang) => void;
   /** Tạo phiếu kho nhập phân thuốc từ phiếu đã duyệt (chỉ truyền khi user có quyền tạo phiếu kho). */
   onCreatePhieuKho?: (item: DeXuatMuaHang) => void;
+  /** Lập Đơn đặt hàng (PO) từ đề xuất — chỉ biến thể bật `taoPoTuDeXuat`. */
+  onCreateDonDatHang?: (item: DeXuatMuaHang) => void;
   canEdit?: boolean;
   canDelete?: boolean;
   showOverdueBadge?: boolean;
@@ -103,6 +106,7 @@ const DeXuatMuaHangDetail: React.FC<Props> = ({
   onApprove,
   onPrint,
   onCreatePhieuKho,
+  onCreateDonDatHang,
   canEdit = true,
   canDelete = true,
   showOverdueBadge = false,
@@ -114,6 +118,7 @@ const DeXuatMuaHangDetail: React.FC<Props> = ({
   const canApprove = isTrangThaiChoPheDuyet(data.trang_thai) && !!onApprove;
   const daDuyet = data.trang_thai === TRANG_THAI_DA_DUYET;
   const canCreatePhieuKho = daDuyet && !!onCreatePhieuKho;
+  const canCreateDonDatHang = daDuyet && bt.taoPoTuDeXuat && !!onCreateDonDatHang;
   // Nhập kho từng phần: được tạo nhiều phiếu, chỉ khoá nút khi mọi hàng đã nhập đủ số lượng.
   const daNhapQuery = useDaNhapTheoDeXuat(daDuyet ? data.id : undefined);
   const conLaiTheoHang = useMemo(
@@ -163,6 +168,15 @@ const DeXuatMuaHangDetail: React.FC<Props> = ({
             },
           ]
         : []),
+      ...(canCreateDonDatHang
+        ? [
+            {
+              label: t('deXuatMuaHang.detail.toolbar.createDonDatHang'),
+              icon: <ShoppingCart size={16} />,
+              onClick: () => onCreateDonDatHang?.(data),
+            },
+          ]
+        : []),
       {
         label: t('deXuatMuaHang.detail.toolbar.print'),
         icon: <Printer size={16} />,
@@ -173,7 +187,7 @@ const DeXuatMuaHangDetail: React.FC<Props> = ({
         variant: 'primary' as const,
       },
     ],
-    [bt, canApprove, canCreatePhieuKho, conLaiTheoHang, daNhapDu, data, onCopy, onClose, onPrint, onCreatePhieuKho, t, setShowApprovePopup]
+    [bt, canApprove, canCreatePhieuKho, canCreateDonDatHang, conLaiTheoHang, daNhapDu, data, onCopy, onClose, onPrint, onCreatePhieuKho, onCreateDonDatHang, t, setShowApprovePopup]
   );
 
   const statusLabel = t(`deXuatMuaHang.status.${trangThaiToI18nKey(data.trang_thai)}`);
@@ -341,6 +355,14 @@ const DeXuatMuaHangDetail: React.FC<Props> = ({
         </GenericSubTableSection>
 
         <PhieuKhoTheoDeXuatSection idDeXuat={data.id} />
+
+        {bt.taoPoTuDeXuat && (
+          <DonDatHangTheoDeXuatSection
+            idPhieuDeXuat={data.id}
+            nguon="nsc"
+            onAdd={canCreateDonDatHang ? () => onCreateDonDatHang?.(data) : undefined}
+          />
+        )}
 
         <ThuChiLienQuanSection
           loaiChungTu={bt.nguonThuChi}

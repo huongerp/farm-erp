@@ -23,6 +23,8 @@ function getDonDatHangChiTietFormItemSchema() {
     so_luong: z.coerce.number(),
     don_gia: z.coerce.number().optional(),
     ghi_chu: z.string().optional(),
+    /** Hàng NSC gốc khi dòng sinh từ Đề xuất mua hàng NSC (migration 112) — không hiện trên form. */
+    id_hang_hoa_nguon: z.string().optional().nullable(),
   });
 }
 
@@ -41,6 +43,7 @@ export function getDonDatHangSchema() {
       id_nha_cung_cap: z.string().min(1, i18n.t('donDatHang.validation.supplierRequired')),
       id_kho_nhan: z.string().optional().nullable(),
       id_phieu_de_xuat_vat_tu: z.string().optional().nullable(),
+      id_farm_de_xuat_mua_hang: z.string().optional().nullable(),
       id_nguoi_dat: z.string().min(1, i18n.t('donDatHang.validation.buyerRequired')),
       id_nguoi_duyet: z.string().optional().nullable(),
       dieu_khoan_thanh_toan: z.string().optional(),

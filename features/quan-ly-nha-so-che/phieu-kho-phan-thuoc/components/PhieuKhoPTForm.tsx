@@ -83,7 +83,7 @@ const PhieuKhoPTForm: React.FC<Props> = ({
   const isEdit = !!initialData?.id;
   const createMutation = useCreatePhieuKhoPT(onClose);
   const updateMutation = useUpdatePhieuKhoPT(onClose);
-  // Chỉ cấp cao đổi được ngày phiếu (trigger DB chặn cả khi sửa); người khác tạo mới luôn ngày hôm nay.
+  // Cấp cao: sửa phiếu đã duyệt không phải duyệt lại (xem trangThaiSauKhiSua). Ngày phiếu ai sửa phiếu cũng đổi được (migration 111).
   const capCao = usePhieuKhoPTCapCao();
   const { data: hangHoaList = HANG_HOA_RONG, isLoading: isLoadingHangHoa, isError: isErrorHangHoa } = useFarmHangHoaList();
   const { data: hangMucDangDung = [] } = useHangMucDangDung();
@@ -344,8 +344,7 @@ const PhieuKhoPTForm: React.FC<Props> = ({
     const sanitized: PhieuKhoPTFormValues = {
       ...data,
       so_phieu: soPhieu || data.so_phieu?.trim() || '',
-      // Ô ngày đã readOnly; chốt thêm lúc lưu để tạo mới của người thường luôn là hôm nay.
-      ngay: capCao || isEdit ? data.ngay : today(),
+      ngay: data.ngay,
       kho_den_id: data.kho_den_id === '' || data.kho_den_id === undefined ? null : data.kho_den_id,
       mo_ta: data.mo_ta?.trim() || undefined,
       // Liên kết đề xuất: giữ nguyên qua submit dù không có input nào hiển thị.
@@ -416,9 +415,6 @@ const PhieuKhoPTForm: React.FC<Props> = ({
               type="date"
               icon={<Calendar size={12} />}
               required
-              readOnly={!capCao}
-              title={!capCao ? t('phieuKhoPhanThuoc.form.dateLockedHint') : undefined}
-              className={!capCao ? 'cursor-not-allowed bg-muted/40 text-muted-foreground' : undefined}
               {...register('ngay')}
               error={errors.ngay?.message}
             />

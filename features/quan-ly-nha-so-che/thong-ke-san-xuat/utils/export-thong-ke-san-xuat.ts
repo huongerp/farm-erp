@@ -71,11 +71,11 @@ const fmt1 = (v: number | null) =>
   v == null ? '—' : formatNumberVN(v, { maxFractionDigits: 1, minFractionDigits: 0 });
 const fmtInt = (v: number) => formatNumberVN(v, { maxFractionDigits: 0 });
 const fmtCur = (v: number) =>
-  v === 0 ? '—' : v >= 1_000_000 ? `${formatNumberVN(v / 1_000_000, { maxFractionDigits: 1 })}tr` : fmtInt(v);
+  v === 0 ? '—' : fmtInt(v); // tiền thưởng/phạt hiện đủ số, không rút gọn «tr»
 const fmtCurSigned = (v: number) => {
   if (v === 0) return '—';
   const abs = Math.abs(v);
-  const s = abs >= 1_000_000 ? `${formatNumberVN(abs / 1_000_000, { maxFractionDigits: 1 })}tr` : fmtInt(abs);
+  const s = fmtInt(abs);
   return v > 0 ? `+${s}` : `-${s}`;
 };
 const fmtPctNum = (n: number, d: number) =>

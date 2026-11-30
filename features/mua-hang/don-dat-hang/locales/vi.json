@@ -31,6 +31,7 @@
   "donDatHang.form.warehouse": "Kho nhận hàng",
   "donDatHang.form.warehousePlaceholder": "Chọn kho nhận (không bắt buộc)",
   "donDatHang.form.linkRequest": "Phiếu đề xuất",
+  "donDatHang.form.linkRequestNsc": "Đề xuất mua hàng NSC",
   "donDatHang.form.linkRequestPlaceholder": "Chọn phiếu đề xuất (nếu có)",
   "donDatHang.form.buyer": "Người đặt",
   "donDatHang.form.buyerPlaceholder": "Chọn người đặt",
@@ -286,5 +287,12 @@
   "donDatHang.lienQuanDeXuat.title": "Đơn đặt hàng",
   "donDatHang.lienQuanDeXuat.add": "Tạo đơn đặt hàng",
   "donDatHang.lienQuanDeXuat.emptyTitle": "Chưa có đơn đặt hàng",
-  "donDatHang.lienQuanDeXuat.emptyHint": "Đơn đặt hàng lập từ phiếu đề xuất này sẽ hiện ở đây."
+  "donDatHang.lienQuanDeXuat.emptyHint": "Đơn đặt hàng lập từ phiếu đề xuất này sẽ hiện ở đây.",
+  "donDatHang.ghepHangNsc.title": "Ghép hàng NSC sang danh mục Mua hàng",
+  "donDatHang.ghepHangNsc.hint": "Hàng nhà sơ chế và hàng của đơn đặt hàng là hai danh mục riêng. Hàng trùng mã đã tự ghép; dòng còn trống hãy chọn hàng tương ứng bên Mua hàng.",
+  "donDatHang.ghepHangNsc.soLuong": "Đặt lần này: {{sl}} {{dvt}}",
+  "donDatHang.ghepHangNsc.tuKhop": "Tự khớp theo mã",
+  "donDatHang.ghepHangNsc.chonHang": "Chọn hàng bên Mua hàng",
+  "donDatHang.ghepHangNsc.chuaGhepDu": "Còn dòng chưa chọn hàng bên Mua hàng.",
+  "donDatHang.ghepHangNsc.tiepTuc": "Tiếp tục lập đơn"
 }

@@ -36,6 +36,8 @@ export interface KhoBienThe {
   };
   /** `loai_chung_tu` khi gắn phiếu thu chi quỹ với đề xuất mua hàng (CHECK fp_tc_qtc_loai_chung_tu_check). */
   nguonThuChi: 'de_xuat_mua_hang' | 'pt_de_xuat_mua_hang';
+  /** Cho lập Đơn đặt hàng (PO, module Mua hàng) từ đề xuất mua hàng — migration 112, chỉ Sơ chế. */
+  taoPoTuDeXuat: boolean;
   bang: {
     danhMucHangHoa: string;
     hangHoa: string;
@@ -85,6 +87,7 @@ export const BIEN_THE_SO_CHE: KhoBienThe = {
   basePath: '/quan-ly-nha-so-che',
   tienTo: { deXuat: 'FDX-', dotKiemKe: 'KKPT' },
   nguonThuChi: 'de_xuat_mua_hang',
+  taoPoTuDeXuat: true,
   bang: {
     danhMucHangHoa: 'fp_farm_danh_muc_hang_hoa',
     hangHoa: 'fp_farm_danh_sach_hang_hoa',
@@ -129,6 +132,7 @@ export const BIEN_THE_PHAN_THUOC: KhoBienThe = {
   // Phiếu kho: PNK- / PXK- / PCK- (RPC get_next_so_phieu_pt_phieu_kho).
   tienTo: { deXuat: 'PDX-', dotKiemKe: 'PKK' },
   nguonThuChi: 'pt_de_xuat_mua_hang',
+  taoPoTuDeXuat: false,
   bang: {
     danhMucHangHoa: 'fp_pt_danh_muc_hang_hoa',
     hangHoa: 'fp_pt_danh_sach_hang_hoa',

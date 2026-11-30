@@ -18,6 +18,8 @@ export interface DonDatHangChiTiet {
   muc_dich_su_dung?: string | null;
   ma_hang?: string;
   ten_hang?: string;
+  /** Hàng NSC gốc (dòng lập từ Đề xuất mua hàng NSC) — migration 112. */
+  id_hang_hoa_nguon?: string | null;
 }
 
 /** Trạng thái đơn đặt hàng – text như DB (giống module đề xuất vật tư). */
@@ -49,6 +51,9 @@ export interface DonDatHang {
   id_kho_nhan?: string | null;
   ten_kho_nhan?: string | null;
   id_phieu_de_xuat_vat_tu?: string | null;
+  /** Đề xuất mua hàng NSC nguồn (loại trừ với id_phieu_de_xuat_vat_tu) — migration 112. */
+  id_farm_de_xuat_mua_hang?: string | null;
+  /** Số phiếu đề xuất của nguồn nào đang gắn (Kho vận hoặc NSC). */
   so_phieu_de_xuat?: string | null;
   id_nguoi_dat: string;
   ten_nguoi_dat?: string;
