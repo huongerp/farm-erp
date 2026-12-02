@@ -41,6 +41,7 @@ const RAW_SUBMENU_MODULE_IMPORTS = {
   'phan-anh-khach-hang': () => import('../features/quan-ly-nha-so-che/phan-anh-khach-hang'),
   'thu-hoach': () => import('../features/quan-ly-nha-so-che/thu-hoach'),
   'bao-cao-nhan-cong': () => import('../features/quan-ly-nha-so-che/bao-cao-nhan-cong'),
+  'kpi-giam-sat': () => import('../features/quan-ly-nha-so-che/kpi-giam-sat'),
   'bao-cao-so-che': () => import('../features/quan-ly-nha-so-che/bao-cao-so-che'),
   'du-bao-sl-dong-thung': () => import('../features/quan-ly-nha-so-che/du-bao-sl-dong-thung'),
   'thong-ke-san-xuat': () => import('../features/quan-ly-nha-so-che/thong-ke-san-xuat'),

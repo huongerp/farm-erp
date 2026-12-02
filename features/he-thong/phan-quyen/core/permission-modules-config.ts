@@ -127,6 +127,7 @@ export const PERMISSION_FUNCTIONS: PermissionFunction[] = [
         /** BCNC: quyền Sửa/Xóa thường chỉ áp dụng cho phiếu mình tạo và chưa khóa; quản trị sửa/xóa tất cả. */
         { id: BASE('quan-ly-nha-so-che', 'bao-cao-nhan-cong'), nameKey: 'page.quanLyNhaSoChe.modules.baoCaoNhanCong' },
         { id: BASE('quan-ly-nha-so-che', 'bao-cao-so-che'), nameKey: 'page.quanLyNhaSoChe.modules.baoCaoSoChe' },
+        { id: BASE('quan-ly-nha-so-che', 'kpi-giam-sat'), nameKey: 'page.quanLyNhaSoChe.modules.kpiGiamSat' },
         { id: BASE('quan-ly-nha-so-che', 'du-bao-sl-dong-thung'), nameKey: 'page.quanLyNhaSoChe.modules.duBaoSlDongThung' },
         { id: BASE('quan-ly-nha-so-che', 'thong-ke-san-xuat'), nameKey: 'page.quanLyNhaSoChe.modules.thongKeSanXuat' },
       ]},

@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 30/11/2026
+Cập nhật lần cuối: 02/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -38,6 +38,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Đề xuất mua hàng NSC → Đơn đặt hàng (PO): nút «Tạo đơn đặt hàng» trên đề xuất đã duyệt, đặt từng phần, ghép hàng NSC sang danh mục Mua hàng theo mã (không khớp thì chọn tay), kho nhận = nơi đề xuất, hàng giao vẫn nhập kho NSC; section «Đơn đặt hàng» trong chi tiết đề xuất | 🔨 code xong (migration 112 đã chạy 30/11/2026), chờ khách thử |
 | Phiếu kho Sơ chế/Phân thuốc: mọi người có quyền sửa phiếu đều chỉnh được ngày phiếu (trước chỉ cấp bậc 1 / quản trị) | ✅ xong (migration 111 đã chạy 30/11/2026) |
 | Nhà sơ chế — nhóm menu mới «Chất lượng» (chuyển Giám sát chất lượng + Đánh giá đầu vào sang) + module **Theo dõi phản ánh khách hàng** thay file Excel complaint theo cont: tab Vụ việc · Chi tiết lỗi · KPI farm · Thống kê, ⚙ danh mục nguyên nhân/loại lỗi + ngưỡng cảnh báo | 🔨 code xong (migration 114 + 115 gán quyền đã chạy 30/11/2026) — chờ deploy lại media-service (thư mục ảnh `phan-anh-kh`) và khách thử |
+| Nhà sơ chế — module mới **KPI giám sát** thay file Excel KPI giám sát 2 NSC: tab Bảng KPI (8 tiêu chí tự đổ số, xếp loại, chốt tháng chỉ super admin, xuất Excel, in 3 ô ký) · Phân công giám sát × farm theo tháng (xoay vòng) · Nhật ký lỗi · Cài đặt tỷ trọng/chỉ tiêu theo tháng | 🔨 code xong (migration 116 + 117 + 118 quyền theo chức vụ đã chạy 02/12/2026) — chờ deploy lại media-service (thư mục ảnh `kpi-giam-sat`), khách thử và xác nhận 3 điểm «chưa rõ» trong yêu cầu |
 | Danh mục kế toán (module mới ở Thiết lập và danh mục, 23 mục + Phân loại theo file kế toán): hàng hoá / danh mục hàng hoá gắn DM KT mặc định (chip lọc, gán hàng loạt, import Excel); dòng PO tự điền DM KT + Phân loại, lưu đơn hỏi ghi DM KT làm mặc định cho hàng; phiếu in / xuất PO có 4 cột DM kế toán · Danh mục · Nhóm chi tiết · Phân loại | 🔨 code xong (migration 106-danh-muc-ke-toan đã chạy 29/11/2026), chờ kế toán soát |
 | Phiếu kho Sơ chế/Phân thuốc — tab Theo hạng mục: suy giá như NXT, luân chuyển farm đi → farm đến, theo farm, hàng chưa có giá | ✅ xong (migration 082 đã chạy 17/11/2026) |
 | Phiếu kho Sơ chế/Phân thuốc — tab đổi thành «Theo phẩm cấp» (phẩm cấp cố định theo danh mục hàng hoá), lọc Phẩm cấp ở Chi tiết dòng | ✅ xong (migration 088 đã chạy 20/11/2026) |

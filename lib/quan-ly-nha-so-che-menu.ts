@@ -34,6 +34,7 @@ export const QUAN_LY_NHA_SO_CHE_MODULE_SLUGS: string[] = [
   'thu-hoach',
   'bao-cao-nhan-cong',
   'bao-cao-so-che',
+  'kpi-giam-sat',
   'du-bao-sl-dong-thung',
   'thong-ke-san-xuat',
   'de-xuat-mua-hang',
@@ -154,6 +155,13 @@ export function getQuanLyNhaSoCheGroups(
           descKey: 'page.quanLyNhaSoChe.descs.baoCaoSoChe',
           icon: Layers,
           color: 'bg-sky-600',
+        }),
+        item({
+          slug: 'kpi-giam-sat',
+          titleKey: 'page.quanLyNhaSoChe.modules.kpiGiamSat',
+          descKey: 'page.quanLyNhaSoChe.descs.kpiGiamSat',
+          icon: ClipboardCheck,
+          color: 'bg-indigo-600',
         }),
         item({
           slug: 'du-bao-sl-dong-thung',

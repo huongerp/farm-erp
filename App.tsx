@@ -113,6 +113,10 @@ const ThuongVuotThangPreviewPage = lazyWithFeatureI18n(
   'bao-cao-nhan-cong',
   () => import('./features/quan-ly-nha-so-che/bao-cao-nhan-cong/ThuongVuotThangPreviewPage')
 );
+const KpiGiamSatPreviewPage = lazyWithFeatureI18n(
+  'kpi-giam-sat',
+  () => import('./features/quan-ly-nha-so-che/kpi-giam-sat/KpiGiamSatPreviewPage')
+);
 const DangKyNhanHangPreviewPage = lazyWithFeatureI18n(
   'dang-ky-nhan-hang',
   () => import('./features/quan-ly-nha-so-che/dang-ky-nhan-hang/DangKyNhanHangPreviewPage')
@@ -438,6 +442,18 @@ const App = () => {
               <ModulePermissionGuard moduleId="quan-ly-nha-so-che/bao-cao-nhan-cong">
                 <Suspense fallback={<PageFallback />}>
                   <ThuongVuotThangPreviewPage />
+                </Suspense>
+              </ModulePermissionGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-ly-nha-so-che/kpi-giam-sat/in"
+          element={
+            <ProtectedRoute>
+              <ModulePermissionGuard moduleId="quan-ly-nha-so-che/kpi-giam-sat">
+                <Suspense fallback={<PageFallback />}>
+                  <KpiGiamSatPreviewPage />
                 </Suspense>
               </ModulePermissionGuard>
             </ProtectedRoute>
