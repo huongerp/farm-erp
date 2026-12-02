@@ -31,7 +31,12 @@ import { useLuuCaLoDgdv } from '../../hooks/use-danh-gia-dau-vao';
 import { useLyDoDgdv, useMauDay, useThemLyDoNeuMoi } from '../../hooks/use-danh-muc-dgdv';
 import { nhanTiLeKsc } from '../../utils/export-danh-sach';
 import { ChipDay } from '../ChipDay';
+import { useAuthStore } from '../../../../../store/useStore';
 import FooterLuuTiep from '../form/FooterLuuTiep';
+
+/** Giá trị đang lưu không còn trong danh mục vẫn hiện được (khi không cho gõ mới, Combobox chỉ hiện giá trị có trong options). */
+const kemGiaTri = (opts: { value: string; label: string }[], v: string | null | undefined) =>
+  v && !opts.some((o) => o.value === v) ? [{ value: v, label: v }, ...opts] : opts;
 
 interface Props {
   phieu: DgdvPhieuDayDu;
@@ -55,6 +60,8 @@ const oLoi = 'border-destructive ring-1 ring-destructive/40 bg-rose-50 dark:bg-r
 
 const DgdvNhapTheoLoDrawer: React.FC<Props> = ({ phieu, idPhieuLo, onClose, stackLevel }) => {
   const { t } = useTranslation();
+  /** Chỉ super admin được gõ tên mới (Đánh giá / Lý do huỷ); công nhân chỉ chọn trong danh mục. */
+  const choThemMoi = useAuthStore((s) => s.user?.is_super_admin === true);
   const isMobile = useIsMobile();
   const confirm = useConfirmStore((s) => s.confirm);
   const luu = useLuuCaLoDgdv();
@@ -197,11 +204,11 @@ const DgdvNhapTheoLoDrawer: React.FC<Props> = ({ phieu, idPhieuLo, onClose, stac
 
   const oChu = (h: DgdvHangNhapLo, cot: 'danh_gia' | 'ly_do_huy') => (
     <Combobox
-      options={cot === 'danh_gia' ? goiYDanhGia : goiYLoi}
+      options={kemGiaTri(cot === 'danh_gia' ? goiYDanhGia : goiYLoi, h[cot])}
       value={h[cot] ?? ''}
       onChange={(v) => doiHang(h.key, { [cot]: v ? String(v).trim() : null })}
       placeholder={cot === 'danh_gia' ? t('danhGiaDauVao.chiTiet.dat') : '—'}
-      creatable
+      creatable={choThemMoi}
       creatableLabel={t('danhGiaDauVao.form.dungTen')}
       dropdownInPortal
       triggerClassName="h-9"

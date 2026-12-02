@@ -11,6 +11,7 @@ import { cn, formatNumberVN, formatYmdToDisplay } from '../../../../../lib/utils
 import type { DgdvCotHienThi, DgdvLoNgay, DgdvLuoiNgay } from '../../core/bang-tinh';
 import type { FarmDgdvDong } from '../../core/types';
 import { sangSlDat } from '../../core/chi-tiet-dong';
+import { tuoiChuoiTuan } from '../../core/tuan';
 import { styleTieuDeCot } from '../../utils/mau-day';
 import { khoaCanhBao } from '../../utils/cap-nhat-luoi';
 
@@ -103,7 +104,9 @@ const DgdvLuoiNgayTable: React.FC<Props> = ({ luoi, canhBao, anDauKhoi, dauKhoiP
               </th>
               {luoi.nhomCot.map((g, i) => (
                 <th key={i} colSpan={g.cot.length * 4} className={cn(TH, 'bg-muted')}>
-                  {g.tuanThuHoach ? t('danhGiaDauVao.luoi.tuan', { tuan: g.tuanThuHoach.tuan }) : t('danhGiaDauVao.luoi.chuaCoTuan')}
+                  {g.tuanThuHoach
+                    ? t('danhGiaDauVao.luoi.tuanTuoi', { tuan: g.tuanThuHoach.tuan, tuoi: tuoiChuoiTuan(g.tuanThuHoach, luoi.ngay) })
+                    : t('danhGiaDauVao.luoi.chuaCoTuan')}
                 </th>
               ))}
               <th rowSpan={3} className={cn(TH, VANG, 'min-w-[10rem]')}>

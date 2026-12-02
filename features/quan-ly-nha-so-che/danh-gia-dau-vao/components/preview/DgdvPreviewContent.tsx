@@ -9,6 +9,7 @@ import { cn, formatNumberVN, formatYmdToDisplay } from '../../../../../lib/utils
 import { HangKyTen, KhungPhieu, TD_IN, TH_IN } from '../../../../../components/shared/phieu-in/PhieuInParts';
 import type { DgdvKhoiNgay, DgdvLuoiNgay } from '../../core/bang-tinh';
 import { sangSlDat } from '../../core/chi-tiet-dong';
+import { tuoiChuoiTuan } from '../../core/tuan';
 import { styleTieuDeCot } from '../../utils/mau-day';
 import { tomTatChuyenLuoi } from '../../utils/export-luoi';
 import { nhanTiLeKsc } from '../../utils/export-danh-sach';
@@ -34,7 +35,9 @@ const LuoiIn: React.FC<{ luoi: DgdvLuoiNgay }> = ({ luoi }) => {
           <th rowSpan={3} className={cn(th, VANG)}>{t('danhGiaDauVao.luoi.colSlBuong')}</th>
           {luoi.nhomCot.map((g, i) => (
             <th key={i} colSpan={g.cot.length * 4} className={th}>
-              {g.tuanThuHoach ? t('danhGiaDauVao.luoi.tuan', { tuan: g.tuanThuHoach.tuan }) : t('danhGiaDauVao.luoi.chuaCoTuan')}
+              {g.tuanThuHoach
+                ? t('danhGiaDauVao.luoi.tuanTuoi', { tuan: g.tuanThuHoach.tuan, tuoi: tuoiChuoiTuan(g.tuanThuHoach, luoi.ngay) })
+                : t('danhGiaDauVao.luoi.chuaCoTuan')}
             </th>
           ))}
           <th rowSpan={3} className={cn(th, VANG)}>{t('danhGiaDauVao.luoi.colGhiChu')}</th>

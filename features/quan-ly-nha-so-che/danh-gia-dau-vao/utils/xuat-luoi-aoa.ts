@@ -17,7 +17,8 @@ export interface DgdvNhanXuat {
   danhGia: string;
   slLoi: string;
   lyDoLoi: string;
-  tuan: (t: TuanFarm) => string;
+  /** tiêu đề nhóm tuần thu hoạch; `ngay` = ngày phiếu (để tính tuổi chuối) */
+  tuan: (t: TuanFarm, ngay: string) => string;
   chuaCoTuan: string;
   tongCong: string;
   chuaCoToTruong: string;
@@ -63,7 +64,7 @@ function dungKhoi(luoi: DgdvLuoiNgay, nhan: DgdvNhanXuat, r0: number, out: DgdvA
   const h3: (string | number)[] = ['', ''];
   let c = 2;
   for (const g of luoi.nhomCot) {
-    h1.push(g.tuanThuHoach ? nhan.tuan(g.tuanThuHoach) : nhan.chuaCoTuan, ...Array(g.cot.length * 4 - 1).fill(''));
+    h1.push(g.tuanThuHoach ? nhan.tuan(g.tuanThuHoach, luoi.ngay) : nhan.chuaCoTuan, ...Array(g.cot.length * 4 - 1).fill(''));
     gop(h, c, h, c + g.cot.length * 4 - 1);
     for (const cot of g.cot) {
       h2.push(cot.nhan, '', '', '');

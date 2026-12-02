@@ -13,6 +13,7 @@ import {
   tuanFarmCuaNgay,
   tuanKeTiep,
   tuanThuHoachTuChichBap,
+  tuoiChuoiTuan,
 } from './tuan';
 
 describe('tuần farm', () => {
@@ -86,5 +87,14 @@ describe('tuần farm', () => {
   it('khoảng ngày gồm cả hai đầu, ngược chiều → rỗng', () => {
     expect(cacNgayTrongKhoang('2026-02-27', '2026-03-01')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01']);
     expect(cacNgayTrongKhoang('2026-03-02', '2026-03-01')).toEqual([]);
+  });
+
+  it('tuổi chuối = tuần của ngày − tuần chích bắp (thu hoạch − 9), khớp Bảng dự thu', () => {
+    // 30/11/2026 là tuần 49: lứa thu hoạch 46/47/48/49 → 12/11/10/9 tuần
+    expect([46, 47, 48, 49].map((tuan) => tuoiChuoiTuan({ nam: 2026, tuan }, '2026-11-30'))).toEqual([12, 11, 10, 9]);
+    // Chủ nhật cùng tuần vẫn tuổi cũ
+    expect(tuoiChuoiTuan({ nam: 2026, tuan: 46 }, '2026-12-06')).toBe(12);
+    // qua năm: phiếu tuần 1/2027 (28/12/2026), lứa thu hoạch tuần 52/2026 → 10 tuần
+    expect(tuoiChuoiTuan({ nam: 2026, tuan: 52 }, '2026-12-28')).toBe(10);
   });
 });

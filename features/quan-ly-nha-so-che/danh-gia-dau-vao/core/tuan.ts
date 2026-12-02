@@ -79,6 +79,16 @@ export function tuanChichBapTuThuHoach(t: TuanFarm): TuanFarm {
   return tuanKeTiep(t, -SO_TUAN_CHICH_BAP_DEN_THU_HOACH);
 }
 
+/**
+ * Tuổi chuối (số tuần) tại ngày `ngay` của lứa thu hoạch tuần `tuanThuHoach` = tuần chứa `ngay` − tuần chích bắp
+ * (= thu hoạch − 9), như cột «Tuổi chuối» của Bảng dự thu: phiếu tuần 49, lứa thu hoạch tuần 46 → 12 tuần.
+ */
+export function tuoiChuoiTuan(tuanThuHoach: TuanFarm, ngay: string): number {
+  const chichBap = tuanChichBapTuThuHoach(tuanThuHoach);
+  const msChichBap = msTuYmd(ngayDauTuanFarm(chichBap.nam, chichBap.tuan));
+  return Math.round((thu2Cua(msTuYmd(ngay)) - msChichBap) / (7 * MOT_NGAY));
+}
+
 /** Ngày có thuộc tuần farm (nam, tuan) không. */
 export function ngayThuocTuanFarm(ymd: string, nam: number, tuan: number): boolean {
   const t = tuanFarmCuaNgay(ymd);

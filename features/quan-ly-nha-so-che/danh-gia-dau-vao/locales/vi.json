@@ -225,6 +225,7 @@
   "danhGiaDauVao.luoi.inSlHuy": "Huỷ",
   "danhGiaDauVao.luoi.inLyDo": "Lý do",
   "danhGiaDauVao.luoi.tuan": "Tuần {{tuan}}",
+  "danhGiaDauVao.luoi.tuanTuoi": "Tuần {{tuan}} ({{tuoi}} tuần tuổi)",
   "danhGiaDauVao.luoi.tuanKhoang": "Tuần {{tuan}} ({{tu}} – {{den}})",
   "danhGiaDauVao.luoi.chuaCoTuan": "Chưa có tuần thu hoạch",
   "danhGiaDauVao.luoi.xeDoi": "xé đôi",

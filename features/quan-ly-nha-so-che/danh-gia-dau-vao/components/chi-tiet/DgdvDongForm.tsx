@@ -27,6 +27,11 @@ import { tenKhongTrung } from '../../core/chuan-hoa-ten';
 import { useLuuDongDgdv } from '../../hooks/use-danh-gia-dau-vao';
 import { useLyDoDgdv, useMauDay, useThemLyDoNeuMoi } from '../../hooks/use-danh-muc-dgdv';
 import { ChipDay } from '../ChipDay';
+import { useAuthStore } from '../../../../../store/useStore';
+
+/** Giá trị đang lưu không còn trong danh mục vẫn hiện được (khi không cho gõ mới, Combobox chỉ hiện giá trị có trong options). */
+const kemGiaTri = (opts: { value: string; label: string }[], v: string | null | undefined) =>
+  v && !opts.some((o) => o.value === v) ? [{ value: v, label: v }, ...opts] : opts;
 
 interface Props {
   phieu: DgdvPhieuDayDu;
@@ -39,6 +44,8 @@ interface Props {
 
 const DgdvDongForm: React.FC<Props> = ({ phieu, dong, onClose, stackLevel = 1 }) => {
   const { t } = useTranslation();
+  /** Chỉ super admin được gõ tên mới (Đánh giá / Lý do huỷ); công nhân chỉ chọn trong danh mục. */
+  const choThemMoi = useAuthStore((s) => s.user?.is_super_admin === true);
   const isEdit = !!dong;
   const luu = useLuuDongDgdv();
   const themLyDo = useThemLyDoNeuMoi();
@@ -242,11 +249,11 @@ const DgdvDongForm: React.FC<Props> = ({ phieu, dong, onClose, stackLevel = 1 })
                 render={({ field }) => (
                   <Combobox
                     label={t('danhGiaDauVao.luoi.colDanhGia')}
-                    options={goiY(LOAI_LY_DO_DGDV.DANH_GIA)}
+                    options={kemGiaTri(goiY(LOAI_LY_DO_DGDV.DANH_GIA), field.value)}
                     value={field.value ?? ''}
                     onChange={(v) => field.onChange(v ? String(v).trim() : null)}
                     placeholder={t('danhGiaDauVao.chiTiet.danhGiaPlaceholder')}
-                    creatable
+                    creatable={choThemMoi}
                     creatableLabel={t('danhGiaDauVao.form.dungTen')}
                     dropdownInPortal
                   />
@@ -278,11 +285,11 @@ const DgdvDongForm: React.FC<Props> = ({ phieu, dong, onClose, stackLevel = 1 })
                 render={({ field }) => (
                   <Combobox
                     label={t('danhGiaDauVao.luoi.colLyDoLoi')}
-                    options={goiY(LOAI_LY_DO_DGDV.LOI)}
+                    options={kemGiaTri(goiY(LOAI_LY_DO_DGDV.LOI), field.value)}
                     value={field.value ?? ''}
                     onChange={(v) => field.onChange(v ? String(v).trim() : null)}
                     placeholder={t('danhGiaDauVao.chiTiet.lyDoPlaceholder')}
-                    creatable
+                    creatable={choThemMoi}
                     creatableLabel={t('danhGiaDauVao.form.dungTen')}
                     dropdownInPortal
                   />

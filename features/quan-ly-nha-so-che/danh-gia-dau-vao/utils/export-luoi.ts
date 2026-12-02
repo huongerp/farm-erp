@@ -5,6 +5,7 @@
  */
 import type { TFunction } from 'i18next';
 import type { DgdvKhoiNgay, DgdvLuoiNgay } from '../core/bang-tinh';
+import { tuoiChuoiTuan } from '../core/tuan';
 import { nhanTiLeKsc } from './export-danh-sach';
 import { formatNumberVN, formatYmdToDisplay } from '../../../../lib/utils';
 import { ghiXlsxCoBangHinh } from '../../../../lib/export/xlsx-bang-hinh';
@@ -47,7 +48,7 @@ export function nhanXuatLuoi(t: TFunction): DgdvNhanXuat {
     danhGia: t('danhGiaDauVao.luoi.colDanhGia'),
     slLoi: t('danhGiaDauVao.luoi.colSlLoi'),
     lyDoLoi: t('danhGiaDauVao.luoi.colLyDoLoi'),
-    tuan: (x) => t('danhGiaDauVao.luoi.tuan', { tuan: x.tuan }),
+    tuan: (x, ngay) => t('danhGiaDauVao.luoi.tuanTuoi', { tuan: x.tuan, tuoi: tuoiChuoiTuan(x, ngay) }),
     chuaCoTuan: t('danhGiaDauVao.luoi.chuaCoTuan'),
     tongCong: t('danhGiaDauVao.luoi.tongCong'),
     chuaCoToTruong: t('danhGiaDauVao.luoi.chuaCoToTruong'),
