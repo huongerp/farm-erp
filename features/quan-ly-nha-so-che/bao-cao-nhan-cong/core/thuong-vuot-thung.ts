@@ -175,6 +175,17 @@ export function quyVuotNgay(kpi: KpiSoCheNgay | null | undefined, caiDat: Pick<C
   return { thuHoiThucTe: kpi.thuHoiThucTe, thuHoiMucTieu: kpi.thuHoiMucTieu, thungVuot, nsTyLe, datNs, quy: datNs ? thungVuot * caiDat.donGia : 0 };
 }
 
+/** Vì sao ngày chưa có quỹ (khi `quyVuotNgay` = null) — để người nhập biết thiếu phiếu nào. */
+export type LyDoChuaTinhVuot = 'chuaCoBcsc' | 'chuaCoDuBao' | 'chuaCoThucTe';
+
+export function lyDoChuaTinhVuot(kpi: KpiSoCheNgay | null | undefined): LyDoChuaTinhVuot | null {
+  if (!kpi) return 'chuaCoBcsc';
+  // Mục tiêu thu hồi = số thùng dự kiến ĐBĐT (DB tự đồng bộ, migration 118) → trống / 0 là chưa có dự báo.
+  if (kpi.thuHoiMucTieu == null || !(kpi.thuHoiMucTieu > 0)) return 'chuaCoDuBao';
+  if (kpi.thuHoiThucTe == null) return 'chuaCoThucTe';
+  return null;
+}
+
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;

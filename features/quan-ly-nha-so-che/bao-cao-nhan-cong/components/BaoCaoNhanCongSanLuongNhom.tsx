@@ -6,7 +6,7 @@ import Input from '../../../../components/ui/Input';
 import { cn, formatNumberVN } from '../../../../lib/utils';
 import { GIO_CONG_MAC_DINH } from '../core/danh-sach-nv';
 import type { BaoCaoNhanCongFormValues } from '../core/schema';
-import { ganHeSoNhom, heSoHieuLuc, thuongVuotCuaPhieu, type HeSoNhom, type QuyVuotNgay } from '../core/thuong-vuot-thung';
+import { ganHeSoNhom, heSoHieuLuc, lyDoChuaTinhVuot, thuongVuotCuaPhieu, type HeSoNhom, type KpiSoCheNgay, type QuyVuotNgay } from '../core/thuong-vuot-thung';
 import type { LoaiChuyen } from '../core/types';
 import { useCaiDatThuongVuot, useKpiSoCheNgay, useViTriKhongThuongVuot } from '../hooks/use-thuong-vuot';
 
@@ -28,15 +28,29 @@ const fmtHeSo = (v: number) => formatNumberVN(v, { maxFractionDigits: 3 });
 const fmtSo = (v: number) => formatNumberVN(v, { maxFractionDigits: 2 });
 
 /** Dòng tóm tắt quỹ ngày lấy từ Báo cáo sơ chế (dùng chung cho form và bảng tổng hợp). */
-export const DongQuyVuot: React.FC<{ quy: QuyVuotNgay | null; nguongPct: number; dangTai?: boolean; className?: string }> = ({
+export const DongQuyVuot: React.FC<{
+  quy: QuyVuotNgay | null;
+  /** KPI Báo cáo sơ chế của ngày — để nói rõ thiếu gì khi chưa có quỹ. */
+  kpi: KpiSoCheNgay | null | undefined;
+  nguongPct: number;
+  dangTai?: boolean;
+  className?: string;
+}> = ({
   quy,
+  kpi,
   nguongPct,
   dangTai,
   className,
 }) => {
   const { t } = useTranslation();
   if (dangTai) return <p className={cn('m-0 text-caption text-muted-foreground', className)}>{t('baoCaoNhanCong.vuot.dangTaiKpi')}</p>;
-  if (!quy) return <p className={cn('m-0 text-caption text-amber-700 dark:text-amber-400', className)}>{t('baoCaoNhanCong.vuot.chuaCoBcsc')}</p>;
+  if (!quy) {
+    return (
+      <p className={cn('m-0 text-caption text-amber-700 dark:text-amber-400', className)}>
+        {t(`baoCaoNhanCong.vuot.${lyDoChuaTinhVuot(kpi) ?? 'chuaCoBcsc'}`)}
+      </p>
+    );
+  }
   return (
     <p className={cn('m-0 text-caption text-muted-foreground', className)}>
       {t('baoCaoNhanCong.vuot.dongQuy', {
@@ -88,7 +102,7 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
         <Boxes size={14} className="text-primary" />
         {t('baoCaoNhanCong.vuot.theoNhom')}
       </span>
-      <DongQuyVuot quy={ketQua.quy} nguongPct={caiDat.nguongPct} dangTai={dangTaiKpi} className="px-1" />
+      <DongQuyVuot quy={ketQua.quy} kpi={kpi} nguongPct={caiDat.nguongPct} dangTai={dangTaiKpi} className="px-1" />
 
       <div className={`hidden sm:grid ${gridCols} gap-2 px-2 text-caption text-muted-foreground`}>
         <span />

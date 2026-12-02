@@ -53,6 +53,7 @@ export const NsNhomTongHop: React.FC<{ data: FarmBaoCaoNhanCong; c: LopBangNv }>
       {coVuot && (
         <DongQuyVuot
           quy={vuotPhieu.quy}
+          kpi={kpi}
           nguongPct={caiDat.nguongPct}
           dangTai={dangTaiKpi}
           className={`mb-1.5 ${manHinh ? '' : '!text-[8pt] !text-gray-700'}`}

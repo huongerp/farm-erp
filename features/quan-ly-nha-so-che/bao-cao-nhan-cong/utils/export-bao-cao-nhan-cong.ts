@@ -9,6 +9,7 @@ import { formatNumberVN, formatYmdToDisplay, getTodayISODate } from '../../../..
 import {
   caiDatThuongVuotMacDinh,
   dsThuongVuotPhieu,
+  lyDoChuaTinhVuot,
   thuongVuotCuaPhieu,
   vuotTheoChuyenNhom,
   type CaiDatThuongVuot,
@@ -311,7 +312,7 @@ function sheetTongHopNhom(XLSX: XlsxModule, data: FarmBaoCaoNhanCong, tv: Thuong
     }
   }
   rows.push([]);
-  rows.push([dongQuyText(vuotPhieu.quy, tv.caiDat.nguongPct)]);
+  rows.push([dongQuyText(vuotPhieu.quy, tv.kpi, tv.caiDat.nguongPct)]);
   rows.push([
     t('baoCaoNhanCong.vuot.ghiChuMucTieu', {
       nguongPct: formatNumberVN(tv.caiDat.nguongPct, { maxFractionDigits: 2 }),
@@ -358,9 +359,9 @@ export interface ThuongVuotXuat {
 }
 
 /** Dòng tóm tắt quỹ ngày (giống `DongQuyVuot` trên màn hình) cho Excel. */
-function dongQuyText(quy: QuyVuotNgay | null, nguongPct: number): string {
+function dongQuyText(quy: QuyVuotNgay | null, kpi: KpiSoCheNgay | null | undefined, nguongPct: number): string {
   const t = i18n.t.bind(i18n);
-  if (!quy) return t('baoCaoNhanCong.vuot.chuaCoBcsc');
+  if (!quy) return t(`baoCaoNhanCong.vuot.${lyDoChuaTinhVuot(kpi) ?? 'chuaCoBcsc'}`);
   const so = (v: number) => formatNumberVN(v, { maxFractionDigits: 2 });
   return `${t('baoCaoNhanCong.vuot.dongQuy', {
     thucTe: so(quy.thuHoiThucTe),

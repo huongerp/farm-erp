@@ -8,6 +8,7 @@ import {
   gioTinhThuong,
   khoaNguoi,
   kpiSoCheTuDong,
+  lyDoChuaTinhVuot,
   quyVuotNgay,
   thuongVuotCuaPhieu,
   tongHopThuongThang,
@@ -55,6 +56,14 @@ describe('quỹ ngày từ KPI Báo cáo sơ chế', () => {
     expect(quyVuotNgay(null, caiDat())).toBeNull();
     expect(quyVuotNgay(kpi({ thuHoiThucTe: null }), caiDat())).toBeNull();
     expect(quyVuotNgay(kpi({ thuHoiMucTieu: 0 }), caiDat())).toBeNull();
+  });
+
+  it('lý do chưa tính: thiếu báo cáo / thiếu dự báo (mục tiêu trống, 0) / thiếu phẩm cấp; đủ số → null', () => {
+    expect(lyDoChuaTinhVuot(null)).toBe('chuaCoBcsc');
+    expect(lyDoChuaTinhVuot(kpi({ thuHoiMucTieu: null }))).toBe('chuaCoDuBao');
+    expect(lyDoChuaTinhVuot(kpi({ thuHoiMucTieu: 0 }))).toBe('chuaCoDuBao');
+    expect(lyDoChuaTinhVuot(kpi({ thuHoiThucTe: null }))).toBe('chuaCoThucTe');
+    expect(lyDoChuaTinhVuot(kpi())).toBeNull();
   });
 
   it('kpiSoCheTuDong khớp theo tên hạng mục (không theo thứ tự), đọc số có dấu phẩy', () => {

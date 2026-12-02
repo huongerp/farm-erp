@@ -9,7 +9,7 @@ import ErrorState from '../../../../components/shared/ErrorState';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
 import { cn, formatDateTime, formatNumberVN, formatYmdToDisplay } from '../../../../lib/utils';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
-import { docHeSo, quyVuotNgay, type DongThuongThang } from '../core/thuong-vuot-thung';
+import { docHeSo, lyDoChuaTinhVuot, quyVuotNgay, type DongThuongThang } from '../core/thuong-vuot-thung';
 import { tongThuongThang } from '../core/chot-thuong-thang';
 import { duongDanInThuongThang } from '../core/preview-url';
 import {
@@ -93,8 +93,12 @@ const ThuongVuotThangTab: React.FC = () => {
   /** Tóm tắt quỹ của một ngày từ KPI Báo cáo sơ chế (tháng đã chốt không tải KPI → «—»). */
   const moTaQuyNgay = (ngay: string) => {
     if (!bang.kpiTheoNgay) return '—';
-    const quy = quyVuotNgay(bang.kpiTheoNgay.get(ngay), caiDat);
-    if (!quy) return t('baoCaoNhanCong.vuot.quyNgayChuaCo');
+    const kpi = bang.kpiTheoNgay.get(ngay);
+    const quy = quyVuotNgay(kpi, caiDat);
+    if (!quy) {
+      const lyDo = lyDoChuaTinhVuot(kpi);
+      return t(lyDo === 'chuaCoDuBao' ? 'baoCaoNhanCong.vuot.quyNgayChuaCoDuBao' : lyDo === 'chuaCoThucTe' ? 'baoCaoNhanCong.vuot.quyNgayChuaCoThucTe' : 'baoCaoNhanCong.vuot.quyNgayChuaCo');
+    }
     return t(quy.datNs ? 'baoCaoNhanCong.vuot.quyNgayDat' : 'baoCaoNhanCong.vuot.quyNgayKhongDat', {
       vuot: formatNumberVN(quy.thungVuot, { maxFractionDigits: 2 }),
     });
