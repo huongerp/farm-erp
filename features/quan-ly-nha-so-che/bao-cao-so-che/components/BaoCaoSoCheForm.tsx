@@ -37,12 +37,14 @@ import { sumPhamCapDisplayTotals } from '../core/pham-cap-derived';
 import {
   findBaoCaoNhanCongByBranchAndDate,
   computeTyLeXuatKhauPct,
+  findDuBaoSlDongThungByBranchAndDate,
   computeBaoCaoSoCheKpis,
   buildBaoCaoSoCheKpiThuongPresetSources,
 } from '../core/bcsc-kpi';
 import { usePhieuNhapPhamCapRef } from '../hooks/use-phieu-nhap-pham-cap-ref';
 import { useKpiMucTieuCaiDat } from '../hooks/use-kpi-muc-tieu';
 import { mucTieuKpiTheoNgay } from '../core/kpi-muc-tieu-cai-dat';
+import { useDuBaoSlDongThungList } from '../../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
 
 interface Props {
   branches: Branch[];
@@ -171,6 +173,13 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
   // KPI «Số lượng thùng xuất khẩu» = % Nải + % CP (theo kg) của bảng phẩm cấp đang nhập.
   const tyLeXuatKhauPct = useMemo(() => computeTyLeXuatKhauPct(phamCap), [phamCap]);
 
+  // KPI «Tỷ lệ thu hồi» (cho thưởng vượt công nhân): mục tiêu = số thùng dự kiến ĐBĐT cùng ngày + nhà sơ chế.
+  const { data: dbsdtList = [] } = useDuBaoSlDongThungList();
+  const dbsdtRecord = useMemo(
+    () => findDuBaoSlDongThungByBranchAndDate(dbsdtList, ngay ?? '', idChiNhanh ?? ''),
+    [dbsdtList, ngay, idChiNhanh]
+  );
+
   // Mục tiêu KPI theo cài đặt farm × ngày hiệu lực (super admin cài, migration 103); null = chưa cài → nhập tay.
   const { data: kpiMucTieuCaiDat } = useKpiMucTieuCaiDat();
   const mucTieuCaiDat = useMemo(
@@ -178,7 +187,7 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
     [kpiMucTieuCaiDat, idChiNhanh, ngay]
   );
 
-  /* 3 nguồn tự tính cho section Đánh giá KPI/thưởng */
+  /* 4 nguồn tự tính cho section Đánh giá KPI/thưởng */
   const kpiPresetSources = useMemo(
     () =>
       buildBaoCaoSoCheKpiThuongPresetSources(
@@ -190,9 +199,10 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
             ? Number(danhGiaLoiQcPct)
             : null,
         tyLeXuatKhauPct,
+        dbsdtRecord,
         mucTieuCaiDat
       ),
-    [kpis, qcGscl, danhGiaLoiQcPct, tyLeXuatKhauPct, mucTieuCaiDat]
+    [kpis, qcGscl, danhGiaLoiQcPct, tyLeXuatKhauPct, dbsdtRecord, mucTieuCaiDat]
   );
 
   useEffect(() => {

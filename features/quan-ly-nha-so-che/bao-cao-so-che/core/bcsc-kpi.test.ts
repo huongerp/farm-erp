@@ -2,10 +2,15 @@ import { describe, it, expect } from 'vitest';
 import {
   buildBaoCaoSoCheKpiThuongPresetSources,
   computeTyLeXuatKhauPct,
+  enrichBaoCaoSoCheKpiThuongRows,
   extractLaborSnapshotFromBcnc,
   resolveBcscPresetKpiDerivedFields,
 } from './bcsc-kpi';
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
+import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types';
+import type { FarmBaoCaoKpiThuongRow } from '../../shared/kpi-thuong/types';
+import * as dbdtKpi from '../../du-bao-sl-dong-thung/core/kpi';
+import { vi } from 'vitest';
 
 function minimalBcnc(overrides: Partial<FarmBaoCaoNhanCong> = {}): FarmBaoCaoNhanCong {
   return {
@@ -133,7 +138,7 @@ describe('dòng 3 «Số lượng thùng xuất khẩu» — mục tiêu 85%, Đ
     chiPhiNhanCongPerKg: null,
   };
   const dong3 = (tyLe: number | null) => {
-    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, tyLe)[2];
+    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, tyLe, null)[2];
     return resolveBcscPresetKpiDerivedFields(src, 'cũ');
   };
 
@@ -177,5 +182,72 @@ describe('resolveBcscPresetKpiDerivedFields — Tỷ lệ lỗi (càng thấp c�
   it('mục tiêu trống/0 → không tính %', () => {
     expect(resolveBcscPresetKpiDerivedFields(src(3), '').tyLeDat).toBeNull();
     expect(resolveBcscPresetKpiDerivedFields(src(3), '0').tyLeDat).toBeNull();
+  });
+});
+
+describe('dòng 4 «Tỷ lệ thu hồi» — thực tế = thùng thành phẩm, mục tiêu = số thùng dự báo ĐBĐT', () => {
+  const kpis = {
+    thungThanhPham: 236.8,
+    nsThungCongNgay: null,
+    nsThungGioCong: null,
+    nsBinhQuanNguoiGio: null,
+    tongLuong: null,
+    chiPhiNhanCongPerKg: null,
+  };
+  const dbdt = { id: 'd1' } as unknown as FarmDuBaoSlDongThung;
+  const voiDuBao = (thung: number) =>
+    vi.spyOn(dbdtKpi, 'computeDuBaoSlDongThungKpiFromFarm').mockReturnValue({
+      tong_so_thung_thuc_te: thung,
+    } as ReturnType<typeof dbdtKpi.computeDuBaoSlDongThungKpiFromFarm>);
+
+  it('225 dự báo, 236,8 thực tế → % chênh lệch 5,2444, Đạt, tên/ĐVT cố định', () => {
+    voiDuBao(225);
+    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt)[3];
+    expect(src.tenHangMuc).toBe('Tỷ lệ thu hồi');
+    expect(src.donViTinh).toBe('thùng');
+    const r = resolveBcscPresetKpiDerivedFields(src, null);
+    expect(r.mucTieuStr).toBe('225');
+    expect(r.thucTeStr).toBe('236.8');
+    expect(r.phanTram).toBeCloseTo(5.2444, 3);
+    expect(r.danhGia).toBe('Đạt');
+  });
+
+  it('thực tế thấp hơn dự báo → Không đạt, % âm', () => {
+    voiDuBao(250);
+    const r = resolveBcscPresetKpiDerivedFields(buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt)[3], null);
+    expect(r.danhGia).toBe('Không đạt');
+    expect(r.phanTram!).toBeLessThan(0);
+  });
+
+  it('chưa có ĐBĐT → không mục tiêu, không %, không đánh giá', () => {
+    const r = resolveBcscPresetKpiDerivedFields(buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, null)[3], '225');
+    expect(r.mucTieuStr).toBeNull();
+    expect(r.phanTram).toBeNull();
+    expect(r.danhGia).toBeNull();
+  });
+
+  const dong = (thu_tu: number, ten: string): FarmBaoCaoKpiThuongRow => ({
+    id: String(thu_tu), id_bao_cao: 'b1', thu_tu, ten_hang_muc: ten, don_vi_tinh: null, muc_tieu: null,
+    thuc_te: null, phan_tram: null, danh_gia: null, tien_thuong: 0, thuong_ql: 0, thuong_nhom_tia: 0,
+    thuong_nhom_cp: 0, ghi_chu: null,
+  });
+
+  it('phiếu cũ 3 dòng → chi tiết hiện thêm dòng 4 tính sống, không thưởng QL / tỉa / CP', () => {
+    voiDuBao(225);
+    const rows = [dong(1, 'Năng suất sơ chế'), dong(2, 'Tỷ lệ nải chuỗi lỗi'), dong(3, 'Tỷ lệ thu hồi')];
+    const out = enrichBaoCaoSoCheKpiThuongRows(rows, buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt));
+    expect(out.map((r) => r.ten_hang_muc)).toEqual([
+      'Năng suất sơ chế', 'Tỷ lệ nải chuỗi lỗi', 'Số lượng thùng xuất khẩu', 'Tỷ lệ thu hồi',
+    ]);
+    expect(out[3]).toMatchObject({ muc_tieu: '225', thuc_te: '236.8', danh_gia: 'Đạt', thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 0 });
+  });
+
+  it('dòng tự thêm ở vị trí 4 → chèn dòng thu hồi trước nó, không đè', () => {
+    voiDuBao(225);
+    const rows = [dong(1, 'Năng suất sơ chế'), dong(2, 'Tỷ lệ nải chuỗi lỗi'), dong(3, 'Số lượng thùng xuất khẩu'), dong(4, 'Khác')];
+    const out = enrichBaoCaoSoCheKpiThuongRows(rows, buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt));
+    expect(out.map((r) => r.ten_hang_muc)).toEqual([
+      'Năng suất sơ chế', 'Tỷ lệ nải chuỗi lỗi', 'Số lượng thùng xuất khẩu', 'Tỷ lệ thu hồi', 'Khác',
+    ]);
   });
 });

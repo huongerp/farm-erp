@@ -18,6 +18,7 @@ import { sumPhamCapDisplayTotals } from '../../bao-cao-so-che/core/pham-cap-deri
 import { mucTieuKpiTheoNgay, type KpiMucTieuCaiDatRow } from '../../bao-cao-so-che/core/kpi-muc-tieu-cai-dat';
 import { computeKpiPhanTram, sumCotKpiThuong } from '../../shared/kpi-thuong/types';
 import { computeDuBaoSlDongThungKpiFromFarm } from '../../du-bao-sl-dong-thung/core/kpi';
+import { BCSC_THU_HOI } from '../../bao-cao-so-che/core/kpi-thuong-cong-thuc';
 import type {
   ThongKeSanXuatRow,
   ThongKeSanXuatFilters,
@@ -67,10 +68,14 @@ function buildKpiSnapshot(
     kpis,
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
     computeTyLeXuatKhauPct(bcsc.pham_cap),
+    // Dòng Tỷ lệ thu hồi chỉ dùng cho thưởng vượt công nhân — thống kê không tính (lọc ngay dưới).
+    null,
     // Cùng mục tiêu theo farm × ngày như form / chi tiết phiếu (dòng thùng xuất khẩu thay đổi theo farm).
     mucTieuKpiTheoNgay(kpiMucTieuCaiDat, bcsc.id_chi_nhanh, bcsc.ngay)
   );
-  const enriched = enrichBaoCaoSoCheKpiThuongRows(rawRows, presetSources);
+  const enriched = enrichBaoCaoSoCheKpiThuongRows(rawRows, presetSources).filter(
+    (r, i) => !(i === BCSC_KPI_PRESET_COUNT && r.ten_hang_muc === BCSC_THU_HOI.tenHangMuc)
+  );
   const rows = enriched.map((row, index) => {
     if (index >= BCSC_KPI_PRESET_COUNT) return row;
     if (row.phan_tram != null) return row;

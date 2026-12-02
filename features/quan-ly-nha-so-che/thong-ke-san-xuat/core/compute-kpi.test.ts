@@ -165,9 +165,11 @@ function expectedEnrichedRows(bcsc: FarmBaoCaoSoChe, bcnc: FarmBaoCaoNhanCong | 
   const presetSources = buildBaoCaoSoCheKpiThuongPresetSources(
     kpis,
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
-    computeTyLeXuatKhauPct(bcsc.pham_cap)
+    computeTyLeXuatKhauPct(bcsc.pham_cap),
+    null
   );
-  return enrichBaoCaoSoCheKpiThuongRows(bcsc.kpi_thuong ?? [], presetSources);
+  // Thống kê bỏ dòng 4 «Tỷ lệ thu hồi» (dành cho thưởng vượt công nhân).
+  return enrichBaoCaoSoCheKpiThuongRows(bcsc.kpi_thuong ?? [], presetSources).slice(0, 3);
 }
 
 describe('mergeThongKeSanXuatRows — KPI enrich', () => {
@@ -261,7 +263,7 @@ describe('mergeThongKeSanXuatRows — tách 4 nhóm thưởng', () => {
         kpiRow(0),
         kpiRow(1),
         kpiRow(2),
-        kpiRow(3, { danh_gia: null, tien_thuong: 0, thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 7000 }),
+        kpiRow(4, { danh_gia: null, tien_thuong: 0, thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 7000 }),
       ],
     });
     const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcsc], [minimalDbdt()]);

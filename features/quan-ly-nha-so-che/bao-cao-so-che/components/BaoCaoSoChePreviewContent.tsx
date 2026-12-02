@@ -30,12 +30,16 @@ import { HangKyTen, KhungPhieu, TD_IN, TH_IN } from '../../../../components/shar
 import BaoCaoSoChePreviewOverview from './BaoCaoSoChePreviewOverview';
 import { MUC_THEO_LOAI, type LoaiIn } from '../core/mau-in';
 
+import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types';
+
 interface Props {
   loai: LoaiIn;
   data: FarmBaoCaoSoChe;
   bcncList: FarmBaoCaoNhanCong[];
   /** Mục tiêu KPI theo cài đặt farm × ngày phiếu (null = farm chưa cài → mục tiêu đã lưu). */
   mucTieuCaiDat?: KpiMucTieu | null;
+  /** ĐBĐT cùng ngày + nhà sơ chế — mục tiêu dòng KPI «Tỷ lệ thu hồi». */
+  dbdt?: FarmDuBaoSlDongThung | null;
 }
 
 function fmtNum(n: number | null | undefined): string {
@@ -83,7 +87,7 @@ function MetricTablePrint({
   );
 }
 
-const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, mucTieuCaiDat = null }) => {
+const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, mucTieuCaiDat = null, dbdt = null }) => {
   const { t } = useTranslation();
   const muc = new Set(MUC_THEO_LOAI[loai]);
   const dvtThung = t('baoCaoSoChe.preview.dvtThung');
@@ -112,9 +116,10 @@ const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, mucT
         kpis,
         data.danh_gia_loi_qc_pct,
         computeTyLeXuatKhauPct(data.pham_cap),
+        dbdt,
         mucTieuCaiDat
       ),
-    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, mucTieuCaiDat]
+    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, dbdt, mucTieuCaiDat]
   );
   const kpiThuongSorted = useMemo(
     () =>

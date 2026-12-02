@@ -19,9 +19,10 @@ import type { BaoCaoSoCheFormValues } from '../core/schema';
 import type { BcscKpiThuongPresetSource } from '../core/bcsc-kpi';
 import { resolveBcscPresetKpiDerivedFields } from '../core/bcsc-kpi';
 import { computeBcscThuongTheoCongThuc } from '../core/kpi-thuong-cong-thuc';
+import { BCSC_KPI_THUONG_PRESETS } from '../core/kpi-thuong-presets';
 
-/** Số hàng preset cố định — luôn là 3. */
-const PRESET_COUNT = 3;
+/** Số hàng preset cố định (NS, lỗi, thùng xuất khẩu, thu hồi). */
+const PRESET_COUNT = BCSC_KPI_THUONG_PRESETS.length;
 
 const DANH_GIA_DAT = 'Đạt';
 const DANH_GIA_KHONG_DAT = 'Không đạt';
@@ -51,9 +52,10 @@ interface Props {
   setValue: UseFormSetValue<BaoCaoSoCheFormValues>;
   i18nPrefix: string;
   /**
-   * 3 nguồn tự tính cho 3 hàng preset (index 0 → NS sơ chế, 1 → lỗi QC, 2 → số lượng thùng xuất khẩu).
+   * 4 nguồn tự tính cho 4 hàng preset (index 0 → NS sơ chế, 1 → lỗi QC, 2 → số lượng thùng xuất khẩu,
+   * 3 → tỷ lệ thu hồi cho thưởng vượt công nhân).
    */
-  presetSources: [BcscKpiThuongPresetSource, BcscKpiThuongPresetSource, BcscKpiThuongPresetSource];
+  presetSources: readonly BcscKpiThuongPresetSource[];
   disabled?: boolean;
   /** Ngày hiệu lực của mục tiêu cài đặt đang áp (dòng Năng suất / Lỗi khoá theo cài đặt). */
   mucTieuApDungTu?: string | null;
@@ -81,7 +83,7 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
     .map((r) => r?.muc_tieu ?? '')
     .join('\0');
 
-  /* ── Tự động đồng bộ thực tế + đánh giá cho 3 hàng preset ── */
+  /* ── Tự động đồng bộ thực tế + đánh giá cho các hàng preset ── */
   useEffect(() => {
     const rows = kpiRows ?? [];
     presetSources.forEach((source, index) => {
@@ -101,12 +103,16 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
       if (source.donViTinh) {
         setValue(`kpi_thuong.${index}.don_vi_tinh`, source.donViTinh, { shouldDirty: false, shouldTouch: false });
       }
-      if (mucTieuStr != null && mucTieuStr !== (rows[index]?.muc_tieu ?? null)) {
+      if ('mucTieuValue' in source) {
+        // Tỷ lệ thu hồi: mục tiêu = số thùng dự báo ĐBĐT (tự lấy), % = chênh lệch so mục tiêu.
+        setValue(`kpi_thuong.${index}.muc_tieu`, mucTieuStr, { shouldDirty: false, shouldTouch: false });
+        setValue(`kpi_thuong.${index}.phan_tram`, phanTram, { shouldDirty: false, shouldTouch: false });
+      } else if (mucTieuStr != null && mucTieuStr !== (rows[index]?.muc_tieu ?? null)) {
         // Mục tiêu theo cài đặt farm × ngày hiệu lực → ghi đè số nhập tay để lưu khớp.
         setValue(`kpi_thuong.${index}.muc_tieu`, mucTieuStr, { shouldDirty: false, shouldTouch: false });
       }
       if (thucTeStr == null) {
-        // Dòng xuất khẩu chưa có kg phẩm cấp → xoá số cũ (đơn vị thùng của cách tính trước).
+        // Dòng tự tính (xuất khẩu / thu hồi) chưa có số phẩm cấp → xoá số cũ để khỏi lẫn đơn vị.
         if (source.tenHangMuc) {
           setValue(`kpi_thuong.${index}.thuc_te`, null, { shouldDirty: false, shouldTouch: false });
           setValue(`kpi_thuong.${index}.phan_tram`, null, { shouldDirty: false, shouldTouch: false });
@@ -182,8 +188,11 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                     : '—'
                   : null;
 
-                /* Mục tiêu cố định theo quy chế (dòng thùng xuất khẩu 85%) → chỉ đọc */
-                const mucTieuAuto = isPreset && !!source?.tenHangMuc && presetDerived!.mucTieuStr != null;
+                /* Mục tiêu cố định theo quy chế (thùng xuất khẩu 85%) hoặc tự lấy từ ĐBĐT (thu hồi) → chỉ đọc */
+                const mucTieuAuto =
+                  isPreset &&
+                  source != null &&
+                  ('mucTieuValue' in source || (!!source.tenHangMuc && presetDerived!.mucTieuStr != null));
                 /* Mục tiêu theo cài đặt (super admin cài theo farm × ngày hiệu lực) → chỉ đọc */
                 const mucTieuCaiDat = isPreset && !mucTieuAuto && presetDerived!.mucTieuStr != null;
                 const mucTieuDisplay = mucTieuAuto || mucTieuCaiDat

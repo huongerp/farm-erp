@@ -9,6 +9,8 @@ import PhieuInPage from '../../../components/shared/phieu-in/PhieuInPage';
 import { formatYmdToDisplay } from '../../../lib/utils';
 import { useBaoCaoSoCheById } from './hooks/use-bao-cao-so-che';
 import { useBaoCaoNhanCongList } from '../bao-cao-nhan-cong/hooks/use-bao-cao-nhan-cong';
+import { useDuBaoSlDongThungList } from '../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
+import { findDuBaoSlDongThungByBranchAndDate } from './core/bcsc-kpi';
 import { useKpiMucTieuCaiDat } from './hooks/use-kpi-muc-tieu';
 import { mucTieuKpiTheoNgay } from './core/kpi-muc-tieu-cai-dat';
 import { exportBaoCaoSoCheToXLSX, fileName } from './utils/export-bao-cao-so-che';
@@ -26,6 +28,12 @@ const BaoCaoSoChePreviewPage: React.FC = () => {
   const tieuDe = t(`baoCaoSoChe.mauIn.ten.${loai}`);
   const { data, isLoading, isError, error, refetch } = useBaoCaoSoCheById(id ?? undefined);
   const { data: bcncList = [] } = useBaoCaoNhanCongList();
+  const { data: dbdtList = [] } = useDuBaoSlDongThungList();
+  // ĐBĐT cùng ngày + nhà sơ chế — mục tiêu dòng KPI «Tỷ lệ thu hồi».
+  const dbdt = useMemo(
+    () => (data ? findDuBaoSlDongThungByBranchAndDate(dbdtList, data.ngay, data.id_chi_nhanh) : null),
+    [dbdtList, data]
+  );
   const { data: kpiMucTieuCaiDat } = useKpiMucTieuCaiDat();
   const mucTieuCaiDat = useMemo(
     () => (data ? mucTieuKpiTheoNgay(kpiMucTieuCaiDat, data.id_chi_nhanh, data.ngay) : null),
@@ -50,11 +58,11 @@ const BaoCaoSoChePreviewPage: React.FC = () => {
       onRetry={isError ? () => void refetch() : undefined}
       taiThem={
         data
-          ? [{ key: 'xlsx', label: 'XLSX', icon: <FileSpreadsheet size={16} />, onClick: () => exportBaoCaoSoCheToXLSX(data, bcncList, mucTieuCaiDat) }]
+          ? [{ key: 'xlsx', label: 'XLSX', icon: <FileSpreadsheet size={16} />, onClick: () => exportBaoCaoSoCheToXLSX(data, bcncList, mucTieuCaiDat, dbdt) }]
           : undefined
       }
     >
-      {data && <BaoCaoSoChePreviewContent loai={loai} data={data} bcncList={bcncList} mucTieuCaiDat={mucTieuCaiDat} />}
+      {data && <BaoCaoSoChePreviewContent loai={loai} data={data} bcncList={bcncList} mucTieuCaiDat={mucTieuCaiDat} dbdt={dbdt} />}
     </PhieuInPage>
   );
 };

@@ -240,7 +240,7 @@
   "baoCaoSoChe.caiDatKpi.daLuu": "Đã lưu mục tiêu KPI, tính lại {{soPhieu}} phiếu",
   "baoCaoSoChe.caiDatKpi.theoCaiDatTu": "cài đặt từ {{ngay}}",
   "baoCaoSoChe.kpiThuong.sectionTitle": "Đánh giá KPI / thưởng",
-  "baoCaoSoChe.kpiThuong.hint": "Chỉ lưu các dòng có hạng mục. % nhập số 0–100 (85 = 85%). Tiền thưởng có thể âm (trừ). Thưởng QL / nhóm tỉa / nhóm CP của 3 dòng đầu tự tính theo quy chế KPI. Dòng tỷ lệ lỗi: % đạt = mục tiêu ÷ thực tế, tối đa 100%. Dòng năng suất dưới 90%, dòng lỗi dưới 85%: không thưởng, không trừ. Dòng Số lượng thùng xuất khẩu = % Nải + % CP (theo kg); mục tiêu và ngưỡng có thưởng theo cài đặt farm (mặc định 85% / 80%).",
+  "baoCaoSoChe.kpiThuong.hint": "Chỉ lưu các dòng có hạng mục. % nhập số 0–100 (85 = 85%). Tiền thưởng có thể âm (trừ). Thưởng QL / nhóm tỉa / nhóm CP của 3 dòng đầu tự tính theo quy chế KPI. Dòng tỷ lệ lỗi: % đạt = mục tiêu ÷ thực tế, tối đa 100%. Dòng năng suất dưới 90%, dòng lỗi dưới 85%: không thưởng, không trừ. Dòng Số lượng thùng xuất khẩu = % Nải + % CP (theo kg); mục tiêu và ngưỡng có thưởng theo cài đặt farm (mặc định 85% / 80%). Dòng Tỷ lệ thu hồi (cho công nhân): mục tiêu = số thùng dự kiến của Bảng dự báo đóng thùng, thực tế = số thùng thành phẩm từ phẩm cấp; số thùng vượt dùng tính thưởng vượt công nhân ở Báo cáo nhân công.",
   "baoCaoSoChe.kpiThuong.addRow": "Thêm dòng",
   "baoCaoSoChe.kpiThuong.empty": "Chưa có dòng KPI — bấm \"Thêm dòng\" để nhập.",
   "baoCaoSoChe.kpiThuong.emptyDetail": "Không có dòng KPI trên phiếu này.",

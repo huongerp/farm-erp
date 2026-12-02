@@ -125,7 +125,7 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
   );
 
   /**
-   * Enrich 3 preset KPI rows with live-computed thực tế + đánh giá.
+   * Enrich 4 preset KPI rows with live-computed thực tế + đánh giá.
    * This ensures the detail always shows correct values regardless of what is stored in DB.
    */
   // Mục tiêu KPI theo cài đặt farm × ngày — giống form, để chi tiết không lệch mục tiêu với form.
@@ -141,9 +141,10 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
         kpis,
         data.danh_gia_loi_qc_pct,
         computeTyLeXuatKhauPct(data.pham_cap),
+        dbsdtRecord,
         mucTieuCaiDat
       ),
-    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, mucTieuCaiDat]
+    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, dbsdtRecord, mucTieuCaiDat]
   );
 
   const enrichedKpiRows = useMemo(() => {

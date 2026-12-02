@@ -8,6 +8,9 @@
  *   Tỷ lệ đạt ≥ ngưỡng → min(tỷ lệ, 100%) × mức; dưới ngưỡng = 0 (không trừ âm).
  * - Dòng thùng xuất khẩu (chốt 29/11/2026, áp mọi phiếu): thực tế = % Nải + % CP (theo kg), mục tiêu 85%;
  *   thực tế ≥ 80% → min(thực tế ÷ 85, 100%) × mức; dưới 80% = 0. Thay «Tỷ lệ thu hồi» (so số thùng ĐBĐT).
+ * - Dòng 3 «Tỷ lệ thu hồi» (thêm lại 02/12/2026, dành cho công nhân): thực tế = số thùng thành phẩm (phẩm cấp
+ *   quy đổi), mục tiêu = số thùng dự kiến ĐBĐT. Không thưởng QL / tỉa / CP — thùng vượt dùng tính thưởng vượt
+ *   công nhân ở Báo cáo nhân công (`thuong-vuot-thung.ts`, khớp dòng theo tên).
  * - Dòng lỗi (càng thấp càng tốt): tỷ lệ đạt = mục tiêu ÷ thực tế × 100, trần 100% (tính ở `resolveBcscPresetKpiDerivedFields`).
  */
 
@@ -33,6 +36,12 @@ export const BCSC_XUAT_KHAU = {
   nguongThucTePct: 80,
 } as const;
 
+/** Dòng 3 «Tỷ lệ thu hồi» — tên phải giữ nguyên: thưởng vượt công nhân tìm dòng đã lưu theo tên này. */
+export const BCSC_THU_HOI = {
+  tenHangMuc: 'Tỷ lệ thu hồi',
+  donViTinh: 'thùng',
+} as const;
+
 export type BcscCotThuongCongThuc = 'thuong_ql' | 'thuong_nhom_tia' | 'thuong_nhom_cp';
 export type BcscThuongCongThuc = Partial<Record<BcscCotThuongCongThuc, number>>;
 
@@ -43,7 +52,7 @@ export function thuongTheoNguong(tyLeDat: number | null | undefined, muc: number
 }
 
 /**
- * Các cột thưởng do công thức quyết định cho dòng preset `index` (0–2).
+ * Các cột thưởng do công thức quyết định cho dòng preset `index` (0–3).
  * `tyLeDat` = thực tế ÷ mục tiêu × 100, dòng lỗi thì mục tiêu ÷ thực tế × 100.
  * `thucTe` chỉ dùng ở dòng 2 (ngưỡng thưởng xét theo thực tế ≥ `nguongXuatKhau`, không theo tỷ lệ đạt).
  * Cột không có trong kết quả = nhập tay. Dòng ngoài preset → {}.
@@ -80,6 +89,9 @@ export function computeBcscThuongTheoCongThuc(
         thuong_nhom_cp: 0,
       };
     }
+    case 3:
+      // Tỷ lệ thu hồi: dành cho thưởng vượt công nhân, không có thưởng QL / tỉa / CP.
+      return { thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 0 };
     default:
       return {};
   }

@@ -51,6 +51,9 @@ describe('computeBcscThuongTheoCongThuc', () => {
     expect(computeBcscThuongTheoCongThuc(2, (66 / 70) * 100, 66, 65).thuong_ql).toBe(Math.round((66 / 70) * 12143));
     expect(computeBcscThuongTheoCongThuc(2, (64 / 70) * 100, 64, 65).thuong_ql).toBe(0);
   });
+  it('dòng 4 Tỷ lệ thu hồi (cho công nhân) → không thưởng QL / tỉa / CP dù vượt', () => {
+    expect(computeBcscThuongTheoCongThuc(3, 105)).toEqual({ thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 0 });
+  });
   it('NS đạt đủ → cả 3 nhóm có thưởng', () => {
     expect(computeBcscThuongTheoCongThuc(0, 100)).toEqual({
       thuong_ql: 36429,
@@ -84,6 +87,6 @@ describe('computeBcscThuongTheoCongThuc', () => {
     });
   });
   it('dòng ngoài preset không đụng', () => {
-    expect(computeBcscThuongTheoCongThuc(3, 100)).toEqual({});
+    expect(computeBcscThuongTheoCongThuc(4, 100)).toEqual({});
   });
 });
