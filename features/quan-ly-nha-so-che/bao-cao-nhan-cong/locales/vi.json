@@ -439,6 +439,8 @@
   "baoCaoNhanCong.vuot.colThungQuyDoi": "Thùng vượt quy đổi",
   "baoCaoNhanCong.vuot.colTruocKi": "Tiền trước Ki (đ)",
   "baoCaoNhanCong.vuot.colKi": "Ki",
+  "baoCaoNhanCong.vuot.colHsChuyen": "HS chuyền",
+  "baoCaoNhanCong.vuot.colHsNhom": "HS nhóm",
   "baoCaoNhanCong.vuot.kiHint": "Hệ số lỗi của tháng (mặc định 1). Gõ ví dụ 0,95 rồi rời ô để lưu.",
   "baoCaoNhanCong.vuot.colThuong": "Thưởng (đ)",
   "baoCaoNhanCong.vuot.tongCongNhan": "Tổng {{n}} công nhân",

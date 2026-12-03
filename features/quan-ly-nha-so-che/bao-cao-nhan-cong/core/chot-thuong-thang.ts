@@ -64,6 +64,13 @@ export function dongChotTuThuongThang(ds: readonly DongThuongThang[]): DongChotP
 
 const LOAI_CHUYEN = new Set<string>(CHUYEN_PRODUCTION_CODES);
 
+/** Hệ số trong ảnh chụp: chỉ giữ số hợp lệ (ảnh chụp cũ không có → bỏ khoá, KHÔNG thành 0). */
+function heSo<K extends 'heSoChuyen' | 'heSoNhom'>(k: K, v: unknown): Partial<Record<K, number>> {
+  if (v == null || v === '') return {};
+  const n = Number(v);
+  return Number.isFinite(n) ? ({ [k]: n } as Partial<Record<K, number>>) : {};
+}
+
 function docNgay(v: unknown): NgayThuongVuot[] {
   if (!Array.isArray(v)) return [];
   return v.flatMap((raw) => {
@@ -77,6 +84,8 @@ function docNgay(v: unknown): NgayThuongVuot[] {
         gioCong: so(r.gioCong),
         thungVuotQuyDoi: so(r.thungVuotQuyDoi),
         tien: so(r.tien),
+        ...heSo('heSoChuyen', r.heSoChuyen),
+        ...heSo('heSoNhom', r.heSoNhom),
       },
     ];
   });

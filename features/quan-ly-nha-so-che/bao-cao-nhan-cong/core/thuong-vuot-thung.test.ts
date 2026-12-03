@@ -3,7 +3,9 @@ import {
   caiDatThuongVuotMacDinh,
   caiDatTuDb,
   chuanHoaHeSoNhom,
+  chuoiKhoangHeSo,
   ganHeSoNhom,
+  khoangHeSo,
   heSoHieuLuc,
   gioTinhThuong,
   khoaNguoi,
@@ -224,5 +226,25 @@ describe('tongHopThuongThang', () => {
     const ds = tongHopThuongThang([phieu('2026-11-01', [ct('TIA_DANH_GIA', [nv('Hoa  Thị', 2)])])], new Map(), caiDat(), KHONG_LOAI);
     expect(ds).toMatchObject([{ khoa: 'ten:hoa thị', ho_ten: 'Hoa Thị', tien: 0, ki: 1 }]);
     expect(khoaNguoi({ id_nhan_vien: null, ho_ten: ' Hoa  Thị ' })).toBe('ten:hoa thị');
+  });
+
+  it('mang hệ số chuyền / nhóm từng ngày; cột tháng hiện một số hoặc khoảng, bỏ ngày giờ 0', () => {
+    const a = (p: Partial<FarmBaoCaoNhanCongNv> = {}) => nv('Lan', 1, { id_nhan_vien: '7', ...p });
+    const ds = tongHopThuongThang(
+      [
+        phieu('2026-11-01', [ct('TIA_DANH_GIA', [a()])]),
+        phieu('2026-11-02', [{ ...ct('TIA_DANH_GIA', [a()]), he_so_nhom: { '1': 1.2 } }]),
+        phieu('2026-11-03', [{ ...ct('TIA_DANH_GIA', [a({ so_gio_cong: 0 })]), he_so_nhom: { '1': 2 } }]), // giờ 0 → bỏ
+      ],
+      new Map(),
+      caiDat({ heSoChuyen: { TIA_DANH_GIA: 1.1 } }),
+      KHONG_LOAI
+    );
+    expect(ds[0].ngay[1]).toMatchObject({ heSoChuyen: 1.1, heSoNhom: 1.2 });
+    const fmt = (v: number) => String(v);
+    expect(chuoiKhoangHeSo(ds[0].ngay, 'heSoChuyen', fmt)).toBe('1.1');
+    expect(chuoiKhoangHeSo(ds[0].ngay, 'heSoNhom', fmt)).toBe('1–1.2');
+    expect(khoangHeSo([{ ngay: '2026-11-01', loai_chuyen: 'TIA_DANH_GIA', soNhom: 1, gioCong: 7.5, thungVuotQuyDoi: 0, tien: 0 }], 'heSoNhom')).toBeNull();
+    expect(chuoiKhoangHeSo([], 'heSoNhom', fmt)).toBe('—');
   });
 });

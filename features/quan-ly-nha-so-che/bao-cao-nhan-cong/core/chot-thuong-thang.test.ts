@@ -37,6 +37,18 @@ describe('chốt thưởng tháng — ảnh chụp', () => {
     expect(ds[1]).toMatchObject({ id_nhan_vien: null, chuyen: ['TIA_DANH_GIA'], ki: 1, gioCong: 7.5, ngay: [] });
   });
 
+  it('ảnh chụp giữ hệ số chuyền / nhóm từng ngày; ảnh chụp cũ không có thì bỏ khoá', () => {
+    const moi = dongChotTuThuongThang([dong({ ngay: [{ ...dong().ngay[0], heSoChuyen: 1.1, heSoNhom: 1.2 }] })])[0];
+    const cu = dongChotTuThuongThang([dong()])[0];
+    const [a, b] = dongThuongTuChot([
+      { ...moi, chi_tiet_ngay: JSON.parse(JSON.stringify(moi.chi_tiet_ngay)), thu_tu: 1 },
+      { ...cu, khoa_nv: 'nv:8', thu_tu: 2 },
+    ]);
+    expect(a.ngay[0]).toMatchObject({ heSoChuyen: 1.1, heSoNhom: 1.2 });
+    expect(b.ngay[0]).not.toHaveProperty('heSoChuyen');
+    expect(b.ngay[0]).not.toHaveProperty('heSoNhom');
+  });
+
   it('tổng tháng cộng đúng các cột', () => {
     expect(tongThuongThang([dong(), dong({ khoa: 'nv:8', gioCong: 8, thungVuotQuyDoi: 1, tienTruocKi: 1000, tien: 1000 })])).toEqual({
       gio: 23.333333,

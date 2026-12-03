@@ -333,6 +333,22 @@ export interface NgayThuongVuot {
   gioCong: number;
   thungVuotQuyDoi: number;
   tien: number;
+  /** Hệ số đã áp ngày đó; ảnh chụp tháng chốt trước khi có trường này thì không có. */
+  heSoChuyen?: number;
+  heSoNhom?: number;
+}
+
+/** Khoảng hệ số một người được áp trong tháng (bỏ ngày giờ 0 / thiếu hệ số); không còn ngày nào → null. */
+export function khoangHeSo(ngay: readonly NgayThuongVuot[], truong: 'heSoChuyen' | 'heSoNhom'): { min: number; max: number } | null {
+  const ds = ngay.flatMap((n) => (n.gioCong > 0 && typeof n[truong] === 'number' ? [n[truong] as number] : []));
+  return ds.length === 0 ? null : { min: Math.min(...ds), max: Math.max(...ds) };
+}
+
+/** Chuỗi hiện ở bản in / Excel: một số khi cả tháng như nhau, «min–max» khi đổi, «—» khi không có. */
+export function chuoiKhoangHeSo(ngay: readonly NgayThuongVuot[], truong: 'heSoChuyen' | 'heSoNhom', fmt: (v: number) => string): string {
+  const k = khoangHeSo(ngay, truong);
+  if (!k) return '—';
+  return k.min === k.max ? fmt(k.min) : `${fmt(k.min)}–${fmt(k.max)}`;
 }
 
 export interface DongThuongThang {
@@ -400,7 +416,7 @@ export function tongHopThuongThang(
           d.gioCong += p.gioCong;
           d.thungVuotQuyDoi += p.thungVuotQuyDoi;
           d.tienTruocKi += p.tien;
-          d.ngay.push({ ngay: phieu.ngay, loai_chuyen: c.loai_chuyen, soNhom: g.soNhom, gioCong: p.gioCong, thungVuotQuyDoi: p.thungVuotQuyDoi, tien: p.tien });
+          d.ngay.push({ ngay: phieu.ngay, loai_chuyen: c.loai_chuyen, soNhom: g.soNhom, gioCong: p.gioCong, thungVuotQuyDoi: p.thungVuotQuyDoi, tien: p.tien, heSoChuyen: g.heSoChuyen, heSoNhom: g.heSoNhom });
         }
       }
     }

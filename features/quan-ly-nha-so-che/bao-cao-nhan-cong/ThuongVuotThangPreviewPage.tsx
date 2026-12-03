@@ -10,7 +10,7 @@ import { FileSpreadsheet } from 'lucide-react';
 import PhieuInPage from '../../../components/shared/phieu-in/PhieuInPage';
 import { HangKyTen, KhungPhieu, TD_IN, TH_IN } from '../../../components/shared/phieu-in/PhieuInParts';
 import { cn, formatNumberVN, formatYmdToDisplay } from '../../../lib/utils';
-import type { CaiDatThuongVuot, DongThuongThang } from './core/thuong-vuot-thung';
+import { chuoiKhoangHeSo, type CaiDatThuongVuot, type DongThuongThang } from './core/thuong-vuot-thung';
 import { tongThuongThang } from './core/chot-thuong-thang';
 import { duongDanInThuongThang } from './core/preview-url';
 import { useBangThuongThang, useNhaSoCheTrongPhamVi } from './hooks/use-thuong-vuot';
@@ -51,6 +51,8 @@ export const NoiDungBangThuong: React.FC<{
             <th className={cn(th, 'text-left')}>{t('baoCaoNhanCong.vuot.colViTri')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colSoNgay')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colGioTinh')}</th>
+            <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colHsChuyen')}</th>
+            <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colHsNhom')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colThungQuyDoi')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colTruocKi')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colKi')}</th>
@@ -66,6 +68,8 @@ export const NoiDungBangThuong: React.FC<{
               <td className={td}>{d.vi_tri ?? ''}</td>
               <td className={cn(td, so)}>{d.soNgay}</td>
               <td className={cn(td, so)}>{fmt2(d.gioCong)}</td>
+              <td className={cn(td, so)}>{chuoiKhoangHeSo(d.ngay, 'heSoChuyen', fmt2)}</td>
+              <td className={cn(td, so)}>{chuoiKhoangHeSo(d.ngay, 'heSoNhom', fmt2)}</td>
               <td className={cn(td, so)}>{fmt2(d.thungVuotQuyDoi)}</td>
               <td className={cn(td, so)}>{formatNumberVN(Math.round(d.tienTruocKi))}</td>
               <td className={cn(td, so)}>{fmt2(d.ki)}</td>
@@ -79,6 +83,8 @@ export const NoiDungBangThuong: React.FC<{
               {t('baoCaoNhanCong.vuot.tongCongNhan', { n: ds.length })}
             </td>
             <td className={cn(td, so)}>{fmt2(tong.gio)}</td>
+            <td className={td} />
+            <td className={td} />
             <td className={cn(td, so)}>{fmt2(tong.thung)}</td>
             <td className={cn(td, so)}>{formatNumberVN(Math.round(tong.truocKi))}</td>
             <td className={td} />
