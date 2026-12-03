@@ -8,8 +8,8 @@
  *   Tỷ lệ đạt ≥ ngưỡng → min(tỷ lệ, 100%) × mức; dưới ngưỡng = 0 (không trừ âm).
  * - Dòng thùng xuất khẩu (chốt 29/11/2026, áp mọi phiếu): thực tế = % Nải + % CP (theo kg), mục tiêu 85%;
  *   thực tế ≥ 80% → min(thực tế ÷ 85, 100%) × mức; dưới 80% = 0. Thay «Tỷ lệ thu hồi» (so số thùng ĐBĐT).
- * - Dòng 3 «Tỷ lệ thu hồi» (thêm lại 02/12/2026, dành cho công nhân): thực tế = số thùng thành phẩm (phẩm cấp
- *   quy đổi), mục tiêu = số thùng dự kiến ĐBĐT. Không thưởng QL / tỉa / CP — thùng vượt dùng tính thưởng vượt
+ * - Dòng 3 «Tỷ lệ thu hồi» (thêm lại 02/12/2026, dành cho công nhân): thực tế = Σ «Số thùng» phẩm cấp (thùng thật,
+ *   không quy đổi hệ số — chốt 03/12/2026), mục tiêu = số thùng dự kiến ĐBĐT. Không thưởng QL / tỉa / CP — thùng vượt dùng tính thưởng vượt
  *   công nhân ở Báo cáo nhân công (`thuong-vuot-thung.ts`, khớp dòng theo tên).
  * - Dòng lỗi (càng thấp càng tốt): tỷ lệ đạt = mục tiêu ÷ thực tế × 100, trần 100% (tính ở `resolveBcscPresetKpiDerivedFields`).
  */

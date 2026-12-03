@@ -142,9 +142,10 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
         data.danh_gia_loi_qc_pct,
         computeTyLeXuatKhauPct(data.pham_cap),
         dbsdtRecord,
+        phamCapTotals.so_thung,
         mucTieuCaiDat
       ),
-    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, dbsdtRecord, mucTieuCaiDat]
+    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, dbsdtRecord, phamCapTotals.so_thung, mucTieuCaiDat]
   );
 
   const enrichedKpiRows = useMemo(() => {

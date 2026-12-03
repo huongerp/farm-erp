@@ -200,9 +200,10 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
             : null,
         tyLeXuatKhauPct,
         dbsdtRecord,
+        phamCapTotals.so_thung,
         mucTieuCaiDat
       ),
-    [kpis, qcGscl, danhGiaLoiQcPct, tyLeXuatKhauPct, dbsdtRecord, mucTieuCaiDat]
+    [kpis, qcGscl, danhGiaLoiQcPct, tyLeXuatKhauPct, dbsdtRecord, phamCapTotals.so_thung, mucTieuCaiDat]
   );
 
   useEffect(() => {

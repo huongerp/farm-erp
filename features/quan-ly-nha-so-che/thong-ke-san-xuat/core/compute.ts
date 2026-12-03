@@ -70,6 +70,7 @@ function buildKpiSnapshot(
     computeTyLeXuatKhauPct(bcsc.pham_cap),
     // Dòng Tỷ lệ thu hồi chỉ dùng cho thưởng vượt công nhân — thống kê không tính (lọc ngay dưới).
     null,
+    null,
     // Cùng mục tiêu theo farm × ngày như form / chi tiết phiếu (dòng thùng xuất khẩu thay đổi theo farm).
     mucTieuKpiTheoNgay(kpiMucTieuCaiDat, bcsc.id_chi_nhanh, bcsc.ngay)
   );

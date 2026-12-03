@@ -166,6 +166,7 @@ function expectedEnrichedRows(bcsc: FarmBaoCaoSoChe, bcnc: FarmBaoCaoNhanCong | 
     kpis,
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
     computeTyLeXuatKhauPct(bcsc.pham_cap),
+    null,
     null
   );
   // Thống kê bỏ dòng 4 «Tỷ lệ thu hồi» (dành cho thưởng vượt công nhân).

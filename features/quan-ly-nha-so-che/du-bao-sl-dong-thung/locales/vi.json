@@ -121,7 +121,7 @@
   "duBaoSlDongThung.form.row11": "Tổng khối lượng (thực tế)",
   "duBaoSlDongThung.form.row11Note": "Bình quân/buồng × buồng nhập thực tế.",
   "duBaoSlDongThung.form.row12": "Tỷ lệ thu hồi (thực tế)",
-  "duBaoSlDongThung.form.row12Note": "Cùng nguồn tỷ lệ với KH.",
+  "duBaoSlDongThung.form.row12Note": "Nhập tay, mặc định 95% — giảm khi chuối không đạt số thùng.",
   "duBaoSlDongThung.form.row13": "Khối lượng đóng thùng (thực tế)",
   "duBaoSlDongThung.form.row13Note": "Tổng KL TT × tỷ lệ thu hồi TT.",
   "duBaoSlDongThung.form.row14": "Quy cách đóng thùng (thực tế)",

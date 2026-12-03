@@ -65,6 +65,7 @@ export async function exportBaoCaoSoCheToXLSX(
       data.danh_gia_loi_qc_pct,
       computeTyLeXuatKhauPct(data.pham_cap),
       dbdt,
+      phamCapTotals.so_thung,
       mucTieuCaiDat
     )
   );

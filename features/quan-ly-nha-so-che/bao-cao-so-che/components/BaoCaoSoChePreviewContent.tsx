@@ -117,9 +117,10 @@ const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, mucT
         data.danh_gia_loi_qc_pct,
         computeTyLeXuatKhauPct(data.pham_cap),
         dbdt,
+        phamCapTotals.so_thung,
         mucTieuCaiDat
       ),
-    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, dbdt, mucTieuCaiDat]
+    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, dbdt, phamCapTotals.so_thung, mucTieuCaiDat]
   );
   const kpiThuongSorted = useMemo(
     () =>

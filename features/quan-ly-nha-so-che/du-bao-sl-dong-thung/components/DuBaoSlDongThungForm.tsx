@@ -37,13 +37,11 @@ interface Props {
   initialData?: FarmDuBaoSlDongThung | null;
   preferredBranch?: { id_chi_nhanh: string; ten_chi_nhanh: string } | null;
   onClose: () => void;
-  /** Chỉ quản trị mới được nhập dòng 12, 14 (phần thực tế); dòng 10 khoá theo Đánh giá đầu vào. */
-  canAdmin?: boolean;
 }
 
 const inputCell = 'bg-amber-50/80 dark:bg-amber-950/25';
 
-const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferredBranch, onClose, canAdmin = false }) => {
+const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferredBranch, onClose }) => {
   const { t } = useTranslation();
   const isEdit = !!initialData;
   const createMutation = useCreateDuBaoSlDongThung(onClose);
@@ -449,25 +447,22 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                 <tr className="border-b border-border/80">
                   <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">12</td>
                   <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row12')}</td>
-                  <td className={cn('px-1 py-1', canAdmin && inputCell)}>
-                    {canAdmin ? (
-                      <Controller
-                        name="ty_le_thu_hoi_thuc_te_pct"
-                        control={control}
-                        render={({ field }) => (
-                          <NumberInput
-                            compact
-                            value={field.value}
-                            onChange={(n) => field.onChange(Math.min(100, Math.max(0, n)))}
-                            max={100}
-                            maxFractionDigits={2}
-                            className="border-0 bg-transparent shadow-none"
-                          />
-                        )}
-                      />
-                    ) : (
-                      readOnlyNum(watched.ty_le_thu_hoi_thuc_te_pct)
-                    )}
+                  {/* Người sửa được phiếu tự chỉnh % (chuối không đạt → giảm để mục tiêu thu hồi sát thực tế). */}
+                  <td className={cn('px-1 py-1', inputCell)}>
+                    <Controller
+                      name="ty_le_thu_hoi_thuc_te_pct"
+                      control={control}
+                      render={({ field }) => (
+                        <NumberInput
+                          compact
+                          value={field.value}
+                          onChange={(n) => field.onChange(Math.min(100, Math.max(0, n)))}
+                          max={100}
+                          maxFractionDigits={2}
+                          className="border-0 bg-transparent shadow-none"
+                        />
+                      )}
+                    />
                   </td>
                   <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitPercent')}</td>
                   <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row12Note')}</td>
@@ -482,24 +477,20 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                 <tr className="border-b border-border/80">
                   <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">14</td>
                   <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row14')}</td>
-                  <td className={cn('px-1 py-1', canAdmin && inputCell)}>
-                    {canAdmin ? (
-                      <Controller
-                        name="quy_cach_dong_thung_thuc_te"
-                        control={control}
-                        render={({ field }) => (
-                          <NumberInput
-                            compact
-                            value={field.value}
-                            onChange={field.onChange}
-                            maxFractionDigits={4}
-                            className="border-0 bg-transparent shadow-none"
-                          />
-                        )}
-                      />
-                    ) : (
-                      readOnlyNum(watched.quy_cach_dong_thung_thuc_te)
-                    )}
+                  <td className={cn('px-1 py-1', inputCell)}>
+                    <Controller
+                      name="quy_cach_dong_thung_thuc_te"
+                      control={control}
+                      render={({ field }) => (
+                        <NumberInput
+                          compact
+                          value={field.value}
+                          onChange={field.onChange}
+                          maxFractionDigits={4}
+                          className="border-0 bg-transparent shadow-none"
+                        />
+                      )}
+                    />
                   </td>
                   <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKgPerThung')}</td>
                   <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row14Note')}</td>

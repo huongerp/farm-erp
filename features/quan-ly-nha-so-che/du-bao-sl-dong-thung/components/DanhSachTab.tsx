@@ -45,7 +45,6 @@ const DanhSachTab: React.FC = () => {
     canEditRow,
     canDeleteRow,
     canToggleTrangThai,
-    canAdmin,
   } = useDuBaoSlDongThungPermissions();
   const confirm = useConfirmStore((s) => s.confirm);
   const {
@@ -384,7 +383,6 @@ const DanhSachTab: React.FC = () => {
             initialData={editingFull ?? editingItem}
             preferredBranch={editingItem ? undefined : preferredBranch}
             onClose={handleCloseForm}
-            canAdmin={canAdmin}
           />
         )}
       </AnimatePresence>

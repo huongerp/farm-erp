@@ -302,6 +302,11 @@ export function buildBaoCaoSoCheKpiThuongPresetSources(
   /** Phiếu dự báo SL đóng thùng cùng ngày + nhà sơ chế — mục tiêu dòng Tỷ lệ thu hồi. */
   dbdt: FarmDuBaoSlDongThung | null,
   /**
+   * Thực tế dòng Tỷ lệ thu hồi = Σ cột «Số thùng» bảng phẩm cấp (thùng thật, KHÔNG quy đổi hệ số —
+   * chốt 03/12/2026; `sumPhamCapDisplayTotals(...).so_thung`). Khớp fn_bcsc_dong_bo_thu_hoi (migration 120).
+   */
+  tongSoThung: number | null,
+  /**
    * Mục tiêu cài đặt theo farm × ngày phiếu (`mucTieuKpiTheoNgay`); null = farm chưa cài → dòng 0–1 nhập tay,
    * dòng thùng xuất khẩu dùng mặc định 85% / ngưỡng 80%.
    */
@@ -330,8 +335,8 @@ export function buildBaoCaoSoCheKpiThuongPresetSources(
       tenHangMuc: BCSC_XUAT_KHAU.tenHangMuc,
     },
     {
-      // Tỷ lệ thu hồi (cho thưởng vượt công nhân): số thùng thành phẩm (phẩm cấp quy đổi) so với số thùng dự báo ĐBĐT.
-      thucTeValue: kpis.thungThanhPham,
+      // Tỷ lệ thu hồi (cho thưởng vượt công nhân): số thùng thật (phẩm cấp, không quy đổi) so với số thùng dự báo ĐBĐT.
+      thucTeValue: tongSoThung != null && Number.isFinite(tongSoThung) ? tongSoThung : null,
       mucTieuValue: extractSoThungDuBaoFromDbdt(dbdt),
       isHigherBetter: true,
       donViTinh: BCSC_THU_HOI.donViTinh,

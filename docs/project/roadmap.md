@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 02/12/2026
+Cập nhật lần cuối: 03/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -26,7 +26,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Báo cáo nhân công: số thùng theo nhóm, năng suất nhóm (thùng/giờ-người, mục tiêu 3) và thưởng nhóm chuyền Tỉa | ✅ xong (migration 085 đã chạy 17/11/2026) — thưởng nhóm cộng thêm vào thưởng «nhóm tỉa» của Báo cáo sơ chế (chốt 18/11/2026) |
 | Báo cáo nhân công: thưởng vượt thùng cho công nhân (1.000đ × hệ số chuyền × hệ số nhóm, ngưỡng 90% mục tiêu, Ki tháng), tab «Thưởng vượt tháng», Cài đặt hệ số; Báo cáo sơ chế: ngưỡng KPI Năng suất 90% | ✅ xong (migration 087 đã chạy 20/11/2026) |
 | Báo cáo nhân công: chốt thưởng vượt tháng (ảnh chụp số tiền, khoá phiếu + Ki tháng đã chốt, quản trị mở chốt) và in «Bảng thưởng vượt thùng tháng» có cột ký nhận + hàng ký | ✅ xong (migration 089 đã chạy 20/11/2026) |
-| Báo cáo nhân công: đổi thưởng vượt (chốt 21/11/2026) — thùng vượt lấy từ KPI «Tỷ lệ thu hồi» của Báo cáo sơ chế, chỉ khi NS sơ chế ≥ 90%; chia theo giờ công + TC × hệ số, bỏ người xuống sớm; bỏ NS nhóm / số thùng nhóm | 🔨 code xong, chờ soát trên phiếu thật |
+| Báo cáo nhân công: đổi thưởng vượt (chốt 21/11/2026) — thùng vượt lấy từ KPI «Tỷ lệ thu hồi» của Báo cáo sơ chế, chỉ khi NS sơ chế ≥ 90%; chia theo giờ công + TC × hệ số, bỏ người xuống sớm; bỏ NS nhóm / số thùng nhóm. 03/12/2026: thực tế dòng «Tỷ lệ thu hồi» = số thùng thật (không quy đổi, migration 120 đã chạy); Dự báo SL đóng thùng dòng 12 (% thu hồi TT) + 14 (quy cách TT) mở cho người sửa được phiếu | 🔨 code xong, chờ soát trên phiếu thật |
 | Báo cáo sơ chế: hệ số quy đổi cho từng phẩm cấp / loại thùng (Tổng quy đổi = số thùng × hệ số, hệ số gõ một lần rồi bấm chọn, phiếu mới tự điền theo phẩm cấp) | ✅ xong (migration 086 đã chạy 20/11/2026) |
 | Báo cáo nhân công: dòng II đổi tên «QL, nhóm trưởng» (vẫn cộng vào IV), dòng V thành «Công định biên không sản xuất, chuyền kho» | ✅ xong 22/11/2026 (chỉ đổi nhãn) |
 | Báo cáo nhân công dùng chung Danh sách nhân viên: tên / trạng thái lấy từ `fp_var_nhan_vien`, bảng `fp_var_nhan_vien_so_che` còn là thiết lập vị trí / nhóm / chuyền theo chi nhánh; nhân viên có thể không có email / SĐT (không tài khoản đăng nhập); nhập Excel chỉ nhận tên có trong danh sách | ✅ xong 23/11/2026 (migration 099 đã chạy: +172 nhân viên, 301 thiết lập đã gắn) |
@@ -38,7 +38,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Đề xuất mua hàng NSC → Đơn đặt hàng (PO): nút «Tạo đơn đặt hàng» trên đề xuất đã duyệt, đặt từng phần, ghép hàng NSC sang danh mục Mua hàng theo mã (không khớp thì chọn tay), kho nhận = nơi đề xuất, hàng giao vẫn nhập kho NSC; section «Đơn đặt hàng» trong chi tiết đề xuất | 🔨 code xong (migration 112 đã chạy 30/11/2026), chờ khách thử |
 | Phiếu kho Sơ chế/Phân thuốc: mọi người có quyền sửa phiếu đều chỉnh được ngày phiếu (trước chỉ cấp bậc 1 / quản trị) | ✅ xong (migration 111 đã chạy 30/11/2026) |
 | Nhà sơ chế — nhóm menu mới «Chất lượng» (chuyển Giám sát chất lượng + Đánh giá đầu vào sang) + module **Theo dõi phản ánh khách hàng** thay file Excel complaint theo cont: tab Vụ việc · Chi tiết lỗi · KPI farm · Thống kê, ⚙ danh mục nguyên nhân/loại lỗi + ngưỡng cảnh báo | 🔨 code xong (migration 114 + 115 gán quyền đã chạy 30/11/2026) — chờ deploy lại media-service (thư mục ảnh `phan-anh-kh`) và khách thử |
-| Nhà sơ chế — module mới **KPI giám sát** thay file Excel KPI giám sát 2 NSC: tab Bảng KPI (8 tiêu chí tự đổ số, xếp loại, chốt tháng chỉ super admin, xuất Excel, in 3 ô ký) · Phân công giám sát × farm theo tháng (xoay vòng) · Nhật ký lỗi · Cài đặt tỷ trọng/chỉ tiêu theo tháng | 🔨 code xong (migration 116 + 117 + 118 quyền theo chức vụ đã chạy 02/12/2026) — chờ deploy lại media-service (thư mục ảnh `kpi-giam-sat`), khách thử và xác nhận 3 điểm «chưa rõ» trong yêu cầu |
+| Nhà sơ chế — module mới **KPI giám sát** thay file Excel KPI giám sát 2 NSC: tab Bảng KPI (8 tiêu chí tự đổ số, xếp loại, chốt tháng chỉ super admin, xuất Excel, in 3 ô ký) · Phân công giám sát × farm theo tháng (xoay vòng) · Nhật ký lỗi · Cài đặt tỷ trọng/chỉ tiêu theo tháng | 🔨 code xong (migration 116–118 chạy 02/12/2026; 119 phản ánh theo tháng nhận + bắt buộc 2–3 farm chạy 03/12/2026) — chờ deploy lại media-service (thư mục ảnh `kpi-giam-sat`) và khách thử |
 | Danh mục kế toán (module mới ở Thiết lập và danh mục, 23 mục + Phân loại theo file kế toán): hàng hoá / danh mục hàng hoá gắn DM KT mặc định (chip lọc, gán hàng loạt, import Excel); dòng PO tự điền DM KT + Phân loại, lưu đơn hỏi ghi DM KT làm mặc định cho hàng; phiếu in / xuất PO có 4 cột DM kế toán · Danh mục · Nhóm chi tiết · Phân loại | 🔨 code xong (migration 106-danh-muc-ke-toan đã chạy 29/11/2026), chờ kế toán soát |
 | Phiếu kho Sơ chế/Phân thuốc — tab Theo hạng mục: suy giá như NXT, luân chuyển farm đi → farm đến, theo farm, hàng chưa có giá | ✅ xong (migration 082 đã chạy 17/11/2026) |
 | Phiếu kho Sơ chế/Phân thuốc — tab đổi thành «Theo phẩm cấp» (phẩm cấp cố định theo danh mục hàng hoá), lọc Phẩm cấp ở Chi tiết dòng | ✅ xong (migration 088 đã chạy 20/11/2026) |
