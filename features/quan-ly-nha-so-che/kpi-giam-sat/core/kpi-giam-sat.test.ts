@@ -83,6 +83,18 @@ describe('tinhKpiGiamSat', () => {
     expect(d.hoanThanh).toBeCloseTo(0.95, 9);
   });
 
+  it('3 farm: KPI 2 lệch tính max − min, KPI 3–8 lấy MIN cả 3', () => {
+    const a = { ...NSC1, idChiNhanh: 'a', kgXuatKhau: 16.2 * 1000, buongSoChe: 1000 };
+    const b = { ...NSC2, idChiNhanh: 'b', kgXuatKhau: 16.0 * 1000, buongSoChe: 1000 };
+    const c = { ...NSC1, idChiNhanh: 'c', kgXuatKhau: 17.5 * 1000, buongSoChe: 1000, loiTongTru: loi({ 8: 0.2 }) };
+    const kq = tinhKpiGiamSat([a, b, c], MD);
+    const ns = kq.dong.find((x) => x.ma === 'nang_suat_buong')!;
+    expect(ns.thucTe).toHaveLength(3);
+    expect(ns.biTruLech).toBe(true); // 17,5 − 16,0 = 1,5 > 1 dù a–b chỉ lệch 0,2
+    expect(kq.dong.find((x) => x.ma === 'so_lieu_dieu_phoi')!.chung).toBeCloseTo(0.8, 9);
+    expect(kq.idChiNhanhs).toEqual(['a', 'b', 'c']);
+  });
+
   it('KPI 1: trần 120%', () => {
     const a = { ...NSC1, thungThucTe: 300, thungDuKien: 100 };
     const d = tinhKpiGiamSat([a], MD).dong.find((x) => x.ma === 'thu_hoi_thung')!;

@@ -10,6 +10,7 @@ import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinner
 import { formatDateTime } from '../../../../lib/utils';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import type { MaTieuChi } from '../core/kpi-giam-sat';
+import { soFarmHopLe } from '../core/phan-cong';
 import { duongDanInKpiGs } from '../core/preview-url';
 import {
   thangHienTai,
@@ -57,6 +58,7 @@ const BangKpiTab: React.FC = () => {
   const bang = useBangKpi(thang, idNhanVien);
   const { chot, ketQua } = bang;
   const daChot = chot != null;
+  const soFarmDu = soFarmHopLe(bang.idChiNhanhs.length);
   const chotM = useChotKpiMutation();
   const moChotM = useMoChotKpiMutation();
   const confirm = useConfirmStore((s) => s.confirm);
@@ -113,7 +115,13 @@ const BangKpiTab: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {perm.isSuperAdmin && ketQua && !daChot && (
-            <Button type="button" size="sm" disabled={chotM.isPending || bang.isLoading} onClick={hoiChot}>
+            <Button
+              type="button"
+              size="sm"
+              disabled={chotM.isPending || bang.isLoading || !soFarmDu}
+              title={soFarmDu ? undefined : t('kpiGiamSat.bang.chuaDuSoFarm', { n: bang.idChiNhanhs.length })}
+              onClick={hoiChot}
+            >
               <Lock size={14} className="mr-1.5" />
               {t('kpiGiamSat.bang.chotThang')}
             </Button>
@@ -143,6 +151,11 @@ const BangKpiTab: React.FC = () => {
           <Lock size={14} className="shrink-0" />
           <span className="rounded bg-emerald-600 px-1.5 text-caption font-semibold text-white">{t('kpiGiamSat.bang.daChotBadge')}</span>
           {t('kpiGiamSat.bang.daChotBoi', { nguoi: chot.nguoiChot ?? '—', luc: formatDateTime(chot.tgChot) })}
+        </p>
+      )}
+      {!daChot && ketQua && !soFarmDu && (
+        <p className="shrink-0 m-0 mx-4 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+          {t('kpiGiamSat.bang.chuaDuSoFarm', { n: bang.idChiNhanhs.length })}
         </p>
       )}
       <p className="shrink-0 m-0 px-4 pt-2 text-caption text-muted-foreground">{t('kpiGiamSat.bang.ghiChu')}</p>

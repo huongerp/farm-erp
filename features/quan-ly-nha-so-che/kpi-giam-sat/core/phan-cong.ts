@@ -5,8 +5,13 @@ export interface PhanCongDong {
   idNhanVien: string;
 }
 
-/** Số farm chuẩn 1 giám sát phụ trách. */
-export const SO_FARM_MOI_GIAM_SAT = 2;
+/** Số farm 1 giám sát phụ trách: bắt buộc 2, tối đa 3 (khách chốt 03/12/2026; RPC chốt cũng chặn — migration 119). */
+export const SO_FARM_TOI_THIEU = 2;
+export const SO_FARM_TOI_DA = 3;
+
+export function soFarmHopLe(n: number): boolean {
+  return n >= SO_FARM_TOI_THIEU && n <= SO_FARM_TOI_DA;
+}
 
 /** 'YYYY-MM' hoặc 'YYYY-MM-DD' → 'YYYY-MM-01' (khoá cột `thang`). */
 export function thangDauThang(thang: string): string {
@@ -37,12 +42,12 @@ export function nhomTheoGiamSat(rows: readonly PhanCongDong[], thuTuFarm: readon
   return out;
 }
 
-/** Giám sát nào không đúng 2 farm (để cảnh báo, không chặn). */
+/** Giám sát nào ngoài 2–3 farm (cảnh báo ở Phân công; chốt tháng sẽ bị chặn). */
 export function giamSatSaiSoFarm(rows: readonly PhanCongDong[]): { idNhanVien: string; soFarm: number }[] {
   const dem = new Map<string, number>();
   for (const r of rows) dem.set(r.idNhanVien, (dem.get(r.idNhanVien) ?? 0) + 1);
   return [...dem.entries()]
-    .filter(([, n]) => n !== SO_FARM_MOI_GIAM_SAT)
+    .filter(([, n]) => !soFarmHopLe(n))
     .map(([idNhanVien, soFarm]) => ({ idNhanVien, soFarm }));
 }
 

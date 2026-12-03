@@ -111,7 +111,7 @@
   "page.quanLyNhaSoChe.modules.baoCaoSoChe": "Báo cáo sơ chế",
   "page.quanLyNhaSoChe.descs.baoCaoSoChe": "Theo dõi số buồng tồn, thu hoạch và sơ chế theo ngày và chi nhánh.",
   "page.quanLyNhaSoChe.modules.kpiGiamSat": "KPI giám sát",
-  "page.quanLyNhaSoChe.descs.kpiGiamSat": "Chấm KPI tháng cho giám sát phụ trách 2 nhà sơ chế (xoay vòng), số liệu tự đổ từ app, nhật ký lỗi, chốt tháng.",
+  "page.quanLyNhaSoChe.descs.kpiGiamSat": "Chấm KPI tháng cho giám sát phụ trách 2–3 nhà sơ chế (xoay vòng), số liệu tự đổ từ app, nhật ký lỗi, chốt tháng.",
   "page.quanLyNhaSoChe.modules.duBaoSlDongThung": "Dự báo SL đóng thùng",
   "page.quanLyNhaSoChe.descs.duBaoSlDongThung": "Dự báo số thùng đóng từ cân mẫu, kế hoạch và thực tế nhập buồng.",
   "page.quanLyNhaSoChe.modules.thongKeSanXuat": "Thống kê sản xuất",

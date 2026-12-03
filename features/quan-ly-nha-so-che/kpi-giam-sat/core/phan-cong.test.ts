@@ -30,6 +30,19 @@ describe('xoayVongPhanCong', () => {
     expect(new Set(t1.map((r) => r.idChiNhanh)).size).toBe(6);
   });
 
+  it('cụm 2 và 3 farm xoay vòng không sót farm', () => {
+    const t12 = [
+      { idChiNhanh: 'f1', idNhanVien: 'A' },
+      { idChiNhanh: 'f2', idNhanVien: 'A' },
+      { idChiNhanh: 'f3', idNhanVien: 'A' },
+      { idChiNhanh: 'f4', idNhanVien: 'B' },
+      { idChiNhanh: 'f5', idNhanVien: 'B' },
+    ];
+    const t1 = xoayVongPhanCong(t12, FARMS);
+    expect(t1.filter((r) => r.idNhanVien === 'A').map((r) => r.idChiNhanh)).toEqual(['f4', 'f5']);
+    expect(t1.filter((r) => r.idNhanVien === 'B').map((r) => r.idChiNhanh)).toEqual(['f1', 'f2', 'f3']);
+  });
+
   it('1 giám sát thì giữ nguyên', () => {
     const rows = [{ idChiNhanh: 'f1', idNhanVien: 'A' }];
     expect(xoayVongPhanCong(rows, FARMS)).toEqual(rows);
@@ -37,13 +50,18 @@ describe('xoayVongPhanCong', () => {
 });
 
 describe('giamSatSaiSoFarm', () => {
-  it('báo giám sát không đúng 2 farm', () => {
+  it('báo giám sát ngoài 2–3 farm (1 farm và 4 farm), 2 và 3 farm hợp lệ', () => {
+    const pc = (nv: string, ...fs: string[]) => fs.map((f) => ({ idChiNhanh: f, idNhanVien: nv }));
     expect(
       giamSatSaiSoFarm([
-        { idChiNhanh: 'f1', idNhanVien: 'A' },
-        { idChiNhanh: 'f2', idNhanVien: 'A' },
-        { idChiNhanh: 'f3', idNhanVien: 'B' },
+        ...pc('A', 'f1', 'f2'),
+        ...pc('B', 'f3'),
+        ...pc('C', 'f4', 'f5', 'f6'),
+        ...pc('D', 'g1', 'g2', 'g3', 'g4'),
       ])
-    ).toEqual([{ idNhanVien: 'B', soFarm: 1 }]);
+    ).toEqual([
+      { idNhanVien: 'B', soFarm: 1 },
+      { idNhanVien: 'D', soFarm: 4 },
+    ]);
   });
 });

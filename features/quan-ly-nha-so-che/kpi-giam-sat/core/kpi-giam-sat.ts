@@ -239,8 +239,9 @@ export function tinhKpiGiamSat(farms: readonly SoLieuFarm[], ch: KpiGsCauHinh): 
       const tyLe = chung / chiTieu;
       if (ma === 'thu_hoi_thung') hoanThanh = Math.min(ch.tranHoanThanh, tyLe);
       else if (ma === 'nang_suat_buong') {
-        const [a, b] = thucTe;
-        biTruLech = a != null && b != null && Math.abs(a - b) > ch.nguongLechNangSuat + EPS;
+        // 2–3 farm: lệch = farm cao nhất − farm thấp nhất.
+        const co = thucTe.filter((v): v is number => v != null);
+        biTruLech = co.length >= 2 && Math.max(...co) - Math.min(...co) > ch.nguongLechNangSuat + EPS;
         hoanThanh = biTruLech ? Math.min(1, tyLe) * (1 - ch.truLechNangSuat) : Math.min(ch.tranHoanThanh, tyLe);
       } else hoanThanh = tyLe;
     }
