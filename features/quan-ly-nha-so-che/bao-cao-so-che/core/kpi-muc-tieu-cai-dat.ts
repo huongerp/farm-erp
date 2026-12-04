@@ -4,7 +4,7 @@
  * (form giữ mục tiêu nhập tay như cũ).
  */
 import type { FarmBaoCaoKpiThuongRow } from '../../shared/kpi-thuong/types';
-import { resolveBcscPresetKpiDerivedFields } from './bcsc-kpi';
+import { BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH, chuanHoaTenPhamCap, resolveBcscPresetKpiDerivedFields } from './bcsc-kpi';
 import { computeBcscThuongTheoCongThuc } from './kpi-thuong-cong-thuc';
 import { BCSC_KPI_THUONG_PRESETS } from './kpi-thuong-presets';
 
@@ -19,6 +19,8 @@ export interface KpiMucTieuCaiDatRow {
   muc_tieu_xuat_khau?: number | string | null;
   /** Ngưỡng thực tế (%) có thưởng dòng thùng xuất khẩu; null = mặc định 80. */
   nguong_xuat_khau?: number | string | null;
+  /** Tên phẩm cấp tính vào dòng thùng xuất khẩu — migration 121; null = mặc định Nải + CP. */
+  pham_cap_xuat_khau?: string[] | null;
 }
 
 export interface KpiMucTieu {
@@ -26,6 +28,8 @@ export interface KpiMucTieu {
   loi: number | null;
   xuatKhau: number | null;
   nguongXuatKhau: number | null;
+  /** Phẩm cấp tính vào dòng thùng xuất khẩu; null = mặc định Nải + CP (`computeTyLeXuatKhauPct`). */
+  phamCapXuatKhau: string[] | null;
   /** Ngày hiệu lực của bản đang áp (`yyyy-mm-dd`). */
   apDungTu: string;
 }
@@ -45,6 +49,33 @@ const nguongHoacNull = (v: number | string | null | undefined): number | null =>
   const n = Number(String(v).replace(',', '.'));
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
+
+/** Mảng tên phẩm cấp (bỏ trống, bỏ trùng theo tên chuẩn hoá); rỗng / không phải mảng → null. */
+export function docDanhSachPhamCap(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  const gap = new Set<string>();
+  const ra: string[] = [];
+  for (const x of v) {
+    const ten = String(x ?? '').normalize('NFC').trim();
+    const key = chuanHoaTenPhamCap(ten);
+    if (!key || gap.has(key)) continue;
+    gap.add(key);
+    ra.push(ten);
+  }
+  return ra.length > 0 ? ra : null;
+}
+
+/**
+ * Danh sách để ghi cột `pham_cap_xuat_khau`: trống hoặc trùng đúng tập mặc định Nải + CP → null
+ * (bản cài đặt vẫn hiểu là «mặc định»), còn lại giữ thứ tự đã chọn.
+ */
+export function phamCapXuatKhauDeLuu(v: readonly string[] | null | undefined): string[] | null {
+  const ds = docDanhSachPhamCap(v);
+  if (!ds) return null;
+  const key = new Set(ds.map(chuanHoaTenPhamCap));
+  const macDinh = BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH.map(chuanHoaTenPhamCap);
+  return key.size === macDinh.length && macDinh.every((t) => key.has(t)) ? null : ds;
+}
 
 const ngayKey = (d: string | null | undefined) => String(d ?? '').slice(0, 10);
 
@@ -79,6 +110,7 @@ export function mucTieuKpiTheoNgay(
     loi: soHoacNull(chon.muc_tieu_loi),
     xuatKhau: soHoacNull(chon.muc_tieu_xuat_khau),
     nguongXuatKhau: nguongHoacNull(chon.nguong_xuat_khau),
+    phamCapXuatKhau: docDanhSachPhamCap(chon.pham_cap_xuat_khau),
     apDungTu: ngayKey(chon.ap_dung_tu),
   };
 }
@@ -99,30 +131,34 @@ export function khoangApDung(
 
 export type DongKpiTinhLai = Pick<
   FarmBaoCaoKpiThuongRow,
-  'muc_tieu' | 'phan_tram' | 'danh_gia' | 'thuong_ql' | 'thuong_nhom_tia' | 'thuong_nhom_cp'
+  'thuc_te' | 'muc_tieu' | 'phan_tram' | 'danh_gia' | 'thuong_ql' | 'thuong_nhom_tia' | 'thuong_nhom_cp'
 >;
 
 /**
  * Tính lại dòng preset `index` (0 Năng suất, 1 Lỗi, 2 Thùng xuất khẩu) của phiếu ĐÃ LƯU theo mục tiêu mới,
  * từ `thuc_te` đã lưu. Dùng lại đúng công thức của form (`resolveBcscPresetKpiDerivedFields` +
  * `computeBcscThuongTheoCongThuc`). `nguongDat` chỉ dùng ở dòng 2.
+ * `thucTeMoi` (chỉ dòng 2): thực tế tính lại từ bảng phẩm cấp theo danh sách phẩm cấp XK mới — `undefined` = giữ
+ * `thuc_te` đã lưu; `null` = phiếu chưa có kg → xoá thực tế.
  * `mucTieu` null (bản không cài dòng này) hoặc dòng không phải preset được cài → `null` (không đụng).
  */
 export function tinhLaiDongKpiPreset(
   row: Pick<FarmBaoCaoKpiThuongRow, 'ten_hang_muc' | 'thuc_te' | 'danh_gia'>,
   index: number,
   mucTieu: number | null,
-  nguongDat?: number
+  nguongDat?: number,
+  thucTeMoi?: number | null
 ): DongKpiTinhLai | null {
   if (index < 0 || index >= BCSC_SO_DONG_MUC_TIEU_CAI_DAT || mucTieu == null) return null;
   if (row.ten_hang_muc?.trim() !== BCSC_KPI_THUONG_PRESETS[index].ten_hang_muc) return null;
-  const tt = soThucTe(row.thuc_te);
+  const tt = index === 2 && thucTeMoi !== undefined ? thucTeMoi : soThucTe(row.thuc_te);
   const d = resolveBcscPresetKpiDerivedFields(
     { thucTeValue: tt, isHigherBetter: index !== 1, mucTieuCaiDat: mucTieu, nguongDat: index === 2 ? nguongDat : undefined },
     null
   );
   const thuong = computeBcscThuongTheoCongThuc(index, d.tyLeDat, tt, nguongDat);
   return {
+    thuc_te: index === 2 && thucTeMoi !== undefined ? d.thucTeStr : (row.thuc_te ?? null),
     muc_tieu: d.mucTieuStr,
     phan_tram: d.phanTram,
     danh_gia: d.danhGia ?? row.danh_gia,

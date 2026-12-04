@@ -63,7 +63,7 @@ export async function exportBaoCaoSoCheToXLSX(
     buildBaoCaoSoCheKpiThuongPresetSources(
       kpis,
       data.danh_gia_loi_qc_pct,
-      computeTyLeXuatKhauPct(data.pham_cap),
+      computeTyLeXuatKhauPct(data.pham_cap, mucTieuCaiDat?.phamCapXuatKhau),
       dbdt,
       phamCapTotals.so_thung,
       mucTieuCaiDat

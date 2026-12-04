@@ -8,7 +8,9 @@ import { cn, formatDate, formatNumberVN, getTodayISO } from '../../../../../lib/
 import { useConfirmStore } from '../../../../../store/useConfirmStore';
 import { parseHeSo } from '../../core/he-so-quy-doi';
 import { BCSC_KPI_THUONG_PRESETS } from '../../core/kpi-thuong-presets';
-import { banCaiDatCuaFarm, mucTieuKpiTheoNgay } from '../../core/kpi-muc-tieu-cai-dat';
+import { banCaiDatCuaFarm, docDanhSachPhamCap, mucTieuKpiTheoNgay, phamCapXuatKhauDeLuu } from '../../core/kpi-muc-tieu-cai-dat';
+import { BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH, chuanHoaTenPhamCap } from '../../core/bcsc-kpi';
+import { PHAM_CAP_PRESETS } from '../../core/pham-cap';
 import { BCSC_XUAT_KHAU } from '../../core/kpi-thuong-cong-thuc';
 import { useKpiMucTieuCaiDat, useLuuKpiMucTieu } from '../../hooks/use-kpi-muc-tieu';
 import { demPhieuAnhHuong } from '../../services/kpi-muc-tieu.service';
@@ -32,6 +34,12 @@ function docPhanTram(text: string, choPhepKhong: boolean): number | null | undef
 
 const hienSoBang = (v: number | string | null | undefined, macDinh?: number) =>
   v != null && v !== '' ? formatNumberVN(Number(v)) : macDinh != null ? `${formatNumberVN(macDinh)}*` : '—';
+
+/** Tên phẩm cấp hiện trong bảng lịch sử: null = mặc định (có dấu *). */
+const hienPhamCap = (v: string[] | null | undefined) => {
+  const ds = docDanhSachPhamCap(v);
+  return ds ? ds.join(', ') : `${BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH.join(', ')}*`;
+};
 
 interface Props {
   idChiNhanh: string;
@@ -62,6 +70,8 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
   const [loiText, setLoiText] = useState<string | null>(null);
   const [xkText, setXkText] = useState<string | null>(null);
   const [nguongXkText, setNguongXkText] = useState<string | null>(null);
+  /** null = chưa tick gì → theo bản đang áp (chưa có → Nải + CP). */
+  const [phamCapChon, setPhamCapChon] = useState<string[] | null>(null);
   const [apDungTu, setApDungTu] = useState(homNay);
   const [tatCaFarm, setTatCaFarm] = useState(false);
   const [dangDem, setDangDem] = useState(false);
@@ -81,8 +91,24 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
   const loiNguongXk = nguongXk === undefined;
   const nguongVuotMucTieu =
     !loiXk && !loiNguongXk && (nguongXk ?? BCSC_XUAT_KHAU.nguongThucTePct) > (xk ?? BCSC_XUAT_KHAU.mucTieuPct);
-  const thieuSo = ns == null && loi == null && xk == null && nguongXk == null;
-  const coLoi = loiNs || loiLoi || loiXk || loiNguongXk || nguongVuotMucTieu || thieuSo || !apDungTu;
+  // Ô tick: 6 phẩm cấp mặc định + tên lạ đã cài trước đó (nếu có).
+  const phamCapDangChon = phamCapChon ?? dangApDung?.phamCapXuatKhau ?? [...BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH];
+  const tapDangChon = new Set(phamCapDangChon.map(chuanHoaTenPhamCap));
+  const phamCapLuaChon = [
+    ...PHAM_CAP_PRESETS.map((p) => p.ten),
+    ...phamCapDangChon.filter((ten) => !PHAM_CAP_PRESETS.some((p) => chuanHoaTenPhamCap(p.ten) === chuanHoaTenPhamCap(ten))),
+  ];
+  const togglePhamCap = (ten: string, chon: boolean) => {
+    const key = chuanHoaTenPhamCap(ten);
+    // Giữ thứ tự theo danh sách lựa chọn.
+    setPhamCapChon(
+      phamCapLuaChon.filter((t) => (chuanHoaTenPhamCap(t) === key ? chon : tapDangChon.has(chuanHoaTenPhamCap(t))))
+    );
+  };
+  const loiPhamCap = tapDangChon.size === 0;
+  const phamCapLuu = phamCapXuatKhauDeLuu(phamCapDangChon);
+  const thieuSo = ns == null && loi == null && xk == null && nguongXk == null && phamCapLuu == null;
+  const coLoi = loiNs || loiLoi || loiXk || loiNguongXk || nguongVuotMucTieu || loiPhamCap || thieuSo || !apDungTu;
 
   const handleLuu = async () => {
     if (!coQuyen || coLoi || ns === undefined || loi === undefined || xk === undefined || nguongXk === undefined) return;
@@ -115,11 +141,13 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
           loi,
           xuatKhau: xk,
           nguongXuatKhau: nguongXk,
+          phamCapXuatKhau: phamCapLuu,
         });
         setNangSuatText(null);
         setLoiText(null);
         setXkText(null);
         setNguongXkText(null);
+        setPhamCapChon(null);
       },
     });
   };
@@ -183,6 +211,24 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
             />
           </div>
 
+          <fieldset className="m-0 min-w-0 space-y-1.5 border-0 p-0">
+            <legend className="mb-1.5 p-0 text-xs font-medium">{k('phamCapXuatKhau')}</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {phamCapLuaChon.map((ten) => (
+                <label key={ten} className={cn('inline-flex items-center gap-2 text-xs', coQuyen && 'cursor-pointer')}>
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-primary"
+                    checked={tapDangChon.has(chuanHoaTenPhamCap(ten))}
+                    onChange={(e) => togglePhamCap(ten, e.target.checked)}
+                    disabled={!coQuyen}
+                  />
+                  {ten}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
           {coQuyen ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs">
@@ -198,6 +244,7 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
                 {loiNs || loiLoi ? <span className="text-xs text-rose-600">{k('loiNhap')}</span> : null}
                 {loiXk || loiNguongXk ? <span className="text-xs text-rose-600">{k('loiNhapPhanTram')}</span> : null}
                 {nguongVuotMucTieu ? <span className="text-xs text-rose-600">{k('loiNguongVuot')}</span> : null}
+                {loiPhamCap ? <span className="text-xs text-rose-600">{k('loiChonPhamCap')}</span> : null}
                 <Button
                   type="button"
                   size="sm"
@@ -212,13 +259,14 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
           ) : null}
 
           <div className="overflow-x-auto rounded-lg border border-border bg-card">
-            <div className="min-w-[30rem]">
-            <div className="grid grid-cols-[1.2fr_1fr_1fr_1fr_1fr] gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-caption font-medium text-muted-foreground">
+            <div className="min-w-[38rem]">
+            <div className="grid grid-cols-[1.2fr_1fr_1fr_1fr_1fr_1.6fr] gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-caption font-medium text-muted-foreground">
               <span>{k('apDungTu')}</span>
               <span className="text-right">{BCSC_KPI_THUONG_PRESETS[0].ten_hang_muc}</span>
               <span className="text-right">{BCSC_KPI_THUONG_PRESETS[1].ten_hang_muc}</span>
               <span className="text-right">{k('cotXuatKhau')}</span>
               <span className="text-right">{k('cotNguongXuatKhau')}</span>
+              <span>{k('cotPhamCap')}</span>
             </div>
             {lichSu.length === 0 ? (
               <p className="px-3 py-4 text-center text-xs text-muted-foreground">{k('chuaCai')}</p>
@@ -229,7 +277,7 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
                   return (
                     <div
                       key={String(r.id ?? r.ap_dung_tu)}
-                      className={cn('grid grid-cols-[1.2fr_1fr_1fr_1fr_1fr] gap-2 px-3 py-1.5 text-xs tabular-nums', dangAp && 'bg-primary/5 font-medium')}
+                      className={cn('grid grid-cols-[1.2fr_1fr_1fr_1fr_1fr_1.6fr] gap-2 px-3 py-1.5 text-xs tabular-nums', dangAp && 'bg-primary/5 font-medium')}
                     >
                       <span>
                         {formatDate(r.ap_dung_tu)}
@@ -239,6 +287,7 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
                       <span className="text-right">{r.muc_tieu_loi != null ? formatNumberVN(Number(r.muc_tieu_loi)) : '—'}</span>
                       <span className="text-right">{hienSoBang(r.muc_tieu_xuat_khau, BCSC_XUAT_KHAU.mucTieuPct)}</span>
                       <span className="text-right">{hienSoBang(r.nguong_xuat_khau, BCSC_XUAT_KHAU.nguongThucTePct)}</span>
+                      <span className="break-words">{hienPhamCap(r.pham_cap_xuat_khau)}</span>
                     </div>
                   );
                 })}

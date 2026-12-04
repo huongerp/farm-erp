@@ -127,6 +127,14 @@ describe('computeTyLeXuatKhauPct — % Nải + % CP theo kg', () => {
     expect(computeTyLeXuatKhauPct([pc('Nải', 0), pc('CP', 0)])).toBeNull();
     expect(computeTyLeXuatKhauPct([pc('Nội địa', 10)])).toBe(0);
   });
+
+  it('danh sách phẩm cấp theo cài đặt farm: Nải + CP + CL + 18KG (khác hoa thường); rỗng / null → Nải + CP', () => {
+    const rows = [pc('Nải', 10), pc('CP', 10), pc('cl', 10), pc('18kg', 10), pc('Nội địa', 10)];
+    expect(computeTyLeXuatKhauPct(rows, ['Nải', 'CP', 'CL', '18KG'])).toBeCloseTo(80, 6);
+    expect(computeTyLeXuatKhauPct(rows, ['CL'])).toBeCloseTo(20, 6);
+    expect(computeTyLeXuatKhauPct(rows, [])).toBeCloseTo(40, 6);
+    expect(computeTyLeXuatKhauPct(rows, null)).toBeCloseTo(40, 6);
+  });
 });
 
 describe('dòng 3 «Số lượng thùng xuất khẩu» — mục tiêu 85%, Đạt từ 80%', () => {

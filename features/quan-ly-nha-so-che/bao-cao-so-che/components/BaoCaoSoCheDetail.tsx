@@ -140,7 +140,7 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
       buildBaoCaoSoCheKpiThuongPresetSources(
         kpis,
         data.danh_gia_loi_qc_pct,
-        computeTyLeXuatKhauPct(data.pham_cap),
+        computeTyLeXuatKhauPct(data.pham_cap, mucTieuCaiDat?.phamCapXuatKhau),
         dbsdtRecord,
         phamCapTotals.so_thung,
         mucTieuCaiDat

@@ -6,7 +6,7 @@
  *
  * - Ngưỡng đạt: dòng Năng suất 90% (trước 20/11/2026 là 85%), dòng lỗi 85% (chốt 20/11/2026).
  *   Tỷ lệ đạt ≥ ngưỡng → min(tỷ lệ, 100%) × mức; dưới ngưỡng = 0 (không trừ âm).
- * - Dòng thùng xuất khẩu (chốt 29/11/2026, áp mọi phiếu): thực tế = % Nải + % CP (theo kg), mục tiêu 85%;
+ * - Dòng thùng xuất khẩu (chốt 29/11/2026, áp mọi phiếu): thực tế = % Nải + % CP (theo kg; từ 04/12/2026 farm chọn được phẩm cấp — migration 121), mục tiêu 85%;
  *   thực tế ≥ 80% → min(thực tế ÷ 85, 100%) × mức; dưới 80% = 0. Thay «Tỷ lệ thu hồi» (so số thùng ĐBĐT).
  * - Dòng 3 «Tỷ lệ thu hồi» (thêm lại 02/12/2026, dành cho công nhân): thực tế = Σ «Số thùng» phẩm cấp (thùng thật,
  *   không quy đổi hệ số — chốt 03/12/2026), mục tiêu = số thùng dự kiến ĐBĐT. Không thưởng QL / tỉa / CP — thùng vượt dùng tính thưởng vượt
@@ -27,7 +27,7 @@ export const BCSC_MUC_THUONG_NGAY = {
 export const BCSC_NGUONG_DAT = { nangSuat: 90, loi: 85 } as const;
 
 /**
- * Dòng 2 «Số lượng thùng xuất khẩu»: % Nải + % CP, mặc định mục tiêu 85%, từ 80% (thực tế) mới có thưởng.
+ * Dòng 2 «Số lượng thùng xuất khẩu»: % phẩm cấp XK của farm (mặc định Nải + CP), mặc định mục tiêu 85%, từ 80% (thực tế) mới có thưởng.
  * Super admin cài riêng theo farm × ngày hiệu lực (`fp_var_bcsc_kpi_muc_tieu`, migration 110).
  */
 export const BCSC_XUAT_KHAU = {

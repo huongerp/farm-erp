@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  docDanhSachPhamCap,
   khoangApDung,
   mucTieuKpiTheoNgay,
+  phamCapXuatKhauDeLuu,
   tinhLaiDongKpiPreset,
   type KpiMucTieuCaiDatRow,
 } from './kpi-muc-tieu-cai-dat';
@@ -15,6 +17,7 @@ const rows: KpiMucTieuCaiDatRow[] = [
     muc_tieu_loi: '1.5',
     muc_tieu_xuat_khau: '70',
     nguong_xuat_khau: 0, // ngưỡng 0 hợp lệ (mọi thực tế đều có thưởng)
+    pham_cap_xuat_khau: ['Nải', 'CP', 'CL', '18KG'],
   },
   { id_chi_nhanh: 1, ap_dung_tu: '2026-11-01', muc_tieu_nang_suat: 3.5, muc_tieu_loi: 1 },
   { id_chi_nhanh: 2, ap_dung_tu: '2026-10-01', muc_tieu_nang_suat: 4, muc_tieu_loi: null },
@@ -25,14 +28,30 @@ describe('mucTieuKpiTheoNgay', () => {
     expect(mucTieuKpiTheoNgay(rows, 1, '2026-10-31')).toBeNull();
   });
   it('đúng mốc và giữa hai mốc lấy bản gần nhất ≤ ngày', () => {
-    expect(mucTieuKpiTheoNgay(rows, 1, '2026-11-01')).toEqual({ nangSuat: 3.5, loi: 1, xuatKhau: null, nguongXuatKhau: null, apDungTu: '2026-11-01' });
+    expect(mucTieuKpiTheoNgay(rows, 1, '2026-11-01')).toEqual({ nangSuat: 3.5, loi: 1, xuatKhau: null, nguongXuatKhau: null, phamCapXuatKhau: null, apDungTu: '2026-11-01' });
     expect(mucTieuKpiTheoNgay(rows, '1', '2026-11-19')?.nangSuat).toBe(3.5);
-    expect(mucTieuKpiTheoNgay(rows, 1, '2026-11-25')).toEqual({ nangSuat: 3.2, loi: 1.5, xuatKhau: 70, nguongXuatKhau: 0, apDungTu: '2026-11-20' });
+    expect(mucTieuKpiTheoNgay(rows, 1, '2026-11-25')).toEqual({ nangSuat: 3.2, loi: 1.5, xuatKhau: 70, nguongXuatKhau: 0, phamCapXuatKhau: ['Nải', 'CP', 'CL', '18KG'], apDungTu: '2026-11-20' });
   });
   it('không lẫn farm khác; cột không cài = null', () => {
-    expect(mucTieuKpiTheoNgay(rows, 2, '2026-11-25')).toEqual({ nangSuat: 4, loi: null, xuatKhau: null, nguongXuatKhau: null, apDungTu: '2026-10-01' });
+    expect(mucTieuKpiTheoNgay(rows, 2, '2026-11-25')).toEqual({ nangSuat: 4, loi: null, xuatKhau: null, nguongXuatKhau: null, phamCapXuatKhau: null, apDungTu: '2026-10-01' });
     expect(mucTieuKpiTheoNgay(rows, 3, '2026-11-25')).toBeNull();
     expect(mucTieuKpiTheoNgay(rows, '', '2026-11-25')).toBeNull();
+  });
+});
+
+describe('docDanhSachPhamCap', () => {
+  it('bỏ trống, bỏ trùng không phân biệt hoa thường; rỗng / không phải mảng → null', () => {
+    expect(docDanhSachPhamCap([' Nải ', 'CP', 'cp', '', '18KG', '18kg'])).toEqual(['Nải', 'CP', '18KG']);
+    expect(docDanhSachPhamCap([])).toBeNull();
+    expect(docDanhSachPhamCap(['  '])).toBeNull();
+    expect(docDanhSachPhamCap(null)).toBeNull();
+    expect(docDanhSachPhamCap('Nải')).toBeNull();
+  });
+  it('phamCapXuatKhauDeLuu: trùng mặc định Nải + CP (mọi thứ tự / hoa thường) → null', () => {
+    expect(phamCapXuatKhauDeLuu(['cp', 'Nải'])).toBeNull();
+    expect(phamCapXuatKhauDeLuu([])).toBeNull();
+    expect(phamCapXuatKhauDeLuu(['Nải', 'CP', 'CL', '18KG'])).toEqual(['Nải', 'CP', 'CL', '18KG']);
+    expect(phamCapXuatKhauDeLuu(['Nải'])).toEqual(['Nải']);
   });
 });
 
@@ -81,6 +100,20 @@ describe('tinhLaiDongKpiPreset', () => {
     expect(tinhLaiDongKpiPreset(ns, 0, null)).toBeNull();
     expect(tinhLaiDongKpiPreset({ ...ns, ten_hang_muc: 'Tỷ lệ thu hồi' }, 2, 3)).toBeNull();
     expect(tinhLaiDongKpiPreset({ ...ns, ten_hang_muc: 'Hạng mục khác' }, 0, 3)).toBeNull();
+  });
+  it('thùng xuất khẩu: thucTeMoi (đổi danh sách phẩm cấp) thay thực tế đã lưu', () => {
+    const xk = { ten_hang_muc: 'Số lượng thùng xuất khẩu', thuc_te: '79.87', danh_gia: 'Không đạt' };
+    const r = tinhLaiDongKpiPreset(xk, 2, 85, 80, 92.5)!;
+    expect(r.thuc_te).toBe('92.5');
+    expect(r.danh_gia).toBe('Đạt');
+    expect(r.thuong_ql).toBe(BCSC_MUC_THUONG_NGAY.ql.xuatKhau);
+    // undefined = giữ thực tế đã lưu; null = phiếu chưa có kg → xoá thực tế, thưởng 0
+    expect(tinhLaiDongKpiPreset(xk, 2, 85, 80)!.thuc_te).toBe('79.87');
+    const rong = tinhLaiDongKpiPreset(xk, 2, 85, 80, null)!;
+    expect(rong.thuc_te).toBeNull();
+    expect(rong.thuong_ql).toBe(0);
+    // dòng khác bỏ qua thucTeMoi
+    expect(tinhLaiDongKpiPreset(ns, 0, 3.2, undefined, 99)!.thuc_te).toBe('3.2');
   });
   it('thùng xuất khẩu theo mục tiêu / ngưỡng farm (70% / 65%)', () => {
     const xk = { ten_hang_muc: 'Số lượng thùng xuất khẩu', thuc_te: '68', danh_gia: 'Không đạt' };

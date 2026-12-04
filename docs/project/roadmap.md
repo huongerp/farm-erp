@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 03/12/2026
+Cập nhật lần cuối: 04/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -34,6 +34,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Báo cáo sơ chế: quản trị cài hệ số quy đổi theo farm × phẩm cấp (⚙ Cài đặt), form phiếu tự điền | ✅ xong (migration 092 đã chạy 22/11/2026) |
 | Báo cáo sơ chế: tồn đầu ngày (mục 6) = tồn cuối phiếu liền trước cùng farm, khoá ô, tự nối chuỗi khi sửa phiếu cũ (mốc 02/11/2026); Dự báo SL đóng thùng dòng 10 đổi thành tồn đầu + thu − KSC − tồn cuối | ✅ xong (migration 100 đã chạy 24/11/2026) |
 | Báo cáo sơ chế: super admin cài mục tiêu KPI (Năng suất, Tỷ lệ lỗi) theo farm × ngày hiệu lực trong ⚙ Cài đặt, áp tất cả farm một lần; form phiếu khoá mục tiêu, phiếu đã lưu tính lại thưởng | 🔨 code xong (migration 103 đã chạy 25/11/2026), chờ khách cài mục tiêu và soát phiếu thật |
+| Báo cáo sơ chế: chọn phẩm cấp tính vào dòng KPI «Số lượng thùng xuất khẩu» (mặc định Nải + CP; thêm CL, 18KG…) theo farm × ngày hiệu lực trong ⚙ Cài đặt › Mục tiêu KPI; phiếu đã lưu trong khoảng hiệu lực tính lại. KPI giám sát giữ Nải + CP | 🔨 code xong (migration 121 đã chạy 04/12/2026), chờ khách tick phẩm cấp và soát phiếu thật |
 | Đơn đặt hàng (PO): VAT % cho cả đơn (chọn 0/5/8/10 hoặc gõ, trống = không VAT) — phiếu in có dòng Thuế VAT + Tổng sau VAT, danh sách có cột VAT/Tổng sau VAT, xuất Chi tiết thêm dòng «VAT x% PDX-…» cho file kế toán, gợi ý thanh toán lấy tổng sau VAT | 🔨 code xong (migration 108 đã chạy 29/11/2026), chờ kế toán soát |
 | Đề xuất mua hàng NSC → Đơn đặt hàng (PO): nút «Tạo đơn đặt hàng» trên đề xuất đã duyệt, đặt từng phần, ghép hàng NSC sang danh mục Mua hàng theo mã (không khớp thì chọn tay), kho nhận = nơi đề xuất, hàng giao vẫn nhập kho NSC; section «Đơn đặt hàng» trong chi tiết đề xuất | 🔨 code xong (migration 112 đã chạy 30/11/2026), chờ khách thử |
 | Phiếu kho Sơ chế/Phân thuốc: mọi người có quyền sửa phiếu đều chỉnh được ngày phiếu (trước chỉ cấp bậc 1 / quản trị) | ✅ xong (migration 111 đã chạy 30/11/2026) |

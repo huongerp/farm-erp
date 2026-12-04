@@ -170,9 +170,6 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
     [tongThungQD, bcnc, tongKg, tongLuong]
   );
 
-  // KPI «Số lượng thùng xuất khẩu» = % Nải + % CP (theo kg) của bảng phẩm cấp đang nhập.
-  const tyLeXuatKhauPct = useMemo(() => computeTyLeXuatKhauPct(phamCap), [phamCap]);
-
   // KPI «Tỷ lệ thu hồi» (cho thưởng vượt công nhân): mục tiêu = số thùng dự kiến ĐBĐT cùng ngày + nhà sơ chế.
   const { data: dbsdtList = [] } = useDuBaoSlDongThungList();
   const dbsdtRecord = useMemo(
@@ -185,6 +182,13 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
   const mucTieuCaiDat = useMemo(
     () => mucTieuKpiTheoNgay(kpiMucTieuCaiDat, idChiNhanh, ngay),
     [kpiMucTieuCaiDat, idChiNhanh, ngay]
+  );
+
+  // KPI «Số lượng thùng xuất khẩu» = % (theo kg) các phẩm cấp XK của farm (mặc định Nải + CP) ở bảng đang nhập.
+  const phamCapXuatKhau = mucTieuCaiDat?.phamCapXuatKhau ?? null;
+  const tyLeXuatKhauPct = useMemo(
+    () => computeTyLeXuatKhauPct(phamCap, phamCapXuatKhau),
+    [phamCap, phamCapXuatKhau]
   );
 
   /* 4 nguồn tự tính cho section Đánh giá KPI/thưởng */

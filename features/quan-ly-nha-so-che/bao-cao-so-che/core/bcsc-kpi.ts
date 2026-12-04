@@ -62,21 +62,35 @@ export function computeKpiPhanTramChenhLech(thucTe: number, mucTieu: number): nu
   return ((thucTe - mucTieu) / mucTieu) * 100;
 }
 
-/** Tên phẩm cấp tính vào «Số lượng thùng xuất khẩu» (so khớp không phân biệt hoa thường). */
-const PHAM_CAP_XUAT_KHAU = new Set(['nải', 'cp']);
+/**
+ * Phẩm cấp mặc định tính vào «Số lượng thùng xuất khẩu» khi farm chưa cài danh sách riêng
+ * (`fp_var_bcsc_kpi_muc_tieu.pham_cap_xuat_khau`, migration 121).
+ */
+export const BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH: readonly string[] = ['Nải', 'CP'];
 
-function chuanHoaTenPhamCap(ten: string | null | undefined): string {
+/** Chuẩn hoá tên phẩm cấp để so khớp: NFC, bỏ khoảng trắng hai đầu, chữ thường («18KG» = «18kg»). */
+export function chuanHoaTenPhamCap(ten: string | null | undefined): string {
   return String(ten ?? '').normalize('NFC').trim().toLowerCase();
+}
+
+/** Danh sách cài đặt → tập tên đã chuẩn hoá; null / rỗng → mặc định Nải + CP. */
+function tapPhamCapXuatKhau(danhSach: readonly string[] | null | undefined): Set<string> {
+  const ten = (danhSach ?? []).map(chuanHoaTenPhamCap).filter(Boolean);
+  return new Set(ten.length > 0 ? ten : BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH.map(chuanHoaTenPhamCap));
 }
 
 type PhamCapRowNguon = Pick<PhamCapRowFormValues, 'ten_pham_cap' | 'so_thung' | 'so_tham_chieu'> &
   Partial<Pick<PhamCapRowFormValues, 'so_thung_quy_doi' | 'he_so_quy_doi' | 'ghi_chu'>>;
 
 /**
- * Thực tế KPI hàng 3 «Số lượng thùng xuất khẩu» = % Nải + % CP — cột «Tỷ lệ %» (theo kg) của bảng phẩm cấp.
- * Chưa có kg nào → null.
+ * Thực tế KPI hàng 3 «Số lượng thùng xuất khẩu» = tổng cột «Tỷ lệ %» (theo kg) của các phẩm cấp trong
+ * `phamCapXuatKhau` (cài đặt farm × ngày; null = mặc định Nải + CP). Chưa có kg nào → null.
  */
-export function computeTyLeXuatKhauPct(rows: readonly PhamCapRowNguon[] | null | undefined): number | null {
+export function computeTyLeXuatKhauPct(
+  rows: readonly PhamCapRowNguon[] | null | undefined,
+  phamCapXuatKhau?: readonly string[] | null
+): number | null {
+  const tap = tapPhamCapXuatKhau(phamCapXuatKhau);
   const formRows: PhamCapRowFormValues[] = (rows ?? []).map((r) => ({
     ten_pham_cap: r.ten_pham_cap ?? '',
     so_tham_chieu: Number(r.so_tham_chieu) || 0,
@@ -88,7 +102,7 @@ export function computeTyLeXuatKhauPct(rows: readonly PhamCapRowNguon[] | null |
   const enriched = enrichPhamCapRowsWithDerived(formRows);
   if (!enriched.some((r) => r.tong_kg > EPS)) return null;
   return enriched
-    .filter((r) => PHAM_CAP_XUAT_KHAU.has(chuanHoaTenPhamCap(r.ten_pham_cap)))
+    .filter((r) => tap.has(chuanHoaTenPhamCap(r.ten_pham_cap)))
     .reduce((sum, r) => sum + r.ty_le_pct, 0);
 }
 
@@ -297,7 +311,7 @@ function computePresetDanhGia(
 export function buildBaoCaoSoCheKpiThuongPresetSources(
   kpis: BcscKpiComputed,
   danhGiaLoiQcPct: number | null,
-  /** % Nải + % CP theo kg (`computeTyLeXuatKhauPct`). */
+  /** % theo kg các phẩm cấp xuất khẩu của farm (`computeTyLeXuatKhauPct`, mặc định Nải + CP). */
   tyLeXuatKhauPct: number | null,
   /** Phiếu dự báo SL đóng thùng cùng ngày + nhà sơ chế — mục tiêu dòng Tỷ lệ thu hồi. */
   dbdt: FarmDuBaoSlDongThung | null,
@@ -326,7 +340,7 @@ export function buildBaoCaoSoCheKpiThuongPresetSources(
       mucTieuCaiDat: mucTieuCaiDat?.loi ?? null,
     },
     {
-      // Số lượng thùng xuất khẩu: % Nải + % CP so với mục tiêu (mặc định 85%), Đạt (có thưởng) từ ngưỡng (mặc định 80%).
+      // Số lượng thùng xuất khẩu: % phẩm cấp XK của farm (mặc định Nải + CP) so với mục tiêu (mặc định 85%), Đạt (có thưởng) từ ngưỡng (mặc định 80%).
       thucTeValue: tyLeXuatKhauPct != null && Number.isFinite(tyLeXuatKhauPct) ? tyLeXuatKhauPct : null,
       isHigherBetter: true,
       mucTieuCaiDat: mucTieuCaiDat?.xuatKhau ?? BCSC_XUAT_KHAU.mucTieuPct,

@@ -17,7 +17,7 @@ interface KpiPreset {
 export const BCSC_KPI_THUONG_PRESETS: readonly KpiPreset[] = [
   { ten_hang_muc: 'Năng suất sơ chế',    don_vi_tinh: 'thùng', muc_tieu: '3,5'  },
   { ten_hang_muc: 'Tỷ lệ nải chuỗi lỗi', don_vi_tinh: '%',     muc_tieu: '1'    },
-  { ten_hang_muc: 'Số lượng thùng xuất khẩu', don_vi_tinh: '%', muc_tieu: '85' }, // % Nải + % CP (tự tính)
+  { ten_hang_muc: 'Số lượng thùng xuất khẩu', don_vi_tinh: '%', muc_tieu: '85' }, // % phẩm cấp XK theo cài đặt farm, mặc định Nải + CP (tự tính)
   { ten_hang_muc: 'Tỷ lệ thu hồi',       don_vi_tinh: 'thùng', muc_tieu: ''     }, // mục tiêu = số thùng dự báo ĐBĐT (tự lấy), cho thưởng vượt công nhân
 ] as const;
 

@@ -64,15 +64,16 @@ function buildKpiSnapshot(
     phamCapTotals.tong_kg,
     bcsc.tong_luong
   );
+  // Cùng mục tiêu + phẩm cấp XK theo farm × ngày như form / chi tiết phiếu.
+  const mucTieuCaiDat = mucTieuKpiTheoNgay(kpiMucTieuCaiDat, bcsc.id_chi_nhanh, bcsc.ngay);
   const presetSources = buildBaoCaoSoCheKpiThuongPresetSources(
     kpis,
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
-    computeTyLeXuatKhauPct(bcsc.pham_cap),
+    computeTyLeXuatKhauPct(bcsc.pham_cap, mucTieuCaiDat?.phamCapXuatKhau),
     // Dòng Tỷ lệ thu hồi chỉ dùng cho thưởng vượt công nhân — thống kê không tính (lọc ngay dưới).
     null,
     null,
-    // Cùng mục tiêu theo farm × ngày như form / chi tiết phiếu (dòng thùng xuất khẩu thay đổi theo farm).
-    mucTieuKpiTheoNgay(kpiMucTieuCaiDat, bcsc.id_chi_nhanh, bcsc.ngay)
+    mucTieuCaiDat
   );
   const enriched = enrichBaoCaoSoCheKpiThuongRows(rawRows, presetSources).filter(
     (r, i) => !(i === BCSC_KPI_PRESET_COUNT && r.ten_hang_muc === BCSC_THU_HOI.tenHangMuc)
