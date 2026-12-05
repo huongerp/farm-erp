@@ -7,7 +7,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
-import { CalendarDays, FileSpreadsheet, ListOrdered, Printer, Scale } from 'lucide-react';
+import { CalendarDays, FileSpreadsheet, ListChecks, ListOrdered, Printer, Scale } from 'lucide-react';
 import GenericDrawer from '../../../../../components/shared/GenericDrawer';
 import DetailSection from '../../../../../components/shared/DetailSection';
 import DetailField from '../../../../../components/shared/DetailField';
@@ -21,6 +21,9 @@ import { cn, formatNumberVN, formatYmdToDisplay } from '../../../../../lib/utils
 import type { DgdvPhieuDayDu } from '../../core/types';
 import { tongPhieu } from '../../core/bang-tinh';
 import { nhanTuanFarm } from '../../core/tuan';
+import { dongLoiTuPhieu, tongHopTheoLyDo } from '../../core/nhom-loi';
+import { useLyDoDgdv, useNhomLoiDgdv } from '../../hooks/use-danh-muc-dgdv';
+import BangTheoLyDo from './BangTheoLyDo';
 import type { DgdvNgayChiNhanh } from '../../core/tong-hop';
 import { useDungLuoi } from '../../hooks/use-dung-luoi';
 import { useDgdvPermissions } from '../../hooks/use-danh-gia-dau-vao-permissions';
@@ -51,6 +54,23 @@ interface DongChuyen {
   phieu: DgdvPhieuDayDu;
 }
 
+/** Tên kỹ thuật cân mẫu; phiếu cũ chưa chọn → người tạo phiếu, in nghiêng. */
+const TenKyThuat: React.FC<{ p: DgdvPhieuDayDu }> = ({ p }) =>
+  p.ten_ky_thuat ? (
+    <span className="text-foreground">{p.ten_ky_thuat}</span>
+  ) : p.ten_nguoi_tao ? (
+    <span className="italic text-muted-foreground">{p.ten_nguoi_tao}</span>
+  ) : (
+    <span className="text-muted-foreground">—</span>
+  );
+
+const OSoCanMau: React.FC<{ nhan: string; so: string; dam?: boolean }> = ({ nhan, so, dam }) => (
+  <div className="rounded-lg bg-muted/40 px-2 py-1.5">
+    <p className="m-0 text-2xs text-muted-foreground">{nhan}</p>
+    <p className={cn('m-0 text-sm tabular-nums', dam ? 'font-semibold text-primary' : 'text-foreground')}>{so}</p>
+  </div>
+);
+
 const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruongLoc, onClose }) => {
   const { t } = useTranslation();
   const { canToggleTrangThai, canNhapLuoi } = useDgdvPermissions();
@@ -65,6 +85,11 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
     [dsPhieu]
   );
   const phieuMo = moPhieuId ? dsPhieuGoc.find((p) => p.id === moPhieuId) : undefined;
+
+  /** Số buồng theo từng lý do cả ngày (Rệp sáp 7, 6 nải 4…) — tính từ ô của phiếu đã lọc tổ trưởng. */
+  const { data: dsLyDo = [] } = useLyDoDgdv();
+  const { data: dsNhom = [] } = useNhomLoiDgdv();
+  const kqLyDo = useMemo(() => tongHopTheoLyDo(dongLoiTuPhieu(dsPhieu), dsLyDo, dong.tongThu), [dsPhieu, dsLyDo, dong.tongThu]);
 
   /**
    * Chuyến có cân mẫu buồng trong ngày + dòng tổng cộng (Σ buồng, Σ kg, bình quân = Σkg / Σbuồng).
@@ -199,12 +224,43 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
             count={canMau.ds.length}
             contentMode="raw"
           >
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-sm min-w-[36rem]">
+            {/* Điện thoại: mỗi chuyến một thẻ; desktop: bảng. */}
+            <ul className="md:hidden m-0 list-none p-0 divide-y divide-border rounded-lg border border-border">
+              {canMau.ds.map((p) => (
+                <li key={p.id} className="px-3 py-2.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-semibold">{t('danhGiaDauVao.detail.tieuDeChuyen', { chuyen: p.chuyen })}</span>
+                    <span className="text-caption tabular-nums text-muted-foreground">{p.gio_can_mau ?? '—'}</span>
+                  </div>
+                  <p className="m-0 mt-0.5 text-caption text-muted-foreground break-words">
+                    {t('danhGiaDauVao.tongHop.colKyThuat')}: <TenKyThuat p={p} />
+                  </p>
+                  <div className="mt-1.5 grid grid-cols-3 gap-2 text-center">
+                    <OSoCanMau nhan={t('danhGiaDauVao.tongHop.soBuongNgan')} so={formatNumberVN(p.so_buong_can_mau)} />
+                    <OSoCanMau nhan={t('danhGiaDauVao.tongHop.tongKgNgan')} so={formatNumberVN(p.tong_can_nang_mau)} />
+                    <OSoCanMau
+                      nhan={t('danhGiaDauVao.tongHop.binhQuanNgan')}
+                      so={formatNumberVN(p.tong_can_nang_mau / p.so_buong_can_mau, { maxFractionDigits: 2 })}
+                    />
+                  </div>
+                </li>
+              ))}
+              <li className="bg-muted/20 px-3 py-2.5">
+                <p className="m-0 text-sm font-semibold text-primary">{t('danhGiaDauVao.tongHop.tongCongCanMau')}</p>
+                <div className="mt-1.5 grid grid-cols-3 gap-2 text-center">
+                  <OSoCanMau nhan={t('danhGiaDauVao.tongHop.soBuongNgan')} so={formatNumberVN(canMau.tongBuong)} dam />
+                  <OSoCanMau nhan={t('danhGiaDauVao.tongHop.tongKgNgan')} so={formatNumberVN(canMau.tongKg)} dam />
+                  <OSoCanMau nhan={t('danhGiaDauVao.tongHop.binhQuanNgan')} so={formatNumberVN(canMau.binhQuan, { maxFractionDigits: 2 })} dam />
+                </div>
+              </li>
+            </ul>
+            <div className="hidden md:block overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/50 border-b border-border">
                     <th className="px-3 py-2 text-left font-medium">{t('danhGiaDauVao.store.colChuyen')}</th>
                     <th className="px-3 py-2 text-left font-medium">{t('danhGiaDauVao.tongHop.colGioCan')}</th>
+                    <th className="px-3 py-2 text-left font-medium">{t('danhGiaDauVao.tongHop.colKyThuat')}</th>
                     <th className="px-3 py-2 text-right font-medium">{t('danhGiaDauVao.form.soBuongCanMau')}</th>
                     <th className="px-3 py-2 text-right font-medium">{t('danhGiaDauVao.form.tongCanNangMau')}</th>
                     <th className="px-3 py-2 text-right font-medium">{t('danhGiaDauVao.form.binhQuanBuong')}</th>
@@ -215,6 +271,9 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
                     <tr key={p.id} className="border-b border-border/80 last:border-0">
                       <td className="px-3 py-2 text-sm font-medium">{t('danhGiaDauVao.detail.tieuDeChuyen', { chuyen: p.chuyen })}</td>
                       <td className="px-3 py-2 text-sm tabular-nums text-muted-foreground">{p.gio_can_mau ?? '—'}</td>
+                      <td className="px-3 py-2 text-sm">
+                        <TenKyThuat p={p} />
+                      </td>
                       <td className="px-3 py-2 text-right text-sm tabular-nums">{formatNumberVN(p.so_buong_can_mau)}</td>
                       <td className="px-3 py-2 text-right text-sm tabular-nums">{formatNumberVN(p.tong_can_nang_mau)}</td>
                       <td className="px-3 py-2 text-right text-sm tabular-nums">
@@ -223,7 +282,7 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
                     </tr>
                   ))}
                   <tr className="border-t border-border bg-muted/20">
-                    <td className="px-3 py-2 text-sm font-semibold text-primary" colSpan={2}>
+                    <td className="px-3 py-2 text-sm font-semibold text-primary" colSpan={3}>
                       {t('danhGiaDauVao.tongHop.tongCongCanMau')}
                     </td>
                     <td className="px-3 py-2 text-right text-sm font-semibold tabular-nums text-primary">
@@ -241,6 +300,15 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
             </div>
           </GenericSubTableSection>
         )}
+
+        <GenericSubTableSection
+          title={t('danhGiaDauVao.lyDo.titleNgay')}
+          icon={<ListChecks size={14} className="text-primary" />}
+          count={kqLyDo.length}
+          contentMode="raw"
+        >
+          <BangTheoLyDo ds={kqLyDo} dsNhom={dsNhom} anTiLe />
+        </GenericSubTableSection>
 
         <DetailSection title={t('danhGiaDauVao.tongHop.sectionLuoi')} variant="primary">
           {luoi ? <DgdvLuoiNgayTable luoi={luoi} canhBao={canhBao} /> : <p className="m-0 text-sm text-muted-foreground">{t('danhGiaDauVao.bang.khongCoDuLieu')}</p>}

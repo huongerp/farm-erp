@@ -1,11 +1,11 @@
 /**
  * Xuất Excel tab «Tỷ lệ lỗi» qua ExportDialog: MỘT sheet phẳng gồm dòng tổng theo nhóm (kể cả «Chưa phân
- * loại» nếu có) rồi các dòng theo lô × nhóm (nhãn «<tên lô> — <tên nhóm>»). Số lấy nguyên từ core/nhom-loi —
+ * loại» nếu có), các dòng theo lô × nhóm (nhãn «<tên lô> — <tên nhóm>»), rồi từng lý do («Lý do: Rệp sáp»). Số lấy nguyên từ core/nhom-loi —
  * không cộng lại; % làm tròn 1 chữ số như `utils/export-tong-hop`.
  */
 import type { TFunction } from 'i18next';
 import type { ExportColumn } from '../../../../components/shared/LazyExportDialog';
-import type { KqNhomLoi, KqNhomLoiLo, KqNhomLoiTong } from '../core/nhom-loi';
+import type { KqLyDo, KqNhomLoi, KqNhomLoiLo, KqNhomLoiTong } from '../core/nhom-loi';
 import type { VarDgdvNhomLoi } from '../core/types';
 
 /** % làm tròn 1 chữ số; không tính được → '' (ô trống). */
@@ -51,7 +51,8 @@ export function dongXuatTiLeLoi(
   loRows: readonly KqNhomLoiLo[],
   dsNhom: readonly VarDgdvNhomLoi[],
   tenLo: (id: string) => string,
-  t: TFunction
+  t: TFunction,
+  dsLyDo: readonly KqLyDo[] = []
 ): Record<string, unknown>[] {
   const ds: Record<string, unknown>[] = kq.dsNhom.map((n) => dongNhom(n, n.ten));
   const tenChua = t('danhGiaDauVao.tiLeLoi.chuaPhanLoai');
@@ -78,6 +79,16 @@ export function dongXuatTiLeLoi(
       const o = lo.theoNhom[''];
       if (o && o.soDanhGia + o.soHuy > 0) ds.push(dongOLo(ten, tenChua, o.soDanhGia, o.soHuy));
     }
+  }
+  for (const d of dsLyDo) {
+    ds.push({
+      nhom: t('danhGiaDauVao.lyDo.nhanXuat', { ten: d.ten }),
+      so_danh_gia: d.soDanhGia,
+      so_huy: d.soHuy,
+      tong: d.tong,
+      ti_le_thu: pt(d.tiLeTrenThu),
+      ti_le_loi: '',
+    });
   }
   return ds;
 }

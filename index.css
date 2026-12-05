@@ -604,3 +604,12 @@ html[data-text-size="large"] { font-size: 18px; }
     text-align: left;
   }
 }
+
+/* Ẩn thanh cuộn nhưng vẫn cuộn được (thanh tab / chip lọc cuộn ngang trên điện thoại). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

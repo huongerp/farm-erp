@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import { Edit, Plus, Power } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import { cn } from '../../../../lib/utils';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import type { Branch } from '../../../he-thong/chi-nhanh/core/types';
 import { tinhDinhMucPhen } from '../core/dinh-muc';
 import type { HoPhen } from '../core/types';
@@ -20,11 +21,12 @@ interface Props {
   canManage: boolean;
 }
 
-const iconBtn = 'p-1.5 rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30';
+const iconBtn = 'inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30';
 
 /** Tab «Cài đặt hồ»: hồ pha phèn theo NSC — cơ sở tính định mức phèn của nhật ký. */
 const CaiDatHoTab: React.FC<Props> = ({ branches, viewAll, allowedBranchIds, scopeLoading, canManage }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const { data: hoList = [], isLoading } = useHoList(viewAll, allowedBranchIds, !scopeLoading);
   const doiTrangThai = useDoiTrangThaiHo();
   const [form, setForm] = useState<{ item: HoPhen | null; idChiNhanh?: string } | null>(null);
@@ -64,6 +66,61 @@ const CaiDatHoTab: React.FC<Props> = ({ branches, viewAll, allowedBranchIds, sco
                 {t('nkpp.ho.dinhMucNsc', { lan1: formatKg(g.dm.lan1), moiLan: formatKg(g.dm.moiLanSau), tong: formatKg(g.dm.tongNgay) })}
               </span>
             </header>
+            {isMobile ? (
+              <div className="flex flex-col gap-2.5 p-3">
+                {g.ho.map((h) => {
+                  const o = (nhan: string, giaTri: string) => (
+                    <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
+                      <div className="text-caption text-muted-foreground">{nhan}</div>
+                      <div className="text-sm font-medium tabular-nums">{giaTri}</div>
+                    </div>
+                  );
+                  return (
+                    <div key={h.id} className={cn('bg-card rounded-xl border p-3.5', !h.dang_dung && 'opacity-50')}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold">{h.ten_ho}</div>
+                          <div className="text-caption text-muted-foreground">
+                            {t(h.dang_dung ? 'nkpp.ho.dangDung' : 'nkpp.ho.ngungDung')}
+                          </div>
+                        </div>
+                        {canManage && (
+                          <div className="flex shrink-0 items-center">
+                            <button
+                              type="button"
+                              className={cn(iconBtn, 'text-primary')}
+                              onClick={() => setForm({ item: h })}
+                              aria-label={t('common.edit')}
+                              title={t('common.edit')}
+                            >
+                              <Edit size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className={cn(iconBtn, h.dang_dung ? 'text-rose-500' : 'text-emerald-600')}
+                              disabled={doiTrangThai.isPending}
+                              onClick={() => doiTrangThai.mutate({ id: h.id, dangDung: !h.dang_dung })}
+                              aria-label={t(h.dang_dung ? 'nkpp.ho.ngungDungNut' : 'nkpp.ho.batLaiNut')}
+                              title={t(h.dang_dung ? 'nkpp.ho.ngungDungNut' : 'nkpp.ho.batLaiNut')}
+                            >
+                              <Power size={16} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div className="mt-2.5 grid grid-cols-2 gap-2">
+                        {o(t('nkpp.ho.theTichXan'), formatKg(h.the_tich_xan_m3))}
+                        {o(t('nkpp.ho.theTichTia'), formatKg(h.the_tich_tia_m3))}
+                        {o(t('nkpp.ho.boSungXan'), formatKg(h.bo_sung_xan_kg))}
+                        {o(t('nkpp.ho.boSungTia'), formatKg(h.bo_sung_tia_kg))}
+                        {o(t('nkpp.ho.tyLeGLit'), formatKg(h.ty_le_g_lit))}
+                        {o(t('nkpp.ho.tyLeDauCa'), formatKg(h.ty_le_dau_ca))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -118,6 +175,7 @@ const CaiDatHoTab: React.FC<Props> = ({ branches, viewAll, allowedBranchIds, sco
                 </tbody>
               </table>
             </div>
+            )}
             {canManage && (
               <div className="px-3 py-2 border-t border-border">
                 <button

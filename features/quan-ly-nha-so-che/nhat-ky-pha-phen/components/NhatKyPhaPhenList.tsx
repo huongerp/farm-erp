@@ -175,7 +175,7 @@ const NhatKyPhaPhenList: React.FC<Props> = ({
           {formatYmdToDisplay(item.ngay)}
           {item.ten_chi_nhanh ? ` · ${item.ten_chi_nhanh}` : ''}
         </h4>
-        <div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1.5">
+        <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5">
           {nhan(t('nkpp.col.tongPhen'), formatKg(item.tong_thuc_te))}
           {nhan(t('nkpp.col.dinhMuc'), formatKg(item.tong_dinh_muc))}
           {nhan(t('nkpp.col.chenhLech'), formatChenhLech(item.chenh_lech), mauChenhLech(item.chenh_lech))}

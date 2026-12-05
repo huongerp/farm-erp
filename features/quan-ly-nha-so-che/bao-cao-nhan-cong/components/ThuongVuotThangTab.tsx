@@ -7,6 +7,7 @@ import Select from '../../../../components/ui/Select';
 import EmptyState from '../../../../components/shared/EmptyState';
 import ErrorState from '../../../../components/shared/ErrorState';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { cn, formatDateTime, formatNumberVN, formatYmdToDisplay } from '../../../../lib/utils';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import { docHeSo, lyDoChuaTinhVuot, quyVuotNgay, type DongThuongThang } from '../core/thuong-vuot-thung';
@@ -51,7 +52,7 @@ const OKi: React.FC<{ dong: DongThuongThang; disabled: boolean; onLuu: (ki: numb
       onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
       onClick={(e) => e.stopPropagation()}
       aria-label={`${t('baoCaoNhanCong.vuot.colKi')} — ${dong.ho_ten}`}
-      className={cn('h-8 w-16 rounded-md border bg-background px-1.5 text-right text-sm', loi ? 'border-rose-500' : 'border-border', dong.ki !== 1 && 'font-semibold text-amber-700 dark:text-amber-400')}
+      className={cn('h-10 sm:h-8 w-20 sm:w-16 rounded-md border bg-background px-1.5 text-right text-sm', loi ? 'border-rose-500' : 'border-border', dong.ki !== 1 && 'font-semibold text-amber-700 dark:text-amber-400')}
     />
   );
 };
@@ -59,6 +60,7 @@ const OKi: React.FC<{ dong: DongThuongThang; disabled: boolean; onLuu: (ki: numb
 /** Tab «Thưởng vượt tháng»: cộng thưởng vượt thùng từng ngày của mỗi công nhân trong tháng × Ki. */
 const ThuongVuotThangTab: React.FC = () => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const thangParam = searchParams.get('thang');
   const thang = thangParam && /^\d{4}-\d{2}$/.test(thangParam) ? thangParam : thangHienTai();
@@ -132,6 +134,85 @@ const ThuongVuotThangTab: React.FC = () => {
     if (options.length === 0) return <EmptyState title={t('baoCaoNhanCong.vuot.chuaCoNhaSoChe')} />;
     if (bang.isError) return <ErrorState onRetry={bang.refetch} />;
     if (ds.length === 0) return <EmptyState title={t('baoCaoNhanCong.vuot.thangTrong')} />;
+    if (isMobile) {
+      const o = (nhan: string, giaTri: string) => (
+        <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
+          <div className="text-caption text-muted-foreground">{nhan}</div>
+          <div className="text-sm font-medium tabular-nums">{giaTri}</div>
+        </div>
+      );
+      return (
+        <div className={cn('flex flex-col gap-2.5 transition-opacity', bang.isFetching && 'opacity-60')}>
+          {ds.map((d, i) => {
+            const mo = moRong === d.khoa;
+            return (
+              <div key={d.khoa} className="bg-card rounded-xl border p-3.5">
+                <button
+                  type="button"
+                  className="flex w-full items-start justify-between gap-2 text-left"
+                  onClick={() => setMoRong(mo ? null : d.khoa)}
+                  aria-expanded={mo}
+                >
+                  <span className="min-w-0">
+                    <span className="inline-flex items-center gap-1 text-sm font-semibold">
+                      {mo ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      {i + 1}. {d.ho_ten}
+                    </span>
+                    <span className="block text-caption text-muted-foreground">
+                      {[d.vi_tri, d.chuyen.map((l) => t(`baoCaoNhanCong.chuyen.${l}`)).join(' · ')].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {formatNumberVN(d.tien)}
+                  </span>
+                </button>
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  {o(t('baoCaoNhanCong.vuot.colSoNgay'), String(d.soNgay))}
+                  {o(t('baoCaoNhanCong.vuot.colGioTinh'), fmt2(d.gioCong))}
+                  {o(t('baoCaoNhanCong.vuot.colThungQuyDoi'), fmt2(d.thungVuotQuyDoi))}
+                  {o(t('baoCaoNhanCong.vuot.colTruocKi'), formatNumberVN(Math.round(d.tienTruocKi)))}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-caption text-muted-foreground">{t('baoCaoNhanCong.vuot.colKi')}</span>
+                  <OKi
+                    dong={d}
+                    disabled={!coQuyenKi}
+                    onLuu={(ki) => luuKi.mutate({ idChiNhanh, thang, khoa: d.khoa, hoTen: d.ho_ten, idNhanVien: d.id_nhan_vien, heSoLoi: ki })}
+                  />
+                </div>
+                {mo && (
+                  <div className="mt-2.5 flex flex-col gap-1.5 border-t border-border/60 pt-2.5">
+                    {d.ngay.map((n, j) => (
+                      <div key={j} className="rounded-lg bg-muted/30 px-2.5 py-1.5 text-caption">
+                        <div className="flex items-center justify-between gap-2 font-medium">
+                          <span>{formatYmdToDisplay(n.ngay)} · {t(`baoCaoNhanCong.chuyen.${n.loai_chuyen}`)} · {t('baoCaoNhanCong.nsNhom.nhomN', { n: n.soNhom })}</span>
+                          <span className="tabular-nums">{formatNumberVN(Math.round(n.tien))}</span>
+                        </div>
+                        <div className="text-muted-foreground">{moTaQuyNgay(n.ngay)}</div>
+                        <div className="tabular-nums text-muted-foreground">
+                          {t('baoCaoNhanCong.vuot.colGioTinh')}: {fmt2(n.gioCong)} · {t('baoCaoNhanCong.vuot.colThungQuyDoi')}: {fmt2(n.thungVuotQuyDoi)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <div className="rounded-xl border bg-muted/60 p-3.5">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold">{t('baoCaoNhanCong.vuot.tongCongNhan', { n: ds.length })}</span>
+              <span className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatNumberVN(tong.tien)}</span>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              {o(t('baoCaoNhanCong.vuot.colGioTinh'), fmt2(tong.gio))}
+              {o(t('baoCaoNhanCong.vuot.colThungQuyDoi'), fmt2(tong.thung))}
+              {o(t('baoCaoNhanCong.vuot.colTruocKi'), formatNumberVN(Math.round(tong.truocKi)))}
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className={cn('overflow-x-auto rounded-lg border border-border transition-opacity', bang.isFetching && 'opacity-60')}>
         <table className="w-full border-collapse text-sm">

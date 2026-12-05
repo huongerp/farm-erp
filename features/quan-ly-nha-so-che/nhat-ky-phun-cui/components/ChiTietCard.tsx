@@ -43,7 +43,7 @@ const ChiTietCard: React.FC<Props> = ({ item, isSelected, onView }) => {
         </span>
       </div>
       <p className="text-sm mt-1.5 truncate">{thuoc || '—'}</p>
-      <div className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1.5">
+      <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1.5">
         {nhan(t('nkpc.chiTiet.col.nongDo'), item.nong_do != null ? `${formatSo(item.nong_do)} ${item.don_vi}` : '')}
         {nhan(t('nkpc.chiTiet.col.luongNuoc'), formatSo(item.luong_nuoc_lit))}
         {nhan(

@@ -18,12 +18,12 @@ async function mapTenNhanVien(): Promise<Map<string, string>> {
   return new Map(employees.map((e) => [String(e.id), e.ho_ten]));
 }
 
-const tenTheoId = (m: Map<string, string>, id: string | null) => (id ? (m.get(id) ?? null) : null);
+const tenTheoId = (m: Map<string, string>, id: string | null | undefined) => (id ? (m.get(id) ?? null) : null);
 
 async function enrichNguoiTao<T extends FarmDgdv>(items: T[]): Promise<T[]> {
   if (items.length === 0) return items;
   const m = await mapTenNhanVien();
-  return items.map((it) => ({ ...it, ten_nguoi_tao: tenTheoId(m, it.id_nguoi_tao) }));
+  return items.map((it) => ({ ...it, ten_nguoi_tao: tenTheoId(m, it.id_nguoi_tao), ten_ky_thuat: tenTheoId(m, it.id_ky_thuat) }));
 }
 
 async function enrichPhieu(items: DgdvPhieuDayDu[]): Promise<DgdvPhieuDayDu[]> {
@@ -32,6 +32,7 @@ async function enrichPhieu(items: DgdvPhieuDayDu[]): Promise<DgdvPhieuDayDu[]> {
   return items.map((p) => ({
     ...p,
     ten_nguoi_tao: tenTheoId(m, p.id_nguoi_tao),
+    ten_ky_thuat: tenTheoId(m, p.id_ky_thuat),
   }));
 }
 

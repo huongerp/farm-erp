@@ -175,7 +175,7 @@ const ChiTietLoiTab: React.FC = () => {
       <p className="text-xs text-muted-foreground mt-1.5 truncate">
         {[tenDonViChiuTn(d, t), d.ten_nhom_nguyen_nhan, d.ten_loai_loi].filter(Boolean).join(' · ')}
       </p>
-      <div className="mt-2 grid grid-cols-3 gap-x-3 text-sm">
+      <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-2 text-sm">
         <div>
           <div className="text-xs text-muted-foreground">{t('phanAnhKhachHang.col.thungLoi')}</div>
           <div className="font-semibold tabular-nums">

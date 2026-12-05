@@ -13,6 +13,8 @@ import { tuoiChuoiTuan } from '../../core/tuan';
 import { styleTieuDeCot } from '../../utils/mau-day';
 import { tomTatChuyenLuoi } from '../../utils/export-luoi';
 import { nhanTiLeKsc } from '../../utils/export-danh-sach';
+import { dongLoiTuPhieu, tongHopTheoLyDo } from '../../core/nhom-loi';
+import { useLyDoDgdv } from '../../hooks/use-danh-muc-dgdv';
 
 // ~47 cột (11 màu × 4) trên A4 ngang: tiêu đề phụ nhãn ngắn, ô chữ được ngắt giữa từ (`anywhere` hạ bề rộng tối
 // thiểu) để bảng luôn vừa khổ thay vì tràn mất cột cuối; ô số giữ bề rộng (`break-words` chỉ ngắt khi bị ép).
@@ -156,16 +158,17 @@ const CanMauIn: React.FC<{ luoi: DgdvLuoiNgay }> = ({ luoi }) => {
       kg: formatNumberVN(kg, { maxFractionDigits: 2 }),
       bq: formatNumberVN(kg / soBuong, { maxFractionDigits: 2 }),
     });
-  const gio = (g: string | null) => (g ? ` · ${t('danhGiaDauVao.preview.canMauGio', { gio: g })}` : '');
+  const gio = (g: string | null, kt: string | null) =>
+    (g ? ` · ${t('danhGiaDauVao.preview.canMauGio', { gio: g })}` : '') + (kt ? ` · ${t('danhGiaDauVao.preview.canMauKyThuat', { ten: kt })}` : '');
   const nhieuChuyen = luoi.chuyen === 0 && luoi.dsChuyen.length > 1;
   let noiDung: string;
   if (!nhieuChuyen) {
     const c = ds[0];
-    noiDung = so(c.so_buong_can_mau, c.tong_can_nang_mau) + gio(c.gio_can_mau);
+    noiDung = so(c.so_buong_can_mau, c.tong_can_nang_mau) + gio(c.gio_can_mau, c.ten_ky_thuat);
   } else {
     const tungChuyen = ds.map(
       (c) =>
-        `${t('danhGiaDauVao.detail.tieuDeChuyen', { chuyen: c.chuyen })}: ${so(c.so_buong_can_mau, c.tong_can_nang_mau)}${gio(c.gio_can_mau)}`
+        `${t('danhGiaDauVao.detail.tieuDeChuyen', { chuyen: c.chuyen })}: ${so(c.so_buong_can_mau, c.tong_can_nang_mau)}${gio(c.gio_can_mau, c.ten_ky_thuat)}`
     );
     const tongBuong = ds.reduce((s, c) => s + c.so_buong_can_mau, 0);
     const tongKg = ds.reduce((s, c) => s + c.tong_can_nang_mau, 0);
@@ -175,6 +178,45 @@ const CanMauIn: React.FC<{ luoi: DgdvLuoiNgay }> = ({ luoi }) => {
     <p className="text-center m-0 mb-2">
       <span className="font-semibold">{t('danhGiaDauVao.preview.canMau')}</span> {noiDung}
     </p>
+  );
+};
+
+/**
+ * Tổng số buồng theo từng lý do dưới lưới: «Đánh giá: Rệp sáp 7 · 6 nải 4» và «Lý do huỷ: Thiếu size 1».
+ * Cùng luật đếm tab «Tỷ lệ lỗi» (ô ghép nhiều lỗi tính đủ cho mỗi lỗi; ô Đánh giá đếm cả buồng huỷ của dòng).
+ */
+const TongLyDoIn: React.FC<{ luoi: DgdvLuoiNgay }> = ({ luoi }) => {
+  const { t } = useTranslation();
+  const { data: dsLyDo = [] } = useLyDoDgdv();
+  const ds = tongHopTheoLyDo(
+    dongLoiTuPhieu([
+      {
+        ngay: luoi.ngay,
+        id_chi_nhanh: luoi.id_chi_nhanh,
+        lo: luoi.nhomToTruong.flatMap((g) => g.lo.map((lo) => ({ id_lo: lo.id_lo, dong: lo.dong.flatMap((d) => Object.values(d.o)) }))),
+      },
+    ]),
+    dsLyDo,
+    luoi.tongThu
+  );
+  const dg = ds.filter((d) => d.soDanhGia > 0).sort((a, b) => b.soDanhGia - a.soDanhGia || a.ten.localeCompare(b.ten, 'vi'));
+  const huy = ds.filter((d) => d.soHuy > 0).sort((a, b) => b.soHuy - a.soHuy || a.ten.localeCompare(b.ten, 'vi'));
+  if (dg.length === 0 && huy.length === 0) return null;
+  return (
+    <div className="mt-2 text-[0.82em]">
+      {dg.length > 0 && (
+        <p className="m-0">
+          <span className="font-semibold">{t('danhGiaDauVao.preview.tongDanhGia')}</span>{' '}
+          {dg.map((d) => `${d.ten} ${formatNumberVN(d.soDanhGia)}`).join(' · ')}
+        </p>
+      )}
+      {huy.length > 0 && (
+        <p className="m-0">
+          <span className="font-semibold">{t('danhGiaDauVao.preview.tongLyDoHuy')}</span>{' '}
+          {huy.map((d) => `${d.ten} ${formatNumberVN(d.soHuy)}`).join(' · ')}
+        </p>
+      )}
+    </div>
   );
 };
 
@@ -242,6 +284,7 @@ const DgdvPreviewContent: React.FC<{ dsKhoi: DgdvKhoiNgay[]; chuyen?: number }> 
               {tomTat && <p className="text-center m-0 mb-2">{tomTat}</p>}
               <CanMauIn luoi={luoi} />
               <LuoiIn luoi={luoi} />
+              <TongLyDoIn luoi={luoi} />
               <GhiChuIn luoi={luoi} />
               <HangKyTen
                 labels={[

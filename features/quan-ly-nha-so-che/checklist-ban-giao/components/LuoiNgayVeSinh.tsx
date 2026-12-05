@@ -42,7 +42,7 @@ const LuoiNgayVeSinh: React.FC<Props> = ({ dong, idPhieu, tuan, coTheSua }) => {
             title={coLich ? undefined : t('checklistBanGiao.vs.khongLich')}
             aria-label={`${nhanThu(thu)} ${dinhDang}`}
             className={cn(
-              'flex h-14 min-w-0 flex-col items-center justify-center rounded-lg border text-[11px] leading-tight transition-all',
+              'flex h-14 min-w-0 flex-col items-center justify-center rounded-lg border text-caption leading-tight transition-all',
               bam && 'active:scale-95',
               !coLich &&
                 'border-dashed border-border bg-[repeating-linear-gradient(135deg,transparent,transparent_4px,rgb(0_0_0/0.05)_4px,rgb(0_0_0/0.05)_8px)] text-muted-foreground/50 dark:bg-[repeating-linear-gradient(135deg,transparent,transparent_4px,rgb(255_255_255/0.06)_4px,rgb(255_255_255/0.06)_8px)]',

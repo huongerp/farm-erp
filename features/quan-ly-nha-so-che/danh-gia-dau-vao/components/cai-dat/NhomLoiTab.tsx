@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Controller, useForm, useWatch, type Resolver, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Edit, Plus, Trash2 } from 'lucide-react';
+import HangDanhMuc, { NutIconHang } from '../../../../..//components/shared/HangDanhMuc';
 import Button from '../../../../../components/ui/Button';
 import Input from '../../../../../components/ui/Input';
 import { useConfirmStore } from '../../../../../store/useConfirmStore';
@@ -120,7 +121,6 @@ const NhomLoiTab: React.FC = () => {
   const { data: dsNhom = [], isLoading } = useNhomLoiDgdv();
   const xoa = useXoaNhomLoi();
   const [dangSua, setDangSua] = useState<VarDgdvNhomLoi | 'moi' | null>(null);
-  const iconBtn = 'p-1.5 rounded-md hover:bg-muted';
 
   return (
     <div className="space-y-3">
@@ -142,24 +142,29 @@ const NhomLoiTab: React.FC = () => {
                 <NhomLoiForm initial={m} dsNhom={dsNhom} onDone={() => setDangSua(null)} />
               </li>
             ) : (
-              <li key={m.id} className={cn('flex items-center gap-3 px-3 py-2', !m.dang_dung && 'opacity-50')}>
-                <span className="h-6 w-10 rounded border border-border shrink-0" style={styleTieuDeCot(m.ma_mau, null)} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium truncate">{m.ten}</div>
-                  <div className="text-xs text-muted-foreground tabular-nums">
-                    {m.ma_mau} · {t('danhGiaDauVao.caiDat.thuTu')} {m.thu_tu}
-                    {!m.dang_dung && ` · ${t('danhGiaDauVao.form.ngungDung')}`}
-                  </div>
-                </div>
-                <button type="button" className={cn(iconBtn, 'text-primary')} onClick={() => setDangSua(m)} aria-label={t('common.edit')}>
-                  <Edit size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={cn(iconBtn, 'text-rose-500')}
-                  aria-label={t('common.delete')}
-                  onClick={() =>
-                    confirm({
+              <HangDanhMuc
+                key={m.id}
+                className={cn(!m.dang_dung && 'opacity-50')}
+                leading={<span className="h-6 w-10 rounded border border-border" style={styleTieuDeCot(m.ma_mau, null)} />}
+                ten={
+                  <>
+                    <div className="font-medium">{m.ten}</div>
+                    <div className="text-xs text-muted-foreground tabular-nums">
+                      {m.ma_mau} · {t('danhGiaDauVao.caiDat.thuTu')} {m.thu_tu}
+                      {!m.dang_dung && ` · ${t('danhGiaDauVao.form.ngungDung')}`}
+                    </div>
+                  </>
+                }
+                actions={
+                  <>
+                    <NutIconHang onClick={() => setDangSua(m)} aria-label={t('common.edit')}>
+                      <Edit size={14} />
+                    </NutIconHang>
+                    <NutIconHang
+                      tone="danger"
+                      aria-label={t('common.delete')}
+                      onClick={() =>
+                        confirm({
                       title: t('danhGiaDauVao.caiDat.xoaTitle'),
                       message: t('danhGiaDauVao.caiDat.xoaNhomLoiMessage', { ten: m.ten }),
                       variant: 'danger',
@@ -168,11 +173,13 @@ const NhomLoiTab: React.FC = () => {
                         await xoa.mutateAsync(m.id);
                       },
                     })
-                  }
-                >
-                  <Trash2 size={14} />
-                </button>
-              </li>
+                      }
+                    >
+                      <Trash2 size={14} />
+                    </NutIconHang>
+                  </>
+                }
+              />
             )
           )}
         </ul>

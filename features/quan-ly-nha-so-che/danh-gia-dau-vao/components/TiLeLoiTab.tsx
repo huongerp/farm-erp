@@ -3,7 +3,8 @@
  * Đọc view `v_fp_farm_dgdv_loi_ngay` (migration 094), tách chuỗi lỗi ghép và gom theo nhóm nguyên nhân ở
  * `core/nhom-loi`; mẫu số «tổng thu» lấy từ view tổng chuyến cùng kỳ. Hiện thẻ tổng mỗi nhóm, biểu đồ cột
  * tô màu theo `ma_mau`, bảng nhóm mở rộng tới từng tên lỗi, khối «Chưa phân loại» (mở Cài đặt để gán nhóm)
- * và bảng theo lô (cột = nhóm). Xuất Excel 1 sheet phẳng qua `utils/export-ti-le-loi`.
+ * và bảng theo lô (cột = nhóm). Bấm thẻ nhóm → các lô có lỗi thuộc nhóm + lỗi gì ở lô (`LoTheoNhom`). Bảng phẳng
+ * theo từng lý do (`BangTheoLyDo`, mọi lý do kể cả «6 nải»). Xuất Excel 2 sheet qua `utils/export-ti-le-loi`.
  */
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,8 @@ import ChartTooltip from '../../../../components/ui/ChartTooltip';
 import DateRangePicker from '../../../../components/ui/DateRangePicker';
 import Button from '../../../../components/ui/Button';
 import { cn, formatNumberVN } from '../../../../lib/utils';
-import { tongHopNhomLoi, tongHopNhomLoiTheoLo, type KqNhomLoi } from '../core/nhom-loi';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
+import { tongHopLyDoTheoLo, tongHopNhomLoi, tongHopNhomLoiTheoLo, tongHopTheoLyDo, type KqNhomLoi } from '../core/nhom-loi';
 import type { VarDgdvNhomLoi } from '../core/types';
 import { useDgdvLoiNgay, useDgdvTongChuyen } from '../hooks/use-dgdv-tong-ngay';
 import { useKyDgdv } from '../hooks/use-ky-dgdv';
@@ -28,6 +30,8 @@ import TongHopToolbar from './tong-hop/TongHopToolbar';
 import { BangTongHop, TieuDeBang } from './tong-hop/BangTongHop';
 import { TD, TH, fmtO } from './tong-hop/bang-tong-hop';
 import CaiDatDialog from './cai-dat/CaiDatDialog';
+import BangTheoLyDo from './tong-hop/BangTheoLyDo';
+import LoTheoNhom from './tong-hop/LoTheoNhom';
 
 const CHART_HEIGHT = 240;
 const SO_TEN_CHUA_TOI_DA = 15;
@@ -36,30 +40,49 @@ const axisStyle = { fontSize: 11, fill: 'var(--color-muted-foreground)' };
 /** % 1 chữ số; chưa tính được (tổng 0) → «–». */
 const pt = (v: number | null) => (v == null ? '–' : `${formatNumberVN(v, { maxFractionDigits: 1 })}%`);
 
-/** Thẻ tổng một nhóm: chấm màu + tên, số buồng lỗi, % trên tổng thu và % trong tổng lỗi. */
-const TheNhom: React.FC<{ n: KqNhomLoi }> = ({ n }) => {
+/**
+ * Thẻ tổng một nhóm (bấm → xem theo lô): chấm màu + tên, số buồng lỗi to bên trái, % trên tổng thu / % trong
+ * tổng lỗi xếp nhãn trên — số dưới bên phải (điện thoại 1 cột, nhãn không bẻ dòng), dòng phụ ĐG / Huỷ.
+ */
+const TheNhom: React.FC<{ n: KqNhomLoi; chon: boolean; onChon: () => void }> = ({ n, chon, onChon }) => {
   const { t } = useTranslation();
   return (
-    <div
-      className="rounded-lg border border-border bg-card p-3 space-y-1.5"
+    <button
+      type="button"
+      onClick={onChon}
+      aria-pressed={chon}
+      className={cn(
+        'w-full rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/40',
+        chon ? 'border-primary ring-1 ring-primary' : 'border-border'
+      )}
       title={t('danhGiaDauVao.tiLeLoi.theNhom', { ten: n.ten, so: formatNumberVN(n.so) })}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: n.ma_mau }} />
-        <span className="truncate text-sm font-medium text-foreground">{n.ten}</span>
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: n.ma_mau }} />
+          <span className="truncate text-sm font-medium text-foreground">{n.ten}</span>
+        </span>
+        <ChevronRight size={14} className={cn('shrink-0 text-muted-foreground transition-transform', chon && 'rotate-90')} />
       </div>
-      <p className="m-0 text-xl font-semibold tabular-nums text-rose-600">{formatNumberVN(n.so)}</p>
-      <div className="space-y-0.5 text-caption text-muted-foreground">
-        <p className="m-0 flex justify-between gap-2">
-          <span>{t('danhGiaDauVao.tiLeLoi.trenTongThu')}</span>
-          <span className="tabular-nums text-foreground">{pt(n.tiLeTrenThu)}</span>
-        </p>
-        <p className="m-0 flex justify-between gap-2">
-          <span>{t('danhGiaDauVao.tiLeLoi.trongTongLoi')}</span>
-          <span className="tabular-nums text-foreground">{pt(n.tiLeTrongTongLoi)}</span>
-        </p>
+      <div className="mt-1.5 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="m-0 text-2xl font-semibold leading-none tabular-nums text-rose-600">{formatNumberVN(n.so)}</p>
+          <p className="m-0 mt-1 text-caption text-muted-foreground whitespace-nowrap">
+            {t('danhGiaDauVao.lyDo.dg', { so: formatNumberVN(n.soDanhGia) })} · {t('danhGiaDauVao.lyDo.huy', { so: formatNumberVN(n.soHuy) })}
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-3 text-right">
+          <div>
+            <p className="m-0 text-2xs text-muted-foreground whitespace-nowrap">{t('danhGiaDauVao.tiLeLoi.colTiLeThu')}</p>
+            <p className="m-0 text-sm font-semibold tabular-nums text-foreground">{pt(n.tiLeTrenThu)}</p>
+          </div>
+          <div>
+            <p className="m-0 text-2xs text-muted-foreground whitespace-nowrap">{t('danhGiaDauVao.tiLeLoi.colTiLeLoi')}</p>
+            <p className="m-0 text-sm font-semibold tabular-nums text-foreground">{pt(n.tiLeTrongTongLoi)}</p>
+          </div>
+        </div>
       </div>
-    </div>
+    </button>
   );
 };
 
@@ -117,6 +140,9 @@ const TiLeLoiTab: React.FC = () => {
   const [moXuat, setMoXuat] = useState(false);
   const [moCaiDat, setMoCaiDat] = useState(false);
   const [dangMo, setDangMo] = useState<Set<string>>(new Set());
+  /** Thẻ nhóm đang mở «theo lô»; undefined = không mở. */
+  const [nhomChon, setNhomChon] = useState<string | undefined>(undefined);
+  const isMobile = useIsMobile();
 
   const { dsChiNhanh, phamVi, dangTaiPhamVi } = useDgdvChiNhanhXem(idCn || null);
   // Nút mở Cài đặt chỉ hiện với người được ghi danh mục (cùng điều kiện mở dialog ở tab Phiếu).
@@ -133,11 +159,19 @@ const TiLeLoiTab: React.FC = () => {
   const { data: dsLo = [] } = useLoThuHoach();
   const loTheoId = useMemo(() => new Map(dsLo.map((l) => [String(l.id), l.ten_lo])), [dsLo]);
   const tenLo = useCallback((id: string) => loTheoId.get(id) ?? `#${id}`, [loTheoId]);
+  const toTruongTheoId = useMemo(() => new Map(dsLo.map((l) => [String(l.id), l.to_truong])), [dsLo]);
+  const toTruong = useCallback((id: string) => toTruongTheoId.get(id) ?? null, [toTruongTheoId]);
 
   const rows = useMemo(() => q.data ?? [], [q.data]);
   const kq = useMemo(() => tongHopNhomLoi(rows, dsLyDo, dsNhom, tongThu), [rows, dsLyDo, dsNhom, tongThu]);
   const kqLo = useMemo(() => tongHopNhomLoiTheoLo(rows, dsLyDo), [rows, dsLyDo]);
   const nhomDung = useMemo(() => nhomDangDung(dsNhom), [dsNhom]);
+  const kqLyDo = useMemo(() => tongHopTheoLyDo(rows, dsLyDo, tongThu), [rows, dsLyDo, tongThu]);
+  const nhomDangXem = nhomChon ? kq.dsNhom.find((n) => n.id === nhomChon) : undefined;
+  const kqLyDoLo = useMemo(
+    () => (nhomChon ? tongHopLyDoTheoLo(rows, dsLyDo, nhomChon) : []),
+    [rows, dsLyDo, nhomChon]
+  );
   const coSo = rows.length > 0;
 
   /** Bảng nhóm: nhóm đang dùng (kể cả nhóm 0 lỗi) + «Chưa phân loại» nếu có lỗi. */
@@ -164,7 +198,10 @@ const TiLeLoiTab: React.FC = () => {
   const cotTheoLo = 1 + nhomDung.length + (coChuaTrongLo ? 1 : 0);
 
   const exportColumns = useMemo(() => cotXuatTiLeLoi(t), [t]);
-  const exportData = useMemo(() => (moXuat ? dongXuatTiLeLoi(kq, kqLo, dsNhom, tenLo, t) : []), [moXuat, kq, kqLo, dsNhom, tenLo, t]);
+  const exportData = useMemo(
+    () => (moXuat ? dongXuatTiLeLoi(kq, kqLo, dsNhom, tenLo, t, kqLyDo) : []),
+    [moXuat, kq, kqLo, dsNhom, tenLo, t, kqLyDo]
+  );
 
   const chonKy = (inline: boolean) => (
     <DateRangePicker
@@ -222,11 +259,33 @@ const TiLeLoiTab: React.FC = () => {
                   {t('danhGiaDauVao.tiLeLoi.tongThu')}: <span className="tabular-nums text-foreground">{formatNumberVN(tongThu)}</span>
                 </p>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                 {kq.dsNhom.map((n) => (
-                  <TheNhom key={n.id ?? 'chua'} n={n} />
+                  <TheNhom
+                    key={n.id ?? 'chua'}
+                    n={n}
+                    chon={nhomChon === n.id}
+                    onChon={() => setNhomChon((cu) => (cu === n.id ? undefined : (n.id ?? undefined)))}
+                  />
                 ))}
               </div>
+              <p className="m-0 text-caption text-muted-foreground">{t('danhGiaDauVao.lyDo.bamTheNhom')}</p>
+            </section>
+
+            {nhomDangXem && (
+              <LoTheoNhom
+                tenNhom={nhomDangXem.ten}
+                maMau={nhomDangXem.ma_mau}
+                ds={kqLyDoLo}
+                tenLo={tenLo}
+                toTruong={toTruong}
+                onDong={() => setNhomChon(undefined)}
+              />
+            )}
+
+            <section className="space-y-1.5">
+              <TieuDeBang>{t('danhGiaDauVao.lyDo.title')}</TieuDeBang>
+              <BangTheoLyDo ds={kqLyDo} dsNhom={dsNhom} />
             </section>
 
             {chartData.length > 0 && (
@@ -237,7 +296,15 @@ const TiLeLoiTab: React.FC = () => {
                     <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
                       <XAxis type="number" tick={axisStyle} axisLine={false} tickLine={false} allowDecimals={false} tickFormatter={(v: number) => formatNumberVN(v)} />
-                      <YAxis type="category" dataKey="name" tick={axisStyle} axisLine={false} tickLine={false} width={130} />
+                      <YAxis
+                        type="category"
+                        dataKey="name"
+                        tick={axisStyle}
+                        axisLine={false}
+                        tickLine={false}
+                        width={isMobile ? 92 : 130}
+                        tickFormatter={(v: string) => (isMobile && v.length > 14 ? `${v.slice(0, 13)}…` : v)}
+                      />
                       <Tooltip content={<ChartTooltip formatValue={(v) => formatNumberVN(v)} />} cursor={{ fill: 'var(--color-muted)', opacity: 0.4 }} />
                       <Bar dataKey="so" name={t('danhGiaDauVao.tiLeLoi.colTong')} radius={[0, 4, 4, 0]} maxBarSize={26}>
                         {chartData.map((d) => (
@@ -250,7 +317,7 @@ const TiLeLoiTab: React.FC = () => {
               </section>
             )}
 
-            <section className="space-y-1.5">
+            <section className="hidden md:block space-y-1.5">
               <TieuDeBang>{t('danhGiaDauVao.tiLeLoi.bangNhom')}</TieuDeBang>
               <BangTongHop>
                 <thead>
@@ -313,9 +380,9 @@ const TiLeLoiTab: React.FC = () => {
               <BangTongHop>
                 <thead>
                   <tr>
-                    <th className={cn(TH, 'sticky left-0 z-20 min-w-[9rem] text-left bg-muted')}>{t('danhGiaDauVao.luoi.colLo')}</th>
+                    <th className={cn(TH, 'sticky left-0 z-20 min-w-[6.5rem] sm:min-w-[9rem] text-left bg-muted')}>{t('danhGiaDauVao.luoi.colLo')}</th>
                     {nhomDung.map((n) => (
-                      <th key={n.id} className={cn(TH, 'min-w-[5rem]')}>
+                      <th key={n.id} className={cn(TH, 'min-w-[4.5rem] sm:min-w-[5rem]')}>
                         <span className="inline-flex items-center gap-1.5">
                           <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: n.ma_mau }} />
                           {n.ten}
@@ -328,7 +395,7 @@ const TiLeLoiTab: React.FC = () => {
                 <tbody>
                   {kqLo.map((lo) => (
                     <tr key={`${lo.id_chi_nhanh}-${lo.id_lo}`}>
-                      <td className={cn(TD, 'sticky left-0 z-10 bg-card whitespace-nowrap')}>{tenLo(lo.id_lo)}</td>
+                      <td className={cn(TD, 'sticky left-0 z-10 bg-card max-w-[6.5rem] sm:max-w-none break-words sm:whitespace-nowrap')}>{tenLo(lo.id_lo)}</td>
                       {nhomDung.map((n) => {
                         const o = lo.theoNhom[n.id];
                         return (

@@ -150,6 +150,7 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
   canAdmin = false,
 }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const { fields, append, remove } = useFieldArray({ control, name: 'pham_cap' });
   const pham = useWatch({ control, name: 'pham_cap' });
   const { data: heSoGoiY } = useHeSoQuyDoiGoiY(!disabled);
@@ -248,6 +249,272 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
   const atMax = fields.length >= PHAM_CAP_ROWS_MAX;
   const khoaDong = disabled || khoaCauTruc;
 
+  const rowsNode = fields.map((field, idx) => {
+                const base = `pham_cap.${idx}` as const;
+                const errTen = errors.pham_cap?.[idx]?.ten_pham_cap?.message as string | undefined;
+                const errSo = errors.pham_cap?.[idx]?.so_tham_chieu?.message as string | undefined;
+                const errSt = errors.pham_cap?.[idx]?.so_thung?.message as string | undefined;
+                const errHeSo = errors.pham_cap?.[idx]?.he_so_quy_doi?.message as string | undefined;
+                const errGhiChu = errors.pham_cap?.[idx]?.ghi_chu?.message as string | undefined;
+                const rowDerived = derived[idx];
+                const slPhieuNhap = lookupPhieuNhapSoLuong(phieuNhapByPhamCap, pham?.[idx]?.ten_pham_cap);
+                const soThungVal = Number(pham?.[idx]?.so_thung) || 0;
+                const soThungMismatch =
+                  slPhieuNhap !== undefined && soThungVal > 0 && slPhieuNhap > 0 && soThungVal !== slPhieuNhap;
+                // Farm đã cài hệ số cho phẩm cấp này → người không phải admin không sửa được ô.
+                const khoaHeSoTheoCaiDat = coCaiDat(pham?.[idx]?.ten_pham_cap) && !canAdmin;
+                const cTen = (
+                  <>
+                      <Controller
+                        name={`${base}.ten_pham_cap`}
+                        control={control}
+                        render={({ field: f }) => (
+                          <Input
+                            {...f}
+                            value={f.value ?? ''}
+                            onBlur={() => {
+                              f.onBlur();
+                              // Đổi tên phẩm cấp: điền lại theo cài đặt của tên mới (ghi đè).
+                              if (!khoaDong) fillHeSoForRow(idx, f.value, true, true);
+                            }}
+                            placeholder={t('baoCaoSoChe.phamCap.tenPlaceholder')}
+                            className={isMobile ? 'h-10' : 'text-xs h-8'}
+                            error={errTen}
+                            disabled={khoaDong}
+                          />
+                        )}
+                      />
+                  </>
+                );
+                const cSoKg = (
+                  <>
+                      <Controller
+                        name={`${base}.so_tham_chieu`}
+                        control={control}
+                        render={({ field }) => (
+                          <NumberInput
+                            value={field.value ?? 0}
+                            onChange={field.onChange}
+                            min={0}
+                            compact
+                            showZeroFormatted
+                            className="text-right w-full"
+                            error={errSo}
+                            disabled={disabled}
+                          />
+                        )}
+                      />
+                  </>
+                );
+                const cPn = (
+                  <>
+                      <PhieuNhapRefCell qty={slPhieuNhap} loading={phieuNhapRefLoading} />
+                  </>
+                );
+                const cSoThung = (
+                  <>
+                      <Controller
+                        name={`${base}.so_thung`}
+                        control={control}
+                        render={({ field }) => (
+                          <NumberInput
+                            value={field.value ?? 0}
+                            onChange={field.onChange}
+                            min={0}
+                            compact
+                            showZeroFormatted
+                            className={cn('text-right w-full', soThungMismatch && 'text-amber-600 dark:text-amber-500')}
+                            error={errSt}
+                            disabled={disabled}
+                          />
+                        )}
+                      />
+                  </>
+                );
+                const cTongKg = (
+                  <>
+                      <span className="text-xs font-medium tabular-nums text-foreground">
+                        {formatNumberVN(rowDerived?.tong_kg ?? 0)}
+                      </span>
+                  </>
+                );
+                const cTyLe = (
+                  <>
+                      <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                        {pctDisplay(rowDerived?.ty_le_pct ?? 0)}
+                      </span>
+                  </>
+                );
+                const cHeSo = (
+                  <>
+                      <Controller
+                        name={`${base}.he_so_quy_doi`}
+                        control={control}
+                        render={({ field }) =>
+                          khoaHeSoTheoCaiDat ? (
+                            <Input
+                              type="text"
+                              readOnly
+                              value={heSoDisplay(field.value)}
+                              title={t('baoCaoSoChe.phamCap.heSoTheoCaiDat')}
+                              className={cn('px-2 text-right tabular-nums', isMobile ? 'h-10' : 'h-8 text-xs')}
+                              disabled={disabled}
+                              aria-label={t('baoCaoSoChe.phamCap.colHeSoQuyDoi')}
+                            />
+                          ) : (
+                            <Combobox
+                              options={heSoOptions}
+                              value={field.value ?? null}
+                              onChange={(v: string | number) => {
+                                if (v === '' || v == null) {
+                                  field.onChange(null);
+                                  return;
+                                }
+                                const heSo = parseHeSo(v);
+                                if (heSo != null) field.onChange(heSo);
+                              }}
+                              renderValue={(o) => heSoDisplay(Number(o.value))}
+                              placeholder={t('baoCaoSoChe.phamCap.heSoPlaceholder')}
+                              searchPlaceholder={t('baoCaoSoChe.phamCap.heSoSearchPlaceholder')}
+                              creatable
+                              creatableLabel={t('baoCaoSoChe.phamCap.heSoCreatable')}
+                              dropdownAutoHeight
+                              triggerClassName={cn('px-2 tabular-nums', isMobile ? 'h-10' : 'h-8 text-xs')}
+                              error={errHeSo}
+                              disabled={disabled}
+                            />
+                          )
+                        }
+                      />
+                  </>
+                );
+                const cQd = (
+                  <>
+                      <span className="text-xs font-semibold tabular-nums text-foreground">
+                        {formatNumberVN(rowDerived?.tong_quy_doi ?? 0)}
+                      </span>
+                  </>
+                );
+                const cGhiChu = (
+                  <>
+                      <Controller
+                        name={`${base}.ghi_chu`}
+                        control={control}
+                        render={({ field: f }) => (
+                          <Input
+                            {...f}
+                            value={f.value ?? ''}
+                            placeholder={t('baoCaoSoChe.phamCap.ghiChuPlaceholder')}
+                            className={isMobile ? 'h-10' : 'text-xs h-8'}
+                            error={errGhiChu}
+                            disabled={disabled}
+                          />
+                        )}
+                      />
+                  </>
+                );
+                const cXoa = (
+                  <>
+                      {!khoaDong && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className={cn('text-muted-foreground hover:text-destructive', isMobile ? 'h-10 w-10' : 'h-8 w-8')}
+                          onClick={() => remove(idx)}
+                          aria-label={t('baoCaoSoChe.phamCap.removeRow')}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                  </>
+                );
+                if (isMobile) {
+                  return (
+                    <div key={field.id} className="bg-card rounded-xl border border-border p-3.5 space-y-3">
+                      <div className="flex items-start gap-2">
+                        <span className="mt-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 text-caption font-semibold tabular-nums text-muted-foreground">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">{cTen}</div>
+                        {cXoa}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div className="min-w-0">
+                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colSoKg')}</div>
+                          {cSoKg}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoLuongPhieuNhap')}</div>
+                          <div className="flex min-h-10 items-center justify-end rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">{cPn}</div>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colSoThung')}</div>
+                          {cSoThung}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileHeSo')}</div>
+                          {cHeSo}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTongKg')}</div>
+                          <div className="flex min-h-10 items-center justify-end rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">{cTongKg}</div>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTyLe')}</div>
+                          <div className="flex min-h-10 items-center justify-end rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">{cTyLe}</div>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoThungQuyDoi')}</div>
+                          <div className="flex min-h-10 items-center justify-end rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">{cQd}</div>
+                        </div>
+                        <div className="min-w-0 col-span-2">
+                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colGhiChu')}</div>
+                          {cGhiChu}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <tr key={field.id} className="border-b border-border/80">
+                    <td className="px-2 py-1.5 text-center text-xs text-muted-foreground tabular-nums align-top border-r border-border/60">
+                      {idx + 1}
+                    </td>
+                    <td className="px-3 py-1.5 align-top border-r border-border/60">
+                      {cTen}
+                    </td>
+                    <td className="px-2 py-1 align-top border-r border-border/60">
+                      {cSoKg}
+                    </td>
+                    <td className="px-2 py-1.5 align-top border-r border-border/60 text-right">
+                      {cPn}
+                    </td>
+                    <td className="px-2 py-1 align-top border-r border-border/60">
+                      {cSoThung}
+                    </td>
+                    <td className="px-2 py-1.5 align-top border-r border-border/60 text-right">
+                      {cTongKg}
+                    </td>
+                    <td className="px-2 py-1.5 align-top border-r border-border/80 text-right">
+                      {cTyLe}
+                    </td>
+                    <td className="px-2 py-1 align-top border-r border-border/80">
+                      {cHeSo}
+                    </td>
+                    <td className="px-2 py-1.5 align-top border-r border-border/80 text-right">
+                      {cQd}
+                    </td>
+                    <td className="px-2 py-1.5 align-top border-r border-border/80">
+                      {cGhiChu}
+                    </td>
+                    <td className="px-1 py-1 align-middle text-center">
+                      {cXoa}
+                    </td>
+                  </tr>
+                );
+  });
+
   return (
     <FormSection
       title={t('baoCaoSoChe.form.sectionPhamCapTitle')}
@@ -276,6 +543,40 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
         ) : undefined
       }
     >
+      {isMobile ? (
+        <div className="space-y-2.5">
+          {fields.length === 0 ? (
+            <p className="py-6 text-center text-xs text-muted-foreground">{t('baoCaoSoChe.phamCap.emptyHint')}</p>
+          ) : (
+            rowsNode
+          )}
+          <div className="rounded-xl border border-border bg-muted/30 p-3.5">
+            <div className="mb-2 text-sm font-semibold">{t('baoCaoSoChe.phamCap.totalRow')}</div>
+            <div className="grid grid-cols-2 gap-2.5 text-sm tabular-nums">
+              <div>
+                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoLuongPhieuNhap')}</div>
+                <div className="font-semibold">{phieuNhapRefLoading ? '…' : formatNumberVN(phieuNhapRefTotal)}</div>
+              </div>
+              <div>
+                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colSoThung')}</div>
+                <div className="font-semibold">{formatNumberVN(totals.so_thung)}</div>
+              </div>
+              <div>
+                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTongKg')}</div>
+                <div className="font-semibold">{formatNumberVN(totals.tong_kg)}</div>
+              </div>
+              <div>
+                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTyLe')}</div>
+                <div className="font-semibold">{pctDisplay(totals.ty_le_pct)}</div>
+              </div>
+              <div>
+                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoThungQuyDoi')}</div>
+                <div className="font-semibold">{formatNumberVN(totals.so_thung_quy_doi)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="overflow-x-auto rounded-lg border border-border -mx-0.5 sm:mx-0">
         <table className="w-full text-sm min-w-[70rem] text-left border-collapse">
           <thead>
@@ -334,174 +635,7 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                 </td>
               </tr>
             ) : (
-              fields.map((field, idx) => {
-                const base = `pham_cap.${idx}` as const;
-                const errTen = errors.pham_cap?.[idx]?.ten_pham_cap?.message as string | undefined;
-                const errSo = errors.pham_cap?.[idx]?.so_tham_chieu?.message as string | undefined;
-                const errSt = errors.pham_cap?.[idx]?.so_thung?.message as string | undefined;
-                const errHeSo = errors.pham_cap?.[idx]?.he_so_quy_doi?.message as string | undefined;
-                const errGhiChu = errors.pham_cap?.[idx]?.ghi_chu?.message as string | undefined;
-                const rowDerived = derived[idx];
-                const slPhieuNhap = lookupPhieuNhapSoLuong(phieuNhapByPhamCap, pham?.[idx]?.ten_pham_cap);
-                const soThungVal = Number(pham?.[idx]?.so_thung) || 0;
-                const soThungMismatch =
-                  slPhieuNhap !== undefined && soThungVal > 0 && slPhieuNhap > 0 && soThungVal !== slPhieuNhap;
-                // Farm đã cài hệ số cho phẩm cấp này → người không phải admin không sửa được ô.
-                const khoaHeSoTheoCaiDat = coCaiDat(pham?.[idx]?.ten_pham_cap) && !canAdmin;
-                return (
-                  <tr key={field.id} className="border-b border-border/80">
-                    <td className="px-2 py-1.5 text-center text-xs text-muted-foreground tabular-nums align-top border-r border-border/60">
-                      {idx + 1}
-                    </td>
-                    <td className="px-3 py-1.5 align-top border-r border-border/60">
-                      <Controller
-                        name={`${base}.ten_pham_cap`}
-                        control={control}
-                        render={({ field: f }) => (
-                          <Input
-                            {...f}
-                            value={f.value ?? ''}
-                            onBlur={() => {
-                              f.onBlur();
-                              // Đổi tên phẩm cấp: điền lại theo cài đặt của tên mới (ghi đè).
-                              if (!khoaDong) fillHeSoForRow(idx, f.value, true, true);
-                            }}
-                            placeholder={t('baoCaoSoChe.phamCap.tenPlaceholder')}
-                            className="text-xs h-8"
-                            error={errTen}
-                            disabled={khoaDong}
-                          />
-                        )}
-                      />
-                    </td>
-                    <td className="px-2 py-1 align-top border-r border-border/60">
-                      <Controller
-                        name={`${base}.so_tham_chieu`}
-                        control={control}
-                        render={({ field }) => (
-                          <NumberInput
-                            value={field.value ?? 0}
-                            onChange={field.onChange}
-                            min={0}
-                            compact
-                            showZeroFormatted
-                            className="text-right w-full"
-                            error={errSo}
-                            disabled={disabled}
-                          />
-                        )}
-                      />
-                    </td>
-                    <td className="px-2 py-1.5 align-top border-r border-border/60 text-right">
-                      <PhieuNhapRefCell qty={slPhieuNhap} loading={phieuNhapRefLoading} />
-                    </td>
-                    <td className="px-2 py-1 align-top border-r border-border/60">
-                      <Controller
-                        name={`${base}.so_thung`}
-                        control={control}
-                        render={({ field }) => (
-                          <NumberInput
-                            value={field.value ?? 0}
-                            onChange={field.onChange}
-                            min={0}
-                            compact
-                            showZeroFormatted
-                            className={cn('text-right w-full', soThungMismatch && 'text-amber-600 dark:text-amber-500')}
-                            error={errSt}
-                            disabled={disabled}
-                          />
-                        )}
-                      />
-                    </td>
-                    <td className="px-2 py-1.5 align-top border-r border-border/60 text-right">
-                      <span className="text-xs font-medium tabular-nums text-foreground">
-                        {formatNumberVN(rowDerived?.tong_kg ?? 0)}
-                      </span>
-                    </td>
-                    <td className="px-2 py-1.5 align-top border-r border-border/80 text-right">
-                      <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                        {pctDisplay(rowDerived?.ty_le_pct ?? 0)}
-                      </span>
-                    </td>
-                    <td className="px-2 py-1 align-top border-r border-border/80">
-                      <Controller
-                        name={`${base}.he_so_quy_doi`}
-                        control={control}
-                        render={({ field }) =>
-                          khoaHeSoTheoCaiDat ? (
-                            <Input
-                              type="text"
-                              readOnly
-                              value={heSoDisplay(field.value)}
-                              title={t('baoCaoSoChe.phamCap.heSoTheoCaiDat')}
-                              className="h-8 px-2 text-right text-xs tabular-nums"
-                              disabled={disabled}
-                              aria-label={t('baoCaoSoChe.phamCap.colHeSoQuyDoi')}
-                            />
-                          ) : (
-                            <Combobox
-                              options={heSoOptions}
-                              value={field.value ?? null}
-                              onChange={(v: string | number) => {
-                                if (v === '' || v == null) {
-                                  field.onChange(null);
-                                  return;
-                                }
-                                const heSo = parseHeSo(v);
-                                if (heSo != null) field.onChange(heSo);
-                              }}
-                              renderValue={(o) => heSoDisplay(Number(o.value))}
-                              placeholder={t('baoCaoSoChe.phamCap.heSoPlaceholder')}
-                              searchPlaceholder={t('baoCaoSoChe.phamCap.heSoSearchPlaceholder')}
-                              creatable
-                              creatableLabel={t('baoCaoSoChe.phamCap.heSoCreatable')}
-                              dropdownAutoHeight
-                              triggerClassName="h-8 px-2 text-xs tabular-nums"
-                              error={errHeSo}
-                              disabled={disabled}
-                            />
-                          )
-                        }
-                      />
-                    </td>
-                    <td className="px-2 py-1.5 align-top border-r border-border/80 text-right">
-                      <span className="text-xs font-semibold tabular-nums text-foreground">
-                        {formatNumberVN(rowDerived?.tong_quy_doi ?? 0)}
-                      </span>
-                    </td>
-                    <td className="px-2 py-1.5 align-top border-r border-border/80">
-                      <Controller
-                        name={`${base}.ghi_chu`}
-                        control={control}
-                        render={({ field: f }) => (
-                          <Input
-                            {...f}
-                            value={f.value ?? ''}
-                            placeholder={t('baoCaoSoChe.phamCap.ghiChuPlaceholder')}
-                            className="text-xs h-8"
-                            error={errGhiChu}
-                            disabled={disabled}
-                          />
-                        )}
-                      />
-                    </td>
-                    <td className="px-1 py-1 align-middle text-center">
-                      {!khoaDong && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          onClick={() => remove(idx)}
-                          aria-label={t('baoCaoSoChe.phamCap.removeRow')}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
+              rowsNode
             )}
             <tr className="bg-muted/30 font-medium">
               <td colSpan={3} className="px-3 py-2 text-xs text-right border-r border-border/80">
@@ -521,6 +655,7 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
           </tbody>
         </table>
       </div>
+      )}
     </FormSection>
   );
 };

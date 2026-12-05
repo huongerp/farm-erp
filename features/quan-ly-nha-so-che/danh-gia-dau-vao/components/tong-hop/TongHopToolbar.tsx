@@ -71,7 +71,8 @@ const TongHopToolbar: React.FC<Props> = ({ chonKy, nhanKy, dsChiNhanh, idChiNhan
       onClearFilters={() => onDoiChiNhanh('')}
       actions={actions}
       mobileActions={actions}
-      mobileRow2Content={chonKy(true)}
+      // Điện thoại: chip kỳ gọn (bấm mở popover) — KHÔNG vẽ cả lưới chọn nhanh, chiếm nửa màn hình.
+      mobileRow2Content={chonKy(false)}
       className="static z-auto border-b border-border"
     />
   );

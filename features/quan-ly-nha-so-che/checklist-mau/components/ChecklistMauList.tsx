@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Edit, Printer, Trash2 } from 'lucide-react';
 import GenericTable from '../../../../components/shared/GenericTable';
 import { cn } from '../../../../lib/utils';
+import NutThaoTacThe from '../../../../components/shared/NutThaoTacThe';
 import type { ColumnConfig, SortState } from '../../../../store/createGenericStore';
 import type { MauChecklistListItem } from '../core/list-types';
 
@@ -162,47 +163,26 @@ const ChecklistMauList: React.FC<Props> = ({
         </div>
       </div>
       {(onEdit || onDelete || onPrint) && (
-        <div className="mt-2 flex items-center justify-end gap-1">
-          {onPrint && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onPrint(item);
-              }}
-              className="p-1.5 text-muted-foreground hover:bg-muted rounded-md"
-              aria-label={t('checklistMau.hanhDong.inMauTrang')}
-            >
-              <Printer size={14} />
-            </button>
-          )}
-          {onEdit && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(item);
-              }}
-              className="p-1.5 text-primary hover:bg-primary/10 rounded-md"
-              aria-label={t('common.edit')}
-            >
-              <Edit size={14} />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(item);
-              }}
-              className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
-              aria-label={t('common.delete')}
-            >
-              <Trash2 size={14} />
-            </button>
-          )}
-        </div>
+        <NutThaoTacThe
+          className="mt-2 justify-end"
+          onEdit={onEdit ? () => onEdit(item) : undefined}
+          onDelete={onDelete ? () => onDelete(item) : undefined}
+          extra={
+            onPrint && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPrint(item);
+                }}
+                className="h-10 w-10 flex items-center justify-center rounded-lg bg-muted/50 text-muted-foreground hover:bg-muted transition-all active:scale-90"
+                aria-label={t('checklistMau.hanhDong.inMauTrang')}
+              >
+                <Printer size={16} />
+              </button>
+            )
+          }
+        />
       )}
     </div>
   );

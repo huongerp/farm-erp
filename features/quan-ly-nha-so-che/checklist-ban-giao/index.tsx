@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, List, Undo2 } from 'lucide-react';
 import TabGroup from '../../../components/ui/TabGroup';
+import { useIsMobile } from '../../../lib/hooks/use-is-mobile';
 import DanhSachTab, { type ChecklistBanGiaoTabId } from './components/DanhSachTab';
 
 const VALID_TABS = ['danh-sach', 'cho-toi-kiem-tra', 'bi-tra-lai'] as const;
 
 const ChecklistBanGiaoPage: React.FC = () => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<ChecklistBanGiaoTabId>(() =>
@@ -34,10 +36,10 @@ const ChecklistBanGiaoPage: React.FC = () => {
   const tabs = useMemo(
     () => [
       { id: 'danh-sach', label: t('checklistBanGiao.tabs.danhSach'), icon: List },
-      { id: 'cho-toi-kiem-tra', label: t('checklistBanGiao.tabs.choToiKiemTra'), icon: ClipboardList },
+      { id: 'cho-toi-kiem-tra', label: t(isMobile ? 'checklistBanGiao.tabs.choToiKiemTraShort' : 'checklistBanGiao.tabs.choToiKiemTra'), icon: ClipboardList },
       { id: 'bi-tra-lai', label: t('checklistBanGiao.tabs.biTraLai'), icon: Undo2 },
     ],
-    [t]
+    [t, isMobile]
   );
 
   return (

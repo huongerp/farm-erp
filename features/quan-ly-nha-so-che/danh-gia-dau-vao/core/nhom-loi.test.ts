@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tachLoi, tongHopNhomLoi, type DgdvLoiNgayRow } from './nhom-loi';
+import { dongLoiTuPhieu, tachLoi, tongHopLyDoTheoLo, tongHopNhomLoi, tongHopTheoLyDo, type DgdvLoiNgayRow } from './nhom-loi';
 import type { VarDgdvLyDo, VarDgdvNhomLoi } from './types';
 
 const nhom = (id: string, ten: string, thu_tu: number): VarDgdvNhomLoi => ({
@@ -123,5 +123,72 @@ describe('tongHopNhomLoi', () => {
   it('tổng thu 0 → tỷ lệ null, không chia cho 0', () => {
     const kq = tongHopNhomLoi([], DS_LY_DO, DS_NHOM, 0);
     expect(kq.dsNhom.every((n) => n.tiLeTrenThu === null && n.tiLeTrongTongLoi === null)).toBe(true);
+  });
+});
+
+describe('tongHopTheoLyDo', () => {
+  it('gom mọi lý do (cả chưa phân nhóm), ô ghép tính đủ cho mỗi lỗi, tên chuẩn theo danh mục', () => {
+    const kq = tongHopTheoLyDo(
+      [row('danh_gia', 'rệp SÁP 2', 3), row('danh_gia', 'Trầy khô 4,Nấm xanh 6', 2), row('huy', 'Rep sap', 1), row('danh_gia', '6 nải', 4)],
+      DS_LY_DO,
+      100
+    );
+    expect(kq.map((d) => [d.ten, d.idNhom, d.soDanhGia, d.soHuy, d.tong])).toEqual([
+      ['6 nải', null, 4, 0, 4],
+      ['Rệp sáp', 'csv', 3, 1, 4],
+      ['Nấm xanh', null, 2, 0, 2],
+      ['Trầy khô', 'csb', 2, 0, 2],
+    ]);
+    expect(kq[1].tiLeTrenThu).toBe(4);
+  });
+
+  it('tổng thu 0 → % null; số âm / 0 bỏ qua', () => {
+    const kq = tongHopTheoLyDo([row('danh_gia', 'Quá size', 0), row('danh_gia', 'Rệp sáp', 2)], DS_LY_DO, 0);
+    expect(kq).toHaveLength(1);
+    expect(kq[0].tiLeTrenThu).toBeNull();
+  });
+});
+
+describe('tongHopLyDoTheoLo', () => {
+  it('chỉ lấy lỗi thuộc nhóm, gom theo lô kèm từng tên lỗi', () => {
+    const rows = [
+      row('danh_gia', 'Rệp sáp', 5, '12'),
+      row('huy', 'Rệp sáp nặng', 1, '12'),
+      row('danh_gia', 'Trầy khô 4,Rệp sáp 2', 2, '7'),
+      row('danh_gia', 'Quá size', 9, '7'),
+    ];
+    const kq = tongHopLyDoTheoLo(rows, DS_LY_DO, 'csv');
+    expect(kq.map((l) => [l.id_lo, l.tong, l.chiTiet.map((c) => [c.ten, c.soDanhGia + c.soHuy])])).toEqual([
+      ['12', 6, [['Rệp sáp', 5], ['Rệp sáp nặng', 1]]],
+      ['7', 2, [['Rệp sáp', 2]]],
+    ]);
+  });
+
+  it('idNhom null = lỗi chưa phân loại', () => {
+    const kq = tongHopLyDoTheoLo([row('danh_gia', 'Nấm xanh', 3, '1'), row('danh_gia', 'Rệp sáp', 1, '1')], DS_LY_DO, null);
+    expect(kq).toEqual([{ id_lo: '1', id_chi_nhanh: '1', soDanhGia: 3, soHuy: 0, tong: 3, chiTiet: [{ ten: 'Nấm xanh', soDanhGia: 3, soHuy: 0 }] }]);
+  });
+});
+
+describe('dongLoiTuPhieu', () => {
+  it('gom giống view: ô Đánh giá cộng so_luong (gồm huỷ), lý do huỷ cộng so_luong_huy, bỏ ô trống', () => {
+    const phieu = {
+      ngay: '2026-11-02',
+      id_chi_nhanh: '1',
+      lo: [
+        {
+          id_lo: '3',
+          dong: [
+            { danh_gia: ' Rệp sáp ', so_luong: 3, so_luong_huy: 1, ly_do_huy: 'Thiếu size' },
+            { danh_gia: 'Rệp sáp', so_luong: 2, so_luong_huy: 0, ly_do_huy: 'Thiếu size' },
+            { danh_gia: '', so_luong: 9, so_luong_huy: 0, ly_do_huy: null },
+          ],
+        },
+      ],
+    };
+    expect(dongLoiTuPhieu([phieu, { ...phieu, lo: [] }])).toEqual([
+      { ngay: '2026-11-02', id_chi_nhanh: '1', id_lo: '3', loai: 'danh_gia', ten: 'Rệp sáp', so_buong: 5 },
+      { ngay: '2026-11-02', id_chi_nhanh: '1', id_lo: '3', loai: 'huy', ten: 'Thiếu size', so_buong: 1 },
+    ]);
   });
 });

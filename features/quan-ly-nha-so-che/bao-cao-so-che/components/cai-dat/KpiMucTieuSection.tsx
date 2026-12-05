@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Save, Target } from 'lucide-react';
 import Button from '../../../../../components/ui/Button';
 import Input from '../../../../../components/ui/Input';
+import { useIsMobile } from '../../../../../lib/hooks/use-is-mobile';
 import { cn, formatDate, formatNumberVN, getTodayISO } from '../../../../../lib/utils';
 import { useConfirmStore } from '../../../../../store/useConfirmStore';
 import { parseHeSo } from '../../core/he-so-quy-doi';
@@ -57,6 +58,7 @@ interface Props {
  */
 const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm, coQuyen }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const k = (s: string, o?: Record<string, unknown>) => t(`baoCaoSoChe.caiDatKpi.${s}`, o);
   const { data: caiDat = [], isPending } = useKpiMucTieuCaiDat();
   const luu = useLuuKpiMucTieu();
@@ -258,6 +260,43 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
             </div>
           ) : null}
 
+          {isMobile ? (
+            <div className="space-y-2.5">
+              {lichSu.length === 0 ? (
+                <p className="py-4 text-center text-xs text-muted-foreground">{k('chuaCai')}</p>
+              ) : (
+                lichSu.map((r) => {
+                  const dangAp = dangApDung?.apDungTu === String(r.ap_dung_tu).slice(0, 10);
+                  const o = (label: string, v: React.ReactNode) => (
+                    <div className="min-w-0 rounded-lg bg-muted/40 px-2.5 py-1.5">
+                      <div className="text-caption text-muted-foreground">{label}</div>
+                      <div className="text-sm font-medium tabular-nums">{v}</div>
+                    </div>
+                  );
+                  return (
+                    <div
+                      key={String(r.id ?? r.ap_dung_tu)}
+                      className={cn('rounded-xl border border-border bg-card p-3.5 space-y-2.5', dangAp && 'border-primary/40 bg-primary/5')}
+                    >
+                      <div className="text-sm font-semibold">
+                        {k('apDungTu')}: {formatDate(r.ap_dung_tu)}
+                        {dangAp ? <span className="ml-1.5 text-primary">· {k('dangApDung')}</span> : null}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {o(BCSC_KPI_THUONG_PRESETS[0].ten_hang_muc, r.muc_tieu_nang_suat != null ? formatNumberVN(Number(r.muc_tieu_nang_suat)) : '—')}
+                        {o(BCSC_KPI_THUONG_PRESETS[1].ten_hang_muc, r.muc_tieu_loi != null ? formatNumberVN(Number(r.muc_tieu_loi)) : '—')}
+                        {o(k('cotXuatKhau'), hienSoBang(r.muc_tieu_xuat_khau, BCSC_XUAT_KHAU.mucTieuPct))}
+                        {o(k('cotNguongXuatKhau'), hienSoBang(r.nguong_xuat_khau, BCSC_XUAT_KHAU.nguongThucTePct))}
+                      </div>
+                      <div className="text-xs text-muted-foreground break-words">
+                        {k('cotPhamCap')}: {hienPhamCap(r.pham_cap_xuat_khau)}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          ) : (
           <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <div className="min-w-[38rem]">
             <div className="grid grid-cols-[1.2fr_1fr_1fr_1fr_1fr_1.6fr] gap-2 border-b border-border bg-muted/40 px-3 py-1.5 text-caption font-medium text-muted-foreground">
@@ -295,6 +334,7 @@ const KpiMucTieuSection: React.FC<Props> = ({ idChiNhanh, tatCaFarmIds, tenFarm,
             )}
             </div>
           </div>
+          )}
           {lichSu.length > 0 ? <p className="m-0 text-caption text-muted-foreground">{k('macDinhGhiChu')}</p> : null}
         </>
       )}

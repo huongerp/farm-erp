@@ -289,7 +289,7 @@ const TongHopTuanTab: React.FC = () => {
         onClearFilters={resetFilters}
         actions={actions}
         mobileActions={actions}
-        mobileRow2Content={chonKy(true)}
+        mobileRow2Content={chonKy(false)}
         className="static z-auto border-b border-border"
       />
 

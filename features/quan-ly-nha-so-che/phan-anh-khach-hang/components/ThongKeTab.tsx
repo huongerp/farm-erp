@@ -61,7 +61,7 @@ const ThongKeTab: React.FC = () => {
                       <c.icon size={18} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-2xs opacity-90 truncate">{c.title}</p>
+                      <p className="text-2xs opacity-90 line-clamp-2 leading-tight">{c.title}</p>
                       <p className="text-lg font-bold tabular-nums mt-0.5">{c.value}</p>
                     </div>
                   </div>

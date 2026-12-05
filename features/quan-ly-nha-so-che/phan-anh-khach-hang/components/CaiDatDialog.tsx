@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Plus, Settings, X } from 'lucide-react';
+import { Plus, Settings } from 'lucide-react';
 import { toast } from 'sonner';
+import GenericDrawer from '../../../../components/shared/GenericDrawer';
 import Button from '../../../../components/ui/Button';
 import Input from '../../../../components/ui/Input';
 import NumberInput from '../../../../components/ui/NumberInput';
@@ -133,52 +134,33 @@ const CaiDatDialog: React.FC<Props> = ({ onClose }) => {
   const { data: caiDat } = usePakhCaiDat();
 
   return createPortal(
-    <div
-      role="presentation"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="bg-card rounded-2xl border border-border shadow-2xl w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden"
-      >
-        <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30 flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-              <Settings size={18} />
-            </div>
-            <h3 className="text-lg font-semibold text-foreground">{t('phanAnhKhachHang.caiDat.title')}</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            aria-label={t('common.close')}
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 py-4 space-y-6">
-          {caiDat && <NguongForm key={caiDat.nguong_canh_bao_pct} nguong={caiDat.nguong_canh_bao_pct} />}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <DanhMucList
-              loai="nhom_nguyen_nhan"
-              title={t('phanAnhKhachHang.caiDat.nhomNguyenNhan')}
-              items={danhMuc.filter((d) => d.loai === 'nhom_nguyen_nhan')}
-            />
-            <DanhMucList loai="loai_loi" title={t('phanAnhKhachHang.caiDat.loaiLoi')} items={danhMuc.filter((d) => d.loai === 'loai_loi')} />
-          </div>
-          <p className="text-xs text-muted-foreground">{t('phanAnhKhachHang.caiDat.khongXoaHint')}</p>
-        </div>
-        <div className="px-6 py-3 border-t border-border flex justify-end shrink-0">
-          <Button type="button" variant="ghost" onClick={onClose} className="border border-border">
+    <GenericDrawer
+      variant="modal"
+      title={t('phanAnhKhachHang.caiDat.title')}
+      icon={<Settings size={18} />}
+      maxWidthClass="max-w-3xl"
+      onClose={onClose}
+      footer={
+        <div className="flex w-full justify-end">
+          <Button type="button" variant="ghost" onClick={onClose} className="h-10 border border-border sm:h-auto">
             {t('common.close')}
           </Button>
         </div>
+      }
+    >
+      <div className="space-y-6">
+        {caiDat && <NguongForm key={caiDat.nguong_canh_bao_pct} nguong={caiDat.nguong_canh_bao_pct} />}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <DanhMucList
+            loai="nhom_nguyen_nhan"
+            title={t('phanAnhKhachHang.caiDat.nhomNguyenNhan')}
+            items={danhMuc.filter((d) => d.loai === 'nhom_nguyen_nhan')}
+          />
+          <DanhMucList loai="loai_loi" title={t('phanAnhKhachHang.caiDat.loaiLoi')} items={danhMuc.filter((d) => d.loai === 'loai_loi')} />
+        </div>
+        <p className="text-xs text-muted-foreground">{t('phanAnhKhachHang.caiDat.khongXoaHint')}</p>
       </div>
-    </div>,
+    </GenericDrawer>,
     document.body
   );
 };

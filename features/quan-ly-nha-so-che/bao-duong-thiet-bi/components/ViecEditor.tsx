@@ -5,6 +5,7 @@ import Button from '../../../../components/ui/Button';
 import Input from '../../../../components/ui/Input';
 import Textarea from '../../../../components/ui/Textarea';
 import ToggleSwitch from '../../../../components/ui/ToggleSwitch';
+import HangDanhMuc, { NutIconHang } from '../../../../components/shared/HangDanhMuc';
 import FormSection from '../../../../components/shared/FormSection';
 import FormGrid from '../../../../components/shared/FormGrid';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
@@ -15,7 +16,8 @@ import { docChuKyNgay, docNgay, type ViecFormValues } from '../core/schema';
 import { useLuuViec, useThaoTacViec } from '../hooks/use-bao-duong-thiet-bi';
 import { TinhTrangHanBadge } from './Badges';
 
-const ICON_BTN = 'p-1.5 rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent';
+const ICON_BTN =
+  'flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent sm:h-auto sm:w-auto sm:p-1.5';
 
 interface Props {
   idThietBi: string;
@@ -80,48 +82,64 @@ const ViecEditor: React.FC<Props> = ({ idThietBi, thietBi, viec, canCreate, canU
               <ViecForm idThietBi={idThietBi} initial={v} nhom={viec} onDone={() => setSua(null)} />
             </li>
           ) : (
-            <li key={v.id} className={cn('flex items-center gap-2 px-3 py-2.5', !v.dang_dung && 'opacity-50')}>
-              {canUpdate && (
-                <div className="flex flex-col">
-                  <button type="button" className={ICON_BTN} disabled={i === 0 || thaoTac.isPending} onClick={() => doiCho(i, i - 1)} aria-label="↑">
-                    <ArrowUp size={12} />
-                  </button>
-                  <button type="button" className={ICON_BTN} disabled={i === viec.length - 1 || thaoTac.isPending} onClick={() => doiCho(i, i + 1)} aria-label="↓">
-                    <ArrowDown size={12} />
-                  </button>
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium truncate">
-                  {i + 1}. {v.noi_dung}
-                </div>
-                <div className="text-xs text-muted-foreground truncate mt-0.5">
-                  {v.chu_ky_ngay != null ? t('baoDuongThietBi.chuKy.ngay', { n: v.chu_ky_ngay }) : t('baoDuongThietBi.chuKy.khongTheoLich')}
-                  {v.lan_gan_nhat ? ` · ${t('baoDuongThietBi.col.lanGanNhat')}: ${formatYmdToDisplay(v.lan_gan_nhat)}` : ''}
-                </div>
-              </div>
-              <TinhTrangHanBadge han={v.han_ke_tiep} homNay={homNay} />
-              {canCreate && (
-                <button
-                  type="button"
-                  onClick={() => ghiNhan(v)}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-primary/30 bg-primary/5 px-2.5 text-xs font-semibold text-primary hover:bg-primary/10 active:scale-95 transition-all shrink-0"
-                >
-                  <ClipboardCheck size={14} />
-                  <span className="hidden sm:inline">{t('baoDuongThietBi.viec.ghiNhan')}</span>
-                </button>
-              )}
-              {canUpdate && (
-                <button type="button" className={cn(ICON_BTN, 'text-primary')} onClick={() => setSua(v)} aria-label={t('common.edit')}>
-                  <Edit size={14} />
-                </button>
-              )}
-              {canDelete && (
-                <button type="button" className={cn(ICON_BTN, 'text-rose-500')} onClick={() => xoaViec(v)} aria-label={t('common.delete')}>
-                  <Trash2 size={14} />
-                </button>
-              )}
-            </li>
+            <HangDanhMuc
+              key={v.id}
+              className={cn(!v.dang_dung && 'opacity-50')}
+              leading={
+                canUpdate ? (
+                  <div className="flex flex-col">
+                    <button type="button" className={ICON_BTN} disabled={i === 0 || thaoTac.isPending} onClick={() => doiCho(i, i - 1)} aria-label="↑">
+                      <ArrowUp size={12} />
+                    </button>
+                    <button type="button" className={ICON_BTN} disabled={i === viec.length - 1 || thaoTac.isPending} onClick={() => doiCho(i, i + 1)} aria-label="↓">
+                      <ArrowDown size={12} />
+                    </button>
+                  </div>
+                ) : undefined
+              }
+              ten={
+                <>
+                  <div className="font-medium">
+                    {i + 1}. {v.noi_dung}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {v.chu_ky_ngay != null ? t('baoDuongThietBi.chuKy.ngay', { n: v.chu_ky_ngay }) : t('baoDuongThietBi.chuKy.khongTheoLich')}
+                    {v.lan_gan_nhat ? ` · ${t('baoDuongThietBi.col.lanGanNhat')}: ${formatYmdToDisplay(v.lan_gan_nhat)}` : ''}
+                  </div>
+                </>
+              }
+              controls={
+                <>
+                  <TinhTrangHanBadge han={v.han_ke_tiep} homNay={homNay} />
+                  {canCreate && (
+                    <button
+                      type="button"
+                      onClick={() => ghiNhan(v)}
+                      className="inline-flex h-10 items-center gap-1 rounded-lg border border-primary/30 bg-primary/5 px-3 text-xs font-semibold text-primary hover:bg-primary/10 active:scale-95 transition-all shrink-0 sm:h-8 sm:px-2.5"
+                    >
+                      <ClipboardCheck size={14} />
+                      <span>{t('baoDuongThietBi.viec.ghiNhan')}</span>
+                    </button>
+                  )}
+                </>
+              }
+              actions={
+                (canUpdate || canDelete) ? (
+                  <>
+                    {canUpdate && (
+                      <NutIconHang onClick={() => setSua(v)} aria-label={t('common.edit')}>
+                        <Edit size={14} />
+                      </NutIconHang>
+                    )}
+                    {canDelete && (
+                      <NutIconHang tone="danger" onClick={() => xoaViec(v)} aria-label={t('common.delete')}>
+                        <Trash2 size={14} />
+                      </NutIconHang>
+                    )}
+                  </>
+                ) : undefined
+              }
+            />
           )
         )}
         {viec.length === 0 && !them && (

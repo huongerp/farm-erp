@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Controller, useForm, type Resolver, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Edit, Plus, Trash2 } from 'lucide-react';
+import HangDanhMuc, { NutIconHang } from '../../../../../components/shared/HangDanhMuc';
 import Button from '../../../../../components/ui/Button';
 import Input from '../../../../../components/ui/Input';
 import Combobox from '../../../../../components/ui/Combobox';
@@ -154,7 +155,6 @@ const LoThuHoachTab: React.FC = () => {
     [dsLo, dsNhanVien]
   );
   const hienThi = locCn ? dsLo.filter((l) => l.id_chi_nhanh === locCn) : dsLo;
-  const iconBtn = 'p-1.5 rounded-md hover:bg-muted';
   const formProps = { idChiNhanhMacDinh: locCn, chiNhanhOptions, toTruongOptions, onDone: () => setDangSua(null) };
 
   return (
@@ -190,24 +190,29 @@ const LoThuHoachTab: React.FC = () => {
                 <LoForm initial={l} {...formProps} />
               </li>
             ) : (
-              <li key={l.id} className={cn('flex items-center gap-3 px-3 py-2', !l.dang_dung && 'opacity-50')}>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium truncate">{l.ten_lo}</div>
-                  <div className="text-xs text-muted-foreground truncate">
-                    {[l.ten_chi_nhanh, l.to_truong ? `${t('danhGiaDauVao.form.toTruong')}: ${l.to_truong}` : null, l.ghi_chu]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </div>
-                </div>
-                <button type="button" className={cn(iconBtn, 'text-primary')} onClick={() => setDangSua(l)} aria-label={t('common.edit')}>
-                  <Edit size={14} />
-                </button>
-                <button
-                  type="button"
-                  className={cn(iconBtn, 'text-rose-500')}
-                  aria-label={t('common.delete')}
-                  onClick={() =>
-                    confirm({
+              <HangDanhMuc
+                key={l.id}
+                className={cn(!l.dang_dung && 'opacity-50')}
+                ten={
+                  <>
+                    <div className="font-medium">{l.ten_lo}</div>
+                    <div className="text-xs text-muted-foreground break-words">
+                      {[l.ten_chi_nhanh, l.to_truong ? `${t('danhGiaDauVao.form.toTruong')}: ${l.to_truong}` : null, l.ghi_chu]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  </>
+                }
+                actions={
+                  <>
+                    <NutIconHang onClick={() => setDangSua(l)} aria-label={t('common.edit')}>
+                      <Edit size={14} />
+                    </NutIconHang>
+                    <NutIconHang
+                      tone="danger"
+                      aria-label={t('common.delete')}
+                      onClick={() =>
+                        confirm({
                       title: t('danhGiaDauVao.caiDat.xoaTitle'),
                       message: t('danhGiaDauVao.caiDat.xoaLoMessage', { ten: l.ten_lo }),
                       variant: 'danger',
@@ -216,11 +221,13 @@ const LoThuHoachTab: React.FC = () => {
                         await xoa.mutateAsync(l.id);
                       },
                     })
-                  }
-                >
-                  <Trash2 size={14} />
-                </button>
-              </li>
+                      }
+                    >
+                      <Trash2 size={14} />
+                    </NutIconHang>
+                  </>
+                }
+              />
             )
           )}
         </ul>

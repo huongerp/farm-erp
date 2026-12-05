@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Edit, Trash2 } from 'lucide-react';
 import { cn } from '../../../../lib/utils';
 import type { DanhMucKeToan } from '../core/types';
+import NutThaoTacThe from '../../../../components/shared/NutThaoTacThe';
 import GenericTable from '../../../../components/shared/GenericTable';
 import type { ColumnConfig } from '../../../../store/createGenericStore';
 
@@ -118,18 +119,11 @@ const DanhMucKeToanList: React.FC<Props> = ({
       <div className="text-xs text-muted-foreground mb-2">
         {item.phan_loai || '—'} · {t('danhMucKeToan.store.soHangHoaCol')}: {item.so_hang_hoa ?? 0}
       </div>
-      <div className="flex justify-end gap-1 pt-2 border-t border-border">
-        {onEdit && (
-          <button type="button" onClick={(e) => { e.stopPropagation(); onEdit(item); }} className="p-2 text-primary hover:bg-primary/10 rounded-lg" aria-label={t('common.edit')}>
-            <Edit size={14} />
-          </button>
-        )}
-        {onDelete && (
-          <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(item.id); }} className="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg" aria-label={t('common.delete')}>
-            <Trash2 size={14} />
-          </button>
-        )}
-      </div>
+      <NutThaoTacThe
+        className="justify-end pt-2 border-t border-border"
+        onEdit={onEdit ? () => onEdit(item) : undefined}
+        onDelete={onDelete ? () => onDelete(item.id) : undefined}
+      />
     </div>
   );
 

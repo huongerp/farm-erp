@@ -11,6 +11,7 @@ import {
 import Input from '../../../../components/ui/Input';
 import NumberInput from '../../../../components/ui/NumberInput';
 import FormSection from '../../../../components/shared/FormSection';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { cn, formatDate, formatNumberVN } from '../../../../lib/utils';
 import { computeKpiPhanTram, KPI_COT_THUONG_THEM, sumCotKpiThuong } from '../../shared/kpi-thuong/types';
 import { defaultKpiThuongFormRow } from '../../shared/kpi-thuong/form-mappers';
@@ -47,6 +48,32 @@ export function DanhGiaKpiBadge({ value }: { value: string | null | undefined })
   return <span className="text-xs">{value}</span>;
 }
 
+/** Ô có nhãn nhỏ phía trên trong thẻ mobile; `readOnly` = số tự tính, nền xám nhạt. */
+function KpiMobileField({
+  label,
+  readOnly = false,
+  className,
+  children,
+}: {
+  label: string;
+  readOnly?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn('min-w-0', className)}>
+      <div className="mb-1 text-caption text-muted-foreground">{label}</div>
+      {readOnly ? (
+        <div className="flex min-h-10 items-center rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+    </div>
+  );
+}
+
 interface Props {
   control: Control<BaoCaoSoCheFormValues>;
   setValue: UseFormSetValue<BaoCaoSoCheFormValues>;
@@ -70,6 +97,7 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
   mucTieuApDungTu = null,
 }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const k = (s: string) => t(`${i18nPrefix}.${s}`);
 
   const { fields, append, remove } = useFieldArray({
@@ -130,49 +158,7 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
 
   const tongTienThuong = sumCotKpiThuong(kpiRows, 'tien_thuong');
 
-  return (
-    <FormSection title={k('sectionTitle')} icon={<Award size={14} />} variant="primary">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <p className="text-xs text-muted-foreground">{k('hint')}</p>
-        {!disabled && (
-          <button
-            type="button"
-            onClick={() => append(defaultKpiThuongFormRow() as never)}
-            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border border-border hover:bg-muted/50"
-          >
-            <Plus size={13} /> {k('addRow')}
-          </button>
-        )}
-      </div>
-
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm min-w-[80rem]">
-          <thead>
-            <tr className="bg-muted/50 border-b border-border">
-              <th className="text-center px-1 py-2 font-medium w-10">{k('colTt')}</th>
-              <th className="text-left px-2 py-2 font-medium min-w-[9rem]">{k('colHangMuc')}</th>
-              <th className="text-left px-2 py-2 font-medium w-[5rem]">{k('colDvt')}</th>
-              <th className="text-left px-2 py-2 font-medium w-[5.5rem]">{k('colMucTieu')}</th>
-              <th className="text-left px-2 py-2 font-medium w-[5.5rem]">{k('colThucTe')}</th>
-              <th className="text-right px-2 py-2 font-medium w-[5rem]">{k('colPhanTram')}</th>
-              <th className="text-left px-2 py-2 font-medium w-[7rem]">{k('colDanhGia')}</th>
-              <th className="text-right px-2 py-2 font-medium w-[8.5rem]">{k('colTienThuong')}</th>
-              {KPI_COT_THUONG_THEM.map((c) => (
-                <th key={c.key} className="text-right px-2 py-2 font-medium w-[8.5rem]">{k(c.labelKey)}</th>
-              ))}
-              <th className="text-left px-2 py-2 font-medium min-w-[6rem]">{k('colGhiChu')}</th>
-              <th className="w-10 px-1" />
-            </tr>
-          </thead>
-          <tbody>
-            {fields.length === 0 ? (
-              <tr>
-                <td colSpan={13} className="px-3 py-6 text-center text-muted-foreground text-sm">
-                  {k('empty')}
-                </td>
-              </tr>
-            ) : (
-              fields.map((field, index) => {
+  const rowsNode = fields.map((field, index) => {
                 const isPreset = index < PRESET_COUNT;
                 const source = isPreset ? presetSources[index] : null;
                 const row = (kpiRows ?? [])[index];
@@ -210,14 +196,8 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                   ? presetDerived!.phanTram
                   : computeKpiPhanTram(row?.muc_tieu, row?.thuc_te);
 
-                return (
-                  <tr key={field.id} className="border-b border-border/80">
-                    <td className="px-1 py-2 text-center tabular-nums text-muted-foreground align-top text-xs">
-                      {index + 1}
-                    </td>
-
-                    {/* Hạng mục — luôn read-only cho preset; editable cho hàng thêm mới */}
-                    <td className="px-2 py-1.5 align-top">
+                const cHangMuc = (
+                  <>
                       {isPreset ? (
                         <span className="text-xs text-foreground leading-snug">{row?.ten_hang_muc || '—'}</span>
                       ) : (
@@ -229,10 +209,10 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                           )}
                         />
                       )}
-                    </td>
-
-                    {/* ĐVT — luôn read-only cho preset */}
-                    <td className="px-2 py-1.5 align-top">
+                  </>
+                );
+                const cDvt = (
+                  <>
                       {isPreset ? (
                         <span className="text-xs text-muted-foreground">{source?.donViTinh || row?.don_vi_tinh || '—'}</span>
                       ) : (
@@ -244,10 +224,10 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                           )}
                         />
                       )}
-                    </td>
-
-                    {/* Mục tiêu — preset có giá trị mặc định khi tạo phiếu, vẫn chỉnh được (trừ hàng tự lấy) */}
-                    <td className="px-2 py-1.5 align-top">
+                  </>
+                );
+                const cMucTieu = (
+                  <>
                       {mucTieuAuto ? (
                         <div className="flex flex-col leading-tight">
                           <span className={cn(
@@ -286,10 +266,10 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                           )}
                         />
                       )}
-                    </td>
-
-                    {/* Thực tế — tự tính cho preset, editable cho hàng thêm mới */}
-                    <td className="px-2 py-1.5 align-top">
+                  </>
+                );
+                const cThucTe = (
+                  <>
                       {isPreset ? (
                         <span className={cn(
                           'text-xs tabular-nums font-medium',
@@ -306,17 +286,17 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                           )}
                         />
                       )}
-                    </td>
-
-                    {/* % — tự tính */}
-                    <td className="px-2 py-2 align-top text-right tabular-nums text-xs text-muted-foreground">
+                  </>
+                );
+                const cPct = (
+                  <>
                       {pctPreset == null
                         ? <span className="opacity-40">—</span>
                         : `${formatNumberVN(pctPreset)}%`}
-                    </td>
-
-                    {/* Đánh giá — badge cho preset, combobox/text cho hàng thêm mới */}
-                    <td className="px-2 py-1.5 align-top">
+                  </>
+                );
+                const cDanhGia = (
+                  <>
                       {isPreset ? (
                         <DanhGiaKpiBadge value={danhGiaPreset} />
                       ) : (
@@ -328,10 +308,10 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                           )}
                         />
                       )}
-                    </td>
-
-                    {/* Tiền thưởng */}
-                    <td className="px-2 py-1.5 align-top">
+                  </>
+                );
+                const cTienThuong = (
+                  <>
                       <Controller
                         name={`kpi_thuong.${index}.tien_thuong`}
                         control={control}
@@ -348,11 +328,36 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                           />
                         )}
                       />
-                    </td>
-
-                    {/* Thưởng QL / nhóm tỉa / nhóm CP — tự tính theo quy chế ở dòng preset, còn lại nhập tay */}
-                    {KPI_COT_THUONG_THEM.map((c) => (
-                      <td key={c.key} className="px-2 py-1.5 align-top">
+                  </>
+                );
+                const cGhiChu = (
+                  <>
+                      <Controller
+                        name={`kpi_thuong.${index}.ghi_chu`}
+                        control={control}
+                        render={({ field: f }) => (
+                          <Input {...f} value={f.value ?? ''} className="text-xs w-full min-w-[5rem]" placeholder="—" disabled={disabled} />
+                        )}
+                      />
+                  </>
+                );
+                const cXoa = (
+                  <>
+                      {!isPreset && !disabled && (
+                        <button
+                          type="button"
+                          onClick={() => remove(index)}
+                          className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
+                          title={t('common.delete')}
+                          aria-label={t('common.delete')}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                  </>
+                );
+                const cExtra = (c: (typeof KPI_COT_THUONG_THEM)[number]) => (
+                  <>
                         {thuongCongThuc[c.key] != null ? (
                           <span
                             className={cn(
@@ -380,37 +385,153 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
                           )}
                         />
                         )}
+                  </>
+                );
+
+                if (isMobile) {
+                  const mucTieuRo = mucTieuAuto || mucTieuCaiDat;
+                  return (
+                    <div key={field.id} className="bg-card rounded-xl border border-border p-3.5 space-y-3">
+                      <div className="flex items-start gap-2">
+                        <span className="mt-0.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 text-caption font-semibold tabular-nums text-muted-foreground">
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1 text-caption text-muted-foreground">{k('colHangMuc')}</div>
+                          {cHangMuc}
+                        </div>
+                        {cXoa}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <KpiMobileField label={k('colDvt')} readOnly={isPreset}>{cDvt}</KpiMobileField>
+                        <KpiMobileField label={k('colMucTieu')} readOnly={mucTieuRo}>{cMucTieu}</KpiMobileField>
+                        <KpiMobileField label={k('colThucTe')} readOnly={isPreset}>{cThucTe}</KpiMobileField>
+                        <KpiMobileField label={k('colPhanTram')} readOnly>{cPct}</KpiMobileField>
+                        <KpiMobileField label={k('colDanhGia')} readOnly={isPreset}>{cDanhGia}</KpiMobileField>
+                        <KpiMobileField label={k('colTienThuong')}>{cTienThuong}</KpiMobileField>
+                        {KPI_COT_THUONG_THEM.map((c) => (
+                          <KpiMobileField key={c.key} label={k(c.labelKey)} readOnly={thuongCongThuc[c.key] != null}>
+                            {cExtra(c)}
+                          </KpiMobileField>
+                        ))}
+                        <KpiMobileField label={k('colGhiChu')} className="col-span-2">{cGhiChu}</KpiMobileField>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <tr key={field.id} className="border-b border-border/80">
+                    <td className="px-1 py-2 text-center tabular-nums text-muted-foreground align-top text-xs">
+                      {index + 1}
+                    </td>
+                    <td className="px-2 py-1.5 align-top">
+                      {cHangMuc}
+                    </td>
+                    <td className="px-2 py-1.5 align-top">
+                      {cDvt}
+                    </td>
+                    <td className="px-2 py-1.5 align-top">
+                      {cMucTieu}
+                    </td>
+                    <td className="px-2 py-1.5 align-top">
+                      {cThucTe}
+                    </td>
+                    <td className="px-2 py-2 align-top text-right tabular-nums text-xs text-muted-foreground">
+                      {cPct}
+                    </td>
+                    <td className="px-2 py-1.5 align-top">
+                      {cDanhGia}
+                    </td>
+                    <td className="px-2 py-1.5 align-top">
+                      {cTienThuong}
+                    </td>
+                    {KPI_COT_THUONG_THEM.map((c) => (
+                      <td key={c.key} className="px-2 py-1.5 align-top">
+                        {cExtra(c)}
                       </td>
                     ))}
-
-                    {/* Ghi chú */}
                     <td className="px-2 py-1.5 align-top">
-                      <Controller
-                        name={`kpi_thuong.${index}.ghi_chu`}
-                        control={control}
-                        render={({ field: f }) => (
-                          <Input {...f} value={f.value ?? ''} className="text-xs w-full min-w-[5rem]" placeholder="—" disabled={disabled} />
-                        )}
-                      />
+                      {cGhiChu}
                     </td>
-
-                    {/* Xóa — chỉ cho hàng thêm mới */}
                     <td className="px-1 py-1.5 align-top text-center">
-                      {!isPreset && !disabled && (
-                        <button
-                          type="button"
-                          onClick={() => remove(index)}
-                          className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
-                          title={t('common.delete')}
-                          aria-label={t('common.delete')}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      )}
+                      {cXoa}
                     </td>
                   </tr>
                 );
-              })
+  });
+
+  return (
+    <FormSection title={k('sectionTitle')} icon={<Award size={14} />} variant="primary">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <p className="text-xs text-muted-foreground">{k('hint')}</p>
+        {!disabled && (
+          <button
+            type="button"
+            onClick={() => append(defaultKpiThuongFormRow() as never)}
+            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border border-border hover:bg-muted/50"
+          >
+            <Plus size={13} /> {k('addRow')}
+          </button>
+        )}
+      </div>
+
+      {isMobile ? (
+        <div className="space-y-2.5">
+          {fields.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">{k('empty')}</p>
+          ) : (
+            rowsNode
+          )}
+          {fields.length > 0 && (
+            <div className="rounded-xl border border-primary/30 bg-primary/10 p-3.5 dark:bg-primary/15">
+              <div className="mb-2 text-sm font-bold text-primary">{k('rowTongThuong')}</div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="min-w-0">
+                  <div className="mb-1 text-caption text-muted-foreground">{k('colTienThuong')}</div>
+                  <div className="font-bold tabular-nums text-primary">{formatNumberVN(tongTienThuong)}</div>
+                </div>
+                {KPI_COT_THUONG_THEM.map((c) => (
+                  <div key={c.key} className="min-w-0">
+                    <div className="mb-1 text-caption text-muted-foreground">{k(c.labelKey)}</div>
+                    <div className="font-bold tabular-nums text-primary">
+                      {formatNumberVN(sumCotKpiThuong(kpiRows, c.key))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full text-sm min-w-[80rem]">
+          <thead>
+            <tr className="bg-muted/50 border-b border-border">
+              <th className="text-center px-1 py-2 font-medium w-10">{k('colTt')}</th>
+              <th className="text-left px-2 py-2 font-medium min-w-[9rem]">{k('colHangMuc')}</th>
+              <th className="text-left px-2 py-2 font-medium w-[5rem]">{k('colDvt')}</th>
+              <th className="text-left px-2 py-2 font-medium w-[5.5rem]">{k('colMucTieu')}</th>
+              <th className="text-left px-2 py-2 font-medium w-[5.5rem]">{k('colThucTe')}</th>
+              <th className="text-right px-2 py-2 font-medium w-[5rem]">{k('colPhanTram')}</th>
+              <th className="text-left px-2 py-2 font-medium w-[7rem]">{k('colDanhGia')}</th>
+              <th className="text-right px-2 py-2 font-medium w-[8.5rem]">{k('colTienThuong')}</th>
+              {KPI_COT_THUONG_THEM.map((c) => (
+                <th key={c.key} className="text-right px-2 py-2 font-medium w-[8.5rem]">{k(c.labelKey)}</th>
+              ))}
+              <th className="text-left px-2 py-2 font-medium min-w-[6rem]">{k('colGhiChu')}</th>
+              <th className="w-10 px-1" />
+            </tr>
+          </thead>
+          <tbody>
+            {fields.length === 0 ? (
+              <tr>
+                <td colSpan={13} className="px-3 py-6 text-center text-muted-foreground text-sm">
+                  {k('empty')}
+                </td>
+              </tr>
+            ) : (
+              rowsNode
             )}
 
             {fields.length > 0 && (
@@ -432,6 +553,7 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
           </tbody>
         </table>
       </div>
+      )}
     </FormSection>
   );
 };

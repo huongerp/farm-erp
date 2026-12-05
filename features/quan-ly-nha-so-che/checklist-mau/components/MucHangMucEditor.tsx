@@ -6,6 +6,7 @@ import Input from '../../../../components/ui/Input';
 import Textarea from '../../../../components/ui/Textarea';
 import Select from '../../../../components/ui/Select';
 import ToggleSwitch from '../../../../components/ui/ToggleSwitch';
+import HangDanhMuc, { NutIconHang } from '../../../../components/shared/HangDanhMuc';
 import FormSection from '../../../../components/shared/FormSection';
 import FormGrid from '../../../../components/shared/FormGrid';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
@@ -23,7 +24,7 @@ import {
 } from '../hooks/use-checklist-mau';
 
 const ICON_BTN =
-  'p-1.5 rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent';
+  'flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent sm:h-auto sm:w-auto sm:p-1.5';
 
 /** Nhóm không có mục (id_muc null) — chỉ gặp nếu dữ liệu nhập tay, vẫn hiện để không sót. */
 const MUC_NONE = '__khong_muc__';
@@ -188,37 +189,43 @@ const MucHangMucEditor: React.FC<Props> = ({ idMau, loai, canEdit, ref }) => {
     }
     const thietBi = thietBiList.find((tb) => tb.id === h.id_thiet_bi);
     return (
-      <li key={h.id} className={cn('flex items-center gap-2 px-3 py-2', !h.dang_dung && 'opacity-50')}>
-        {canEdit && (
-          <div className="flex flex-col">
-            <button type="button" className={ICON_BTN} disabled={i === 0 || thaoTacHangMuc.isPending} onClick={() => doiChoHangMuc(nhom, i, i - 1)} aria-label="↑">
-              <ArrowUp size={12} />
-            </button>
-            <button type="button" className={ICON_BTN} disabled={i === nhom.length - 1 || thaoTacHangMuc.isPending} onClick={() => doiChoHangMuc(nhom, i, i + 1)} aria-label="↓">
-              <ArrowDown size={12} />
-            </button>
-          </div>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium truncate">
-            {h.quan_trong && <Star size={12} className="inline text-amber-500 -mt-0.5 mr-1" />}
-            {h.doi_tuong}
-          </div>
-          <div className="text-xs text-muted-foreground truncate">
-            {loai === 've_sinh_tuan' && (
-              <span className="mr-1 font-medium text-foreground/80">[{moTaTanSuat(h.tan_suat, t)}]</span>
-            )}
-            {[h.tieu_chuan, h.phuong_phap].filter(Boolean).join(' · ') || '—'}
-            {thietBi && (
-              <span className="ml-1 text-primary/70">
-                ({thietBi.ma_ts ? `${thietBi.ma_ts} — ${thietBi.ten}` : thietBi.ten})
-              </span>
-            )}
-          </div>
-        </div>
-        {canEdit && (
+      <HangDanhMuc
+        key={h.id}
+        className={cn(!h.dang_dung && 'opacity-50')}
+        leading={
+          canEdit ? (
+            <div className="flex flex-col">
+              <button type="button" className={ICON_BTN} disabled={i === 0 || thaoTacHangMuc.isPending} onClick={() => doiChoHangMuc(nhom, i, i - 1)} aria-label="↑">
+                <ArrowUp size={12} />
+              </button>
+              <button type="button" className={ICON_BTN} disabled={i === nhom.length - 1 || thaoTacHangMuc.isPending} onClick={() => doiChoHangMuc(nhom, i, i + 1)} aria-label="↓">
+                <ArrowDown size={12} />
+              </button>
+            </div>
+          ) : undefined
+        }
+        ten={
           <>
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+            <div className="font-medium">
+              {h.quan_trong && <Star size={12} className="inline text-amber-500 -mt-0.5 mr-1" />}
+              {h.doi_tuong}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {loai === 've_sinh_tuan' && (
+                <span className="mr-1 font-medium text-foreground/80">[{moTaTanSuat(h.tan_suat, t)}]</span>
+              )}
+              {[h.tieu_chuan, h.phuong_phap].filter(Boolean).join(' · ') || '—'}
+              {thietBi && (
+                <span className="ml-1 text-primary/70">
+                  ({thietBi.ma_ts ? `${thietBi.ma_ts} — ${thietBi.ten}` : thietBi.ten})
+                </span>
+              )}
+            </div>
+          </>
+        }
+        controls={
+          canEdit ? (
+            <label className="flex min-h-10 items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none sm:min-h-0">
               <input
                 type="checkbox"
                 checked={h.dang_dung}
@@ -227,15 +234,21 @@ const MucHangMucEditor: React.FC<Props> = ({ idMau, loai, canEdit, ref }) => {
               />
               {t('checklistMau.hangMuc.dangDung')}
             </label>
-            <button type="button" className={cn(ICON_BTN, 'text-primary')} onClick={() => setSuaHangMuc(h)} aria-label={t('common.edit')}>
-              <Edit size={14} />
-            </button>
-            <button type="button" className={cn(ICON_BTN, 'text-rose-500')} onClick={() => xoaHangMuc(h)} aria-label={t('common.delete')}>
-              <Trash2 size={14} />
-            </button>
-          </>
-        )}
-      </li>
+          ) : undefined
+        }
+        actions={
+          canEdit ? (
+            <>
+              <NutIconHang onClick={() => setSuaHangMuc(h)} aria-label={t('common.edit')}>
+                <Edit size={14} />
+              </NutIconHang>
+              <NutIconHang tone="danger" onClick={() => xoaHangMuc(h)} aria-label={t('common.delete')}>
+                <Trash2 size={14} />
+              </NutIconHang>
+            </>
+          ) : undefined
+        }
+      />
     );
   };
 

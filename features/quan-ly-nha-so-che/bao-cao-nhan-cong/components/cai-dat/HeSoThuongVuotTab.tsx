@@ -96,7 +96,7 @@ const BangHeSo: React.FC<{ idChiNhanh: string; caiDat: CaiDatThuongVuot; coQuyen
                 role="tab"
                 aria-selected={dangChon}
                 onClick={() => setNhom(n)}
-                className={`relative h-8 min-w-[4.5rem] rounded-full border px-3 text-xs font-medium ${
+                className={`relative h-10 sm:h-8 min-w-[4.5rem] rounded-full border px-3 text-xs font-medium ${
                   dangChon ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary/50'
                 }`}
               >

@@ -25,6 +25,7 @@ import { formatNumberVN, formatYmdToDisplay, getTodayISO } from '../../../../lib
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import { CONFIRM_YES } from '../../../../lib/button-labels';
 import type { Branch } from '../../../he-thong/chi-nhanh/core/types';
+import { useAuthStore } from '../../../../store/useStore';
 import { dgdvFormSchema, type DgdvFormValues } from '../core/schema';
 import type { DgdvPhieuDayDu, TuanFarm } from '../core/types';
 import { khoaTen, tenKhongTrung } from '../core/chuan-hoa-ten';
@@ -56,6 +57,7 @@ function phieuSangForm(p: DgdvPhieuDayDu): DgdvFormValues {
     id_chi_nhanh: p.id_chi_nhanh,
     ghi_chu: p.ghi_chu ?? '',
     gio_can_mau: p.gio_can_mau ?? null,
+    id_ky_thuat: p.id_ky_thuat ?? null,
     so_buong_can_mau: p.so_buong_can_mau ?? 0,
     tong_can_nang_mau: p.tong_can_nang_mau ?? 0,
     cot: theoStt(p.cot).map((c) => ({
@@ -98,6 +100,12 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
   const { data: dsMau = [], mauTheoId } = useMauDay();
   const { data: dsLo = [] } = useLoThuHoach();
   const { data: dsNhanVien = [] } = useNhanVienRef();
+  // User.id = id nhân viên (lib/auth employeeToUser).
+  const nhanVienId = useAuthStore((s) => s.user?.id);
+  const kyThuatOptions = useMemo(
+    () => dsNhanVien.filter((e) => e.ho_ten).map((e) => ({ value: e.id, label: e.ho_ten })),
+    [dsNhanVien]
+  );
   const [drawerCon, setDrawerCon] = useState<DrawerCon>(null);
 
   const defaultValues = useMemo<DgdvFormValues>(() => {
@@ -108,13 +116,15 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
       id_chi_nhanh: '',
       ghi_chu: '',
       gio_can_mau: null,
+      // Phiếu mới: kỹ thuật cân mẫu mặc định là người đang đăng nhập (đổi được).
+      id_ky_thuat: nhanVienId ? String(nhanVienId) : null,
       so_buong_can_mau: 0,
       tong_can_nang_mau: 0,
       cot: [],
       lo: [],
       ...giaTriMacDinh,
     };
-  }, [initial, giaTriMacDinh]);
+  }, [initial, giaTriMacDinh, nhanVienId]);
 
   const {
     control,
@@ -328,6 +338,21 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
             <div className="mt-3 rounded-lg border border-border bg-muted/20 px-3 py-2.5">
               <p className="m-0 mb-2 text-caption font-medium text-muted-foreground">{t('danhGiaDauVao.form.sectionCanMau')}</p>
               <div className="grid grid-cols-2 sm:grid-cols-12 gap-3">
+                <div className="col-span-2 sm:col-span-12">
+                  <Controller
+                    name="id_ky_thuat"
+                    control={control}
+                    render={({ field }) => (
+                      <Combobox
+                        label={t('danhGiaDauVao.form.kyThuat')}
+                        options={kyThuatOptions}
+                        value={field.value ?? ''}
+                        onChange={(v) => field.onChange(v ? String(v) : null)}
+                        placeholder={t('danhGiaDauVao.form.kyThuatPlaceholder')}
+                      />
+                    )}
+                  />
+                </div>
                 <div className="sm:col-span-3">
                   <Controller
                     name="gio_can_mau"

@@ -25,10 +25,11 @@ interface Props {
   dauKhoiPhu?: React.ReactNode;
 }
 
-// Bề rộng cột cố định — `left` của cột sau = tổng bề rộng cột trước.
-const W_LO = 'w-[11rem] min-w-[11rem] max-w-[11rem]';
-const W_SL = 'w-[4.5rem] min-w-[4.5rem] max-w-[4.5rem]';
-const LEFT_SL = 'left-[11rem]';
+// Bề rộng cột cố định — `left` của cột sau = tổng bề rộng cột trước. Điện thoại thu hẹp 2 cột dính
+// (tên lô xuống dòng) để còn chỗ cho các cột dây khi cuộn ngang.
+const W_LO = 'w-[7rem] min-w-[7rem] max-w-[7rem] sm:w-[11rem] sm:min-w-[11rem] sm:max-w-[11rem]';
+const W_SL = 'w-[3rem] min-w-[3rem] max-w-[3rem] sm:w-[4.5rem] sm:min-w-[4.5rem] sm:max-w-[4.5rem]';
+const LEFT_SL = 'left-[7rem] sm:left-[11rem]';
 const VANG = 'bg-amber-100 dark:bg-amber-950';
 const XANH = 'bg-sky-100 dark:bg-sky-950';
 const TH = 'border border-border px-1.5 py-1 text-xs font-semibold text-center align-middle';

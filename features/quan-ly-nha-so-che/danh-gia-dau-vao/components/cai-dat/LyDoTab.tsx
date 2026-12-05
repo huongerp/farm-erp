@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Controller, useForm, useWatch, type Resolver, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Edit, Plus, Trash2 } from 'lucide-react';
+import HangDanhMuc, { NutIconHang } from '../../../../../components/shared/HangDanhMuc';
 import Button from '../../../../../components/ui/Button';
 import Input from '../../../../../components/ui/Input';
 import Select from '../../../../../components/ui/Select';
 import { useConfirmStore } from '../../../../../store/useConfirmStore';
-import { cn } from '../../../../../lib/utils';
 import { dgdvLyDoFormSchema, type DgdvLyDoFormValues } from '../../core/schema';
 import { LOAI_LY_DO_DGDV, type LoaiLyDoDgdv, type VarDgdvLyDo } from '../../core/types';
 import { useGanNhomLyDo, useLuuLyDo, useLyDoDgdv, useNhomLoiDgdv, useXoaLyDo } from '../../hooks/use-danh-muc-dgdv';
@@ -118,7 +118,6 @@ const LyDoTab: React.FC = () => {
   const ganNhom = useGanNhomLyDo();
   const [dangSua, setDangSua] = useState<VarDgdvLyDo | LoaiLyDoDgdv | null>(null);
   const [chiChuaGan, setChiChuaGan] = useState(false);
-  const iconBtn = 'p-1.5 rounded-md hover:bg-muted';
 
   /** Nhóm đang dùng hiện trong ô chọn; nhóm đã ngừng vẫn hiện nếu lý do đang trỏ tới (giữ nguyên nhãn cũ). */
   const nhomCuaLyDo = (x: VarDgdvLyDo) => dsNhom.filter((n) => n.dang_dung || n.id === x.id_nhom_loi);
@@ -160,8 +159,10 @@ const LyDoTab: React.FC = () => {
                     <LyDoForm initial={x} loaiMacDinh={loai} onDone={() => setDangSua(null)} />
                   </li>
                 ) : (
-                  <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-                    {loai === LOAI_LY_DO_DGDV.DANH_GIA && (
+                  <HangDanhMuc
+                    key={x.id}
+                    leading={
+                      loai === LOAI_LY_DO_DGDV.DANH_GIA ? (
                       <label className="flex items-center gap-1.5 shrink-0 text-xs text-muted-foreground cursor-pointer select-none">
                         <input
                           type="checkbox"
@@ -177,41 +178,47 @@ const LyDoTab: React.FC = () => {
                         />
                         {t('danhGiaDauVao.caiDat.laLoi')}
                       </label>
-                    )}
-                    <div className="min-w-0 flex-1 text-sm">
-                      {x.ten}
-                      {loai === LOAI_LY_DO_DGDV.DANH_GIA && x.la_loi && (
-                        <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-medium text-rose-600">
-                          {t('danhGiaDauVao.caiDat.laLoiNhan')}
+                      ) : undefined
+                    }
+                    ten={
+                      <>
+                        {x.ten}
+                        {loai === LOAI_LY_DO_DGDV.DANH_GIA && x.la_loi && (
+                          <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-medium text-rose-600">
+                            {t('danhGiaDauVao.caiDat.laLoiNhan')}
+                          </span>
+                        )}
+                        <span className="ml-2 text-xs text-muted-foreground tabular-nums">
+                          {t('danhGiaDauVao.caiDat.thuTu')} {x.thu_tu}
                         </span>
-                      )}
-                      <span className="ml-2 text-xs text-muted-foreground tabular-nums">
-                        {t('danhGiaDauVao.caiDat.thuTu')} {x.thu_tu}
-                      </span>
-                    </div>
-                    <select
-                      className="h-8 max-w-[10rem] shrink-0 rounded-lg border border-border bg-background px-2 text-xs"
-                      value={x.id_nhom_loi ?? CHUA_GAN}
-                      aria-label={t('danhGiaDauVao.caiDat.nhomLoi')}
-                      disabled={ganNhom.isPending}
-                      onChange={(e) => ganNhom.mutate({ id: x.id, idNhom: e.target.value === CHUA_GAN ? null : e.target.value })}
-                    >
-                      <option value={CHUA_GAN}>{t('danhGiaDauVao.caiDat.chuaGanNhom')}</option>
-                      {nhomCuaLyDo(x).map((n) => (
-                        <option key={n.id} value={n.id}>
-                          {n.ten}
-                        </option>
-                      ))}
-                    </select>
-                    <button type="button" className={cn(iconBtn, 'text-primary')} onClick={() => setDangSua(x)} aria-label={t('common.edit')}>
-                      <Edit size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className={cn(iconBtn, 'text-rose-500')}
-                      aria-label={t('common.delete')}
-                      onClick={() =>
-                        confirm({
+                      </>
+                    }
+                    controls={
+                      <select
+                        className="h-10 min-w-0 max-w-full rounded-lg border border-border bg-background px-2 text-xs sm:h-8 sm:max-w-[10rem]"
+                        value={x.id_nhom_loi ?? CHUA_GAN}
+                        aria-label={t('danhGiaDauVao.caiDat.nhomLoi')}
+                        disabled={ganNhom.isPending}
+                        onChange={(e) => ganNhom.mutate({ id: x.id, idNhom: e.target.value === CHUA_GAN ? null : e.target.value })}
+                      >
+                        <option value={CHUA_GAN}>{t('danhGiaDauVao.caiDat.chuaGanNhom')}</option>
+                        {nhomCuaLyDo(x).map((n) => (
+                          <option key={n.id} value={n.id}>
+                            {n.ten}
+                          </option>
+                        ))}
+                      </select>
+                    }
+                    actions={
+                      <>
+                        <NutIconHang onClick={() => setDangSua(x)} aria-label={t('common.edit')}>
+                          <Edit size={14} />
+                        </NutIconHang>
+                        <NutIconHang
+                          tone="danger"
+                          aria-label={t('common.delete')}
+                          onClick={() =>
+                            confirm({
                           title: t('danhGiaDauVao.caiDat.xoaTitle'),
                           message: t('danhGiaDauVao.caiDat.xoaLyDoMessage', { ten: x.ten }),
                           variant: 'danger',
@@ -220,11 +227,13 @@ const LyDoTab: React.FC = () => {
                             await xoa.mutateAsync(x.id);
                           },
                         })
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
+                          }
+                        >
+                          <Trash2 size={14} />
+                        </NutIconHang>
+                      </>
+                    }
+                  />
                 )
               )}
             </ul>

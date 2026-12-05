@@ -4,6 +4,7 @@ import { Edit, Trash2 } from 'lucide-react';
 import GenericTable from '../../../../components/shared/GenericTable';
 import type { ColumnConfig, SortState } from '../../../../store/createGenericStore';
 import { cn } from '../../../../lib/utils';
+import NutThaoTacThe from '../../../../components/shared/NutThaoTacThe';
 import type { ThietBiRow } from '../core/list-types';
 
 interface Props {
@@ -151,34 +152,11 @@ const ThietBiList: React.FC<Props> = ({
         </div>
       </div>
       {(onEdit || onDelete) && (
-        <div className="mt-2 flex items-center justify-end gap-1">
-          {onEdit && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(item);
-              }}
-              className="p-1.5 text-primary hover:bg-primary/10 rounded-md"
-              aria-label={t('common.edit')}
-            >
-              <Edit size={14} />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(item);
-              }}
-              className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
-              aria-label={t('common.delete')}
-            >
-              <Trash2 size={14} />
-            </button>
-          )}
-        </div>
+        <NutThaoTacThe
+          className="mt-2 justify-end"
+          onEdit={onEdit ? () => onEdit(item) : undefined}
+          onDelete={onDelete ? () => onDelete(item) : undefined}
+        />
       )}
     </div>
   );

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
 import EmptyState from '../../../../components/shared/EmptyState';
 import { TRANG_THAI } from '../../../../lib/constants';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { cn, formatNumberVN } from '../../../../lib/utils';
 import { KPI_MAX_DONG } from '../services/phan-anh-khach-hang-service';
 import { tongHopTheoDonVi, tongHopTheoLoaiLoi, type DonViGoc, type XepLoai } from '../core/kpi';
@@ -23,6 +24,7 @@ const TD = 'px-3 py-2 text-sm';
 const KpiFarmTab: React.FC = () => {
   const { t } = useTranslation();
   const bc = usePakhBaoCao();
+  const isMobile = useIsMobile();
 
   const donViCoDinh = useMemo<DonViGoc[]>(() => {
     // Người xem theo chi nhánh chỉ thấy farm của mình (dòng Vận tải / Khách quan không thuộc phạm vi của họ).
@@ -73,6 +75,51 @@ const KpiFarmTab: React.FC = () => {
                 <h3 className="px-4 py-3 text-sm font-semibold text-primary border-b border-border">
                   {t('phanAnhKhachHang.kpi.bang1')}
                 </h3>
+                {isMobile ? (
+                  <div className="space-y-2 p-3">
+                    {donVi.rows.map((r) => (
+                      <div key={r.key} className="rounded-xl border bg-card p-3.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="m-0 min-w-0 truncate text-sm font-semibold">{r.ten || t(LOAI_DON_VI_LABEL_KEY[r.loai_don_vi])}</p>
+                          <span className={cn('inline-flex shrink-0 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap', XEP_LOAI_CLASS[r.xep_loai])}>
+                            {t(`phanAnhKhachHang.xepLoai.${r.xep_loai}`)}
+                          </span>
+                        </div>
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                          {[
+                            [t('phanAnhKhachHang.kpi.soVu'), String(r.so_vu)],
+                            [t('phanAnhKhachHang.kpi.tongThungXuat'), formatNumberVN(r.thung_xuat, { maxFractionDigits: 0 })],
+                            [t('phanAnhKhachHang.kpi.tongThungLoi'), formatNumberVN(r.thung_loi, { maxFractionDigits: 0 })],
+                            [t('phanAnhKhachHang.kpi.tyLe'), pct(r.ty_le_loi)],
+                            [t('phanAnhKhachHang.kpi.boiThuong'), formatNumberVN(r.boi_thuong_usd, { maxFractionDigits: 2 })],
+                          ].map(([nhan, giaTri]) => (
+                            <div key={nhan} className="rounded-lg bg-muted/40 px-2.5 py-1.5">
+                              <div className="text-caption text-muted-foreground">{nhan}</div>
+                              <div className="font-semibold tabular-nums">{giaTri}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="rounded-xl bg-muted/40 p-3.5">
+                      <p className="m-0 text-sm font-semibold">{t('phanAnhKhachHang.kpi.tongCong')}</p>
+                      <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                        {[
+                          [t('phanAnhKhachHang.kpi.soVu'), String(donVi.tong.so_vu)],
+                          [t('phanAnhKhachHang.kpi.tongThungXuat'), formatNumberVN(donVi.tong.thung_xuat, { maxFractionDigits: 0 })],
+                          [t('phanAnhKhachHang.kpi.tongThungLoi'), formatNumberVN(donVi.tong.thung_loi, { maxFractionDigits: 0 })],
+                          [t('phanAnhKhachHang.kpi.tyLe'), pct(donVi.tong.ty_le_loi)],
+                          [t('phanAnhKhachHang.kpi.boiThuong'), formatNumberVN(donVi.tong.boi_thuong_usd, { maxFractionDigits: 2 })],
+                        ].map(([nhan, giaTri]) => (
+                          <div key={nhan}>
+                            <div className="text-caption text-muted-foreground">{nhan}</div>
+                            <div className="font-semibold tabular-nums">{giaTri}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead className="bg-muted/40">
@@ -118,6 +165,7 @@ const KpiFarmTab: React.FC = () => {
                     </tfoot>
                   </table>
                 </div>
+                )}
                 <p className="px-4 py-2 text-xs text-muted-foreground border-t border-border/60">
                   {t('phanAnhKhachHang.kpi.nguongGhiChu', { pct: formatNumberVN(bc.nguongPct, { maxFractionDigits: 2 }) })}
                 </p>
@@ -127,6 +175,44 @@ const KpiFarmTab: React.FC = () => {
                 <h3 className="px-4 py-3 text-sm font-semibold text-primary border-b border-border">
                   {t('phanAnhKhachHang.kpi.bang2')}
                 </h3>
+                {isMobile ? (
+                  <div className="space-y-2 p-3">
+                    {loaiLoi.rows.map((r) => (
+                      <div key={r.key} className="rounded-xl border bg-card p-3.5">
+                        <p className="m-0 truncate text-sm font-semibold">{r.ten || '—'}</p>
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                          {[
+                            [t('phanAnhKhachHang.kpi.soVu'), String(r.so_vu)],
+                            [t('phanAnhKhachHang.kpi.thungLoi'), formatNumberVN(r.thung_loi, { maxFractionDigits: 0 })],
+                            [t('phanAnhKhachHang.kpi.tyTrong'), pct(r.ty_trong)],
+                            [t('phanAnhKhachHang.kpi.boiThuong'), formatNumberVN(r.boi_thuong_usd, { maxFractionDigits: 2 })],
+                          ].map(([nhan, giaTri]) => (
+                            <div key={nhan} className="rounded-lg bg-muted/40 px-2.5 py-1.5">
+                              <div className="text-caption text-muted-foreground">{nhan}</div>
+                              <div className="font-semibold tabular-nums">{giaTri}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="rounded-xl bg-muted/40 p-3.5">
+                      <p className="m-0 text-sm font-semibold">{t('phanAnhKhachHang.kpi.tongCong')}</p>
+                      <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                        {[
+                          [t('phanAnhKhachHang.kpi.soVu'), String(loaiLoi.tong.so_vu)],
+                          [t('phanAnhKhachHang.kpi.thungLoi'), formatNumberVN(loaiLoi.tong.thung_loi, { maxFractionDigits: 0 })],
+                          [t('phanAnhKhachHang.kpi.tyTrong'), pct(loaiLoi.tong.ty_trong)],
+                          [t('phanAnhKhachHang.kpi.boiThuong'), formatNumberVN(loaiLoi.tong.boi_thuong_usd, { maxFractionDigits: 2 })],
+                        ].map(([nhan, giaTri]) => (
+                          <div key={nhan}>
+                            <div className="text-caption text-muted-foreground">{nhan}</div>
+                            <div className="font-semibold tabular-nums">{giaTri}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead className="bg-muted/40">
@@ -160,6 +246,7 @@ const KpiFarmTab: React.FC = () => {
                     </tfoot>
                   </table>
                 </div>
+                )}
               </section>
             </>
           )}

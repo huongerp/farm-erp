@@ -34,7 +34,7 @@ const TABLE_DONG = 'fp_farm_dgdv_dong';
 const T_DM_LO = 'fp_var_lo_thu_hoach';
 
 const PHIEU_COLUMNS =
-  'id,ngay,chuyen,nam,tuan,id_chi_nhanh,ghi_chu,gio_can_mau,so_buong_can_mau,tong_can_nang_mau,trang_thai,id_nguoi_tao,tg_tao,tg_cap_nhat';
+  'id,ngay,chuyen,nam,tuan,id_chi_nhanh,ghi_chu,gio_can_mau,so_buong_can_mau,tong_can_nang_mau,id_ky_thuat,trang_thai,id_nguoi_tao,tg_tao,tg_cap_nhat';
 const COT_COLUMNS =
   'id,id_phieu,stt,th_nam,th_tuan,chich_bap_tu,chich_bap_den,thu_hoach_tu,thu_hoach_den,id_mau_1,id_mau_2,xe_doi,ghi_chu';
 const DONG_COLUMNS = 'id,id_phieu_lo,id_cot,ngay,stt_dong,so_luong,danh_gia,so_luong_huy,ly_do_huy';
@@ -64,6 +64,7 @@ interface DbPhieuRow {
   gio_can_mau: string | null;
   so_buong_can_mau: number | string | null;
   tong_can_nang_mau: number | string | null;
+  id_ky_thuat?: Id | null;
   trang_thai: string | null;
   id_nguoi_tao: Id | null;
   tg_tao: string;
@@ -179,6 +180,8 @@ function mapPhieu(r: DbPhieuRow): FarmDgdv {
     gio_can_mau: hhmm(r.gio_can_mau),
     so_buong_can_mau: so(r.so_buong_can_mau),
     tong_can_nang_mau: so(r.tong_can_nang_mau),
+    id_ky_thuat: str(r.id_ky_thuat ?? null),
+    ten_ky_thuat: null,
     trang_thai: trangThai(r.trang_thai),
     id_nguoi_tao: str(r.id_nguoi_tao),
     ten_nguoi_tao: null,
@@ -579,6 +582,7 @@ export async function createDgdvDb(values: DgdvFormValues): Promise<string> {
       gio_can_mau: values.gio_can_mau || null,
       so_buong_can_mau: values.so_buong_can_mau ?? 0,
       tong_can_nang_mau: values.tong_can_nang_mau ?? 0,
+      id_ky_thuat: toInt8(values.id_ky_thuat ?? null),
       trang_thai: TRANG_THAI_DGDV.MO,
     })
     .select('id')
@@ -613,6 +617,7 @@ export async function updateDgdvDb(id: string, values: DgdvFormValues): Promise<
       gio_can_mau: values.gio_can_mau || null,
       so_buong_can_mau: values.so_buong_can_mau ?? 0,
       tong_can_nang_mau: values.tong_can_nang_mau ?? 0,
+      id_ky_thuat: toInt8(values.id_ky_thuat ?? null),
     })
     .eq('id', idPhieu);
   if (error) throw loiGhiPhieu(error, values);

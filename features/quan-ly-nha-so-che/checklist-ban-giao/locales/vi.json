@@ -116,6 +116,7 @@
   "checklistBanGiao.tabs.danhSach": "Danh sách",
   "checklistBanGiao.tabs.choToiKiemTra": "Chờ tôi kiểm tra",
   "checklistBanGiao.tabs.biTraLai": "Bị trả lại",
+  "checklistBanGiao.tabs.choToiKiemTraShort": "Chờ kiểm tra",
   "checklistBanGiao.toolbar.filterNgay": "Lọc theo ngày",
   "checklistBanGiao.preview.title": "Phiếu checklist công đoạn",
   "checklistBanGiao.preview.notFound": "Không tìm thấy phiếu cần in.",

@@ -223,7 +223,7 @@ const NhatKyPhunCuiForm: React.FC<Props> = ({ branches, initialData, onClose }) 
                       <button
                         type="button"
                         onClick={() => remove(i)}
-                        className="p-1.5 rounded-md text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        className="inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                         aria-label={t('nkpc.lan.xoa')}
                         title={t('nkpc.lan.xoa')}
                       >

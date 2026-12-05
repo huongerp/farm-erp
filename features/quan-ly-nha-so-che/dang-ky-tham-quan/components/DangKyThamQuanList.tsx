@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Edit, LogIn, LogOut, Trash2, Users } from 'lucide-react';
+import NutThaoTacThe from '../../../../components/shared/NutThaoTacThe';
 import GenericTable from '../../../../components/shared/GenericTable';
 import type { ColumnConfig, SortState } from '../../../../store/createGenericStore';
 import { cn, formatDateTimeShort, formatTimeDateShort } from '../../../../lib/utils';
@@ -240,7 +241,11 @@ const DangKyThamQuanList: React.FC<Props> = ({
         {hasFooter && (
           <div className="flex items-center justify-between gap-3 mt-2.5 pt-2.5 border-t border-border">
             <div>{quickBtn(item, 'md')}</div>
-            <div className="flex gap-3">{nutSuaXoa(item, true)}</div>
+            <NutThaoTacThe
+              className="gap-3"
+              onEdit={onEdit ? () => onEdit(item) : undefined}
+              onDelete={onDelete ? () => onDelete(item.id) : undefined}
+            />
           </div>
         )}
       </div>

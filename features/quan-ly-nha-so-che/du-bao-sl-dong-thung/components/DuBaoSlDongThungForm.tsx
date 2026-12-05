@@ -223,8 +223,8 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
 
         <FormSection title={t('duBaoSlDongThung.form.sectionBangTinh')} icon={<Boxes size={14} />} variant="primary">
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-sm min-w-[42rem]">
-              <thead>
+            <table className="w-full text-sm md:min-w-[42rem] max-md:block">
+              <thead className="max-md:hidden">
                 <tr className="bg-muted/50 border-b border-border">
                   <th className="text-center px-2 py-2 font-medium w-12">{t('duBaoSlDongThung.form.colStt')}</th>
                   <th className="text-left px-3 py-2 font-medium min-w-[12rem]">{t('duBaoSlDongThung.form.colHangMuc')}</th>
@@ -233,11 +233,11 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                   <th className="text-left px-2 py-2 font-medium min-w-[14rem]">{t('duBaoSlDongThung.form.colGhiChu')}</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr className="border-b border-border/80">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">1</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row1')}</td>
-                  <td className={cn('px-1 py-1', !canMauKhoa && inputCell)}>
+              <tbody className="max-md:block">
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">1</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row1')}</td>
+                  <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', !canMauKhoa && inputCell)}>
                     {canMauKhoa ? (
                       readOnlyNum(canMauDgdv?.so_buong ?? 0)
                     ) : (
@@ -256,8 +256,8 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                       />
                     )}
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitBuong')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitBuong')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">
                     {canMauKhoa ? (
                       <a
                         href={DGDV_BANG_DANH_GIA_URL}
@@ -274,10 +274,10 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                     {canMauLoi && <span className="block text-destructive">{t('duBaoSlDongThung.form.dgdvLoi')}</span>}
                   </td>
                 </tr>
-                <tr className="border-b border-border/80">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">2</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row2')}</td>
-                  <td className={cn('px-1 py-1', !canMauKhoa && inputCell)}>
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">2</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row2')}</td>
+                  <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', !canMauKhoa && inputCell)}>
                     {canMauKhoa ? (
                       readOnlyNum(canMauDgdv?.tong_kg ?? 0)
                     ) : (
@@ -296,8 +296,8 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                       />
                     )}
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKg')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKg')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">
                     {canMauKhoa ? (
                       <a
                         href={DGDV_BANG_DANH_GIA_URL}
@@ -313,17 +313,17 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                     )}
                   </td>
                 </tr>
-                <tr className="border-b border-border/80 bg-muted/20">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">3</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row3')}</td>
-                  <td className="px-2 py-2">{readOnlyNum(kpi.can_nang_binh_quan_buong)}</td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKgPerBuong')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row3Note')}</td>
+                <tr className="border-b border-border/80 bg-muted/20 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">3</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row3')}</td>
+                  <td className="px-2 py-2 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(kpi.can_nang_binh_quan_buong)}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKgPerBuong')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row3Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">4</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row4')}</td>
-                  <td className={cn('px-1 py-1', inputCell)}>
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">4</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row4')}</td>
+                  <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
                     <Controller
                       name="tong_buong_nhap_ke_hoach"
                       control={control}
@@ -338,20 +338,20 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                       )}
                     />
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitBuong')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row4Note')}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitBuong')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row4Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80 bg-muted/20">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">5</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row5')}</td>
-                  <td className="px-2 py-2">{readOnlyNum(kpi.tong_khoi_luong_ke_hoach)}</td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKg')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row5Note')}</td>
+                <tr className="border-b border-border/80 bg-muted/20 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">5</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row5')}</td>
+                  <td className="px-2 py-2 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(kpi.tong_khoi_luong_ke_hoach)}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKg')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row5Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">6</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row6')}</td>
-                  <td className={cn('px-1 py-1', inputCell)}>
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">6</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row6')}</td>
+                  <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
                     <Controller
                       name="ty_le_thu_hoi_ke_hoach_pct"
                       control={control}
@@ -367,20 +367,20 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                       )}
                     />
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitPercent')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row6Note')}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitPercent')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row6Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80 bg-muted/20">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">7</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row7')}</td>
-                  <td className="px-2 py-2">{readOnlyNum(kpi.khoi_luong_dong_thung_ke_hoach)}</td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKg')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row7Note')}</td>
+                <tr className="border-b border-border/80 bg-muted/20 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">7</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row7')}</td>
+                  <td className="px-2 py-2 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(kpi.khoi_luong_dong_thung_ke_hoach)}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKg')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row7Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">8</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row8')}</td>
-                  <td className={cn('px-1 py-1', inputCell)}>
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">8</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row8')}</td>
+                  <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
                     <Controller
                       name="quy_cach_dong_thung_ke_hoach"
                       control={control}
@@ -395,23 +395,23 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                       )}
                     />
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKgPerThung')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row8Note')}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKgPerThung')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row8Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80 bg-primary/10 dark:bg-primary/15">
-                  <td className="px-2 py-2 text-center font-bold text-primary tabular-nums">9</td>
-                  <td className="px-3 py-2 font-bold text-primary">{t('duBaoSlDongThung.form.row9')}</td>
-                  <td className="px-2 py-2">{readOnlyNum(kpi.tong_so_thung_ke_hoach, true)}</td>
-                  <td className="px-2 py-2 font-medium text-primary">{t('duBaoSlDongThung.form.unitThung')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row9Note')}</td>
+                <tr className="border-b border-border/80 bg-primary/10 dark:bg-primary/15 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center font-bold text-primary tabular-nums max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">9</td>
+                  <td className="px-3 py-2 font-bold text-primary max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row9')}</td>
+                  <td className="px-2 py-2 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(kpi.tong_so_thung_ke_hoach, true)}</td>
+                  <td className="px-2 py-2 font-medium text-primary max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitThung')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row9Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">10</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row10')}</td>
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">10</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row10')}</td>
                   {/* Ô khoá: số do DB ghi đè theo ĐGĐV + Báo cáo sơ chế, không cho nhập tay (kể cả quản trị). */}
-                  <td className="px-1 py-1">{readOnlyNum(buongNhapThucTe)}</td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitBuong')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">
+                  <td className="px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(buongNhapThucTe)}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitBuong')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">
                     <a
                       href={DGDV_BANG_DANH_GIA_URL}
                       target="_blank"
@@ -437,18 +437,18 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                     {tonLoi && <span className="block text-destructive">{t('duBaoSlDongThung.form.tonLoi')}</span>}
                   </td>
                 </tr>
-                <tr className="border-b border-border/80 bg-muted/20">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">11</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row11')}</td>
-                  <td className="px-2 py-2">{readOnlyNum(kpi.tong_khoi_luong_thuc_te)}</td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKg')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row11Note')}</td>
+                <tr className="border-b border-border/80 bg-muted/20 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">11</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row11')}</td>
+                  <td className="px-2 py-2 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(kpi.tong_khoi_luong_thuc_te)}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKg')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row11Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">12</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row12')}</td>
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">12</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row12')}</td>
                   {/* Người sửa được phiếu tự chỉnh % (chuối không đạt → giảm để mục tiêu thu hồi sát thực tế). */}
-                  <td className={cn('px-1 py-1', inputCell)}>
+                  <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
                     <Controller
                       name="ty_le_thu_hoi_thuc_te_pct"
                       control={control}
@@ -464,20 +464,20 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                       )}
                     />
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitPercent')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row12Note')}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitPercent')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row12Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80 bg-muted/20">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">13</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row13')}</td>
-                  <td className="px-2 py-2">{readOnlyNum(kpi.khoi_luong_dong_thung_thuc_te)}</td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKg')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row13Note')}</td>
+                <tr className="border-b border-border/80 bg-muted/20 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">13</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row13')}</td>
+                  <td className="px-2 py-2 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(kpi.khoi_luong_dong_thung_thuc_te)}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKg')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row13Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80">
-                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground">14</td>
-                  <td className="px-3 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.row14')}</td>
-                  <td className={cn('px-1 py-1', inputCell)}>
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">14</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row14')}</td>
+                  <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
                     <Controller
                       name="quy_cach_dong_thung_thuc_te"
                       control={control}
@@ -492,15 +492,15 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                       )}
                     />
                   </td>
-                  <td className="px-2 py-2 text-muted-foreground">{t('duBaoSlDongThung.form.unitKgPerThung')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row14Note')}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKgPerThung')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row14Note')}</td>
                 </tr>
-                <tr className="border-b border-border/80 bg-primary/15 dark:bg-primary/20 last:border-0">
-                  <td className="px-2 py-2 text-center font-bold text-primary tabular-nums">15</td>
-                  <td className="px-3 py-2 font-bold text-primary">{t('duBaoSlDongThung.form.row15')}</td>
-                  <td className="px-2 py-2">{readOnlyNum(kpi.tong_so_thung_thuc_te, true)}</td>
-                  <td className="px-2 py-2 font-medium text-primary">{t('duBaoSlDongThung.form.unitThung')}</td>
-                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug">{t('duBaoSlDongThung.form.row15Note')}</td>
+                <tr className="border-b border-border/80 bg-primary/15 dark:bg-primary/20 last:border-0 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center font-bold text-primary tabular-nums max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">15</td>
+                  <td className="px-3 py-2 font-bold text-primary max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row15')}</td>
+                  <td className="px-2 py-2 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(kpi.tong_so_thung_thuc_te, true)}</td>
+                  <td className="px-2 py-2 font-medium text-primary max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitThung')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">{t('duBaoSlDongThung.form.row15Note')}</td>
                 </tr>
               </tbody>
             </table>

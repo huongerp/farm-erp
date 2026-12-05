@@ -292,7 +292,7 @@ const DanhSachTab: React.FC = () => {
         <button
           type="button"
           onClick={() => handleToggleTrangThaiMany(TRANG_THAI_DU_BAO_SL_DONG_THUNG.KHOA)}
-          className="h-8 px-3 flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 transition-all active:scale-95"
+          className="h-10 sm:h-8 px-3 flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/15 transition-all active:scale-95"
         >
           <Lock size={14} className="stroke-[2.5px] shrink-0" />
           <span className="text-xs font-medium">{t('duBaoSlDongThung.bulkLockAction')}</span>
@@ -300,7 +300,7 @@ const DanhSachTab: React.FC = () => {
         <button
           type="button"
           onClick={() => handleToggleTrangThaiMany(TRANG_THAI_DU_BAO_SL_DONG_THUNG.MO)}
-          className="h-8 px-3 flex items-center gap-1.5 rounded-lg border border-border bg-muted/50 text-muted-foreground hover:bg-muted transition-all active:scale-95"
+          className="h-10 sm:h-8 px-3 flex items-center gap-1.5 rounded-lg border border-border bg-muted/50 text-muted-foreground hover:bg-muted transition-all active:scale-95"
         >
           <Unlock size={14} className="stroke-[2.5px] shrink-0" />
           <span className="text-xs font-medium">{t('duBaoSlDongThung.bulkUnlockAction')}</span>

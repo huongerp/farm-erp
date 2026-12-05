@@ -85,7 +85,7 @@ const LichBaoDuongToolbar: React.FC<Props> = ({
                 type="button"
                 onClick={() => onTinhTrangChange(it.value)}
                 className={cn(
-                  'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-all active:scale-95',
+                  'inline-flex h-9 sm:h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-all active:scale-95',
                   active ? 'bg-card text-primary shadow-sm border border-border' : 'text-muted-foreground hover:text-foreground'
                 )}
               >

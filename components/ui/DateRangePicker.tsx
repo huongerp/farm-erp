@@ -134,7 +134,7 @@ const DateRangePicker: React.FC<DateRangePickerProps> = ({
               type="button"
               onClick={() => handlePreset(p.id)}
               className={cn(
-                inline ? 'h-9' : 'h-7',
+                inline ? 'h-9' : 'h-9 sm:h-7',
                 'px-2 rounded-lg text-xs font-medium transition-all text-left truncate',
                 value.preset === p.id
                   ? 'bg-primary/10 text-primary border border-primary/20'

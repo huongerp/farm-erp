@@ -8,6 +8,7 @@ import DetailFieldGrid from '../../../../components/shared/DetailFieldGrid';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
 import Button from '../../../../components/ui/Button';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { formatDateTimeShort, formatNumberVN, formatYmdToDisplay } from '../../../../lib/utils';
 import { LOAI_DON_VI_LABEL_KEY, TRANG_THAI_META } from '../core/constants';
 import { cacTrangThaiDich, suaDuocNoiDung, xoaDuoc, type QuyenNguoiDung } from '../core/trang-thai';
@@ -29,6 +30,7 @@ const tyLe = (v: number | null) => (v == null ? '—' : `${formatNumberVN(v * 10
 
 const VuViecDetail: React.FC<Props> = ({ data, quyen, onClose, onEdit, onDelete }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const { data: dongLoi = [], isLoading: dongLoading } = usePakhDongLoiCuaVu(data.id);
   const { data: lichSu = [], isLoading: lichSuLoading } = usePakhLichSu(data.id);
   const [chuyenDen, setChuyenDen] = useState<TrangThaiPakh | null>(null);
@@ -110,6 +112,37 @@ const VuViecDetail: React.FC<Props> = ({ data, quyen, onClose, onEdit, onDelete 
               <LoadingSpinnerWithText text={t('common.loading')} centered />
             ) : dongLoi.length === 0 ? (
               <p className="text-sm text-muted-foreground/70 italic m-0">{t('phanAnhKhachHang.detail.chuaCoDongLoi')}</p>
+            ) : isMobile ? (
+              <div className="space-y-2">
+                {dongLoi.map((d) => (
+                  <div key={d.id} className="rounded-xl border bg-card p-3.5">
+                    <p className="m-0 truncate text-sm font-semibold">{tenDonVi(d)}</p>
+                    <p className="m-0 mt-0.5 text-caption text-muted-foreground">
+                      {[d.ten_nhom_nguyen_nhan, d.ten_loai_loi].filter(Boolean).join(' · ') || '—'}
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                      {[
+                        [t('phanAnhKhachHang.col.thungXuat'), formatNumberVN(d.sl_thung_xuat, { maxFractionDigits: 0 })],
+                        [t('phanAnhKhachHang.col.thungLoi'), formatNumberVN(d.sl_thung_loi, { maxFractionDigits: 0 })],
+                        [t('phanAnhKhachHang.col.tyLeLoi'), tyLe(d.ty_le_loi)],
+                        [t('phanAnhKhachHang.col.boiThuongUsd'), formatNumberVN(d.boi_thuong_usd, { maxFractionDigits: 2 })],
+                      ].map(([nhan, giaTri]) => (
+                        <div key={nhan} className="rounded-lg bg-muted/40 px-2.5 py-1.5">
+                          <div className="text-caption text-muted-foreground">{nhan}</div>
+                          <div className="font-semibold tabular-nums">{giaTri}</div>
+                        </div>
+                      ))}
+                    </div>
+                    {d.ghi_chu && <p className="m-0 mt-2 whitespace-pre-line text-caption text-muted-foreground">{d.ghi_chu}</p>}
+                  </div>
+                ))}
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/40 px-3.5 py-2.5 text-sm font-semibold">
+                  <span>{t('phanAnhKhachHang.detail.tong')}</span>
+                  <span className="tabular-nums">
+                    {formatNumberVN(tongLoi, { maxFractionDigits: 0 })}/{formatNumberVN(tongXuat, { maxFractionDigits: 0 })} · {tyLe(data.ty_le_loi)} · {formatNumberVN(tongUsd, { maxFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
             ) : (
               <div className="overflow-x-auto -mx-1">
                 <table className="w-full text-sm">
@@ -178,6 +211,21 @@ const VuViecDetail: React.FC<Props> = ({ data, quyen, onClose, onEdit, onDelete 
               <LoadingSpinnerWithText text={t('common.loading')} centered />
             ) : lichSu.length === 0 ? (
               <p className="text-sm text-muted-foreground/70 italic m-0">{t('phanAnhKhachHang.detail.chuaCoLichSu')}</p>
+            ) : isMobile ? (
+              <div className="space-y-2">
+                {lichSu.map((l) => (
+                  <div key={l.id} className="rounded-xl border bg-card p-3.5 text-sm">
+                    <p className="m-0 font-medium">
+                      {l.tu_trang_thai ? `${t(TRANG_THAI_META[l.tu_trang_thai].labelKey)} → ` : ''}
+                      {t(TRANG_THAI_META[l.den_trang_thai].labelKey)}
+                    </p>
+                    <p className="m-0 mt-0.5 text-caption text-muted-foreground">
+                      {formatDateTimeShort(l.tg)} · {l.ten_nguoi ?? '—'}
+                    </p>
+                    {l.ghi_chu && <p className="m-0 mt-1.5 whitespace-pre-line text-caption">{l.ghi_chu}</p>}
+                  </div>
+                ))}
+              </div>
             ) : (
               <div className="overflow-x-auto -mx-1">
                 <table className="w-full text-sm">

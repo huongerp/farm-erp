@@ -25,7 +25,7 @@ interface Props {
   canEdit: boolean;
 }
 
-const iconBtn = 'p-1.5 rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent';
+const iconBtn = 'inline-flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent';
 
 const DinhMucTab: React.FC<Props> = ({ viewScope, branches, canEdit }) => {
   const { t } = useTranslation();

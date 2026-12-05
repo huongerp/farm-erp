@@ -28,7 +28,7 @@ const OChonKetQua: React.FC<Props> = ({ dong, idPhieu, cot, coTheSua, ketQuaTuDo
   const kq = dong[cot];
   const tung = isThucHien ? dong.qlx_tung_khong_dat : dong.gs_tung_khong_dat;
   const nhanTung = kq === 'dat' && tung && (
-    <span className="inline-flex items-center rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+    <span className="inline-flex items-center rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-caption font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
       {t('checklistBanGiao.oChon.tungKhongDat')}
     </span>
   );
@@ -162,7 +162,7 @@ const OChonKetQua: React.FC<Props> = ({ dong, idPhieu, cot, coTheSua, ketQuaTuDo
                     onChange={(e) => setKp(e.target.value)}
                     placeholder={t('checklistBanGiao.oChon.tinhTrangKhacPhucPh')}
                   />
-                  <p className="m-0 text-[11px] text-muted-foreground">{t('checklistBanGiao.oChon.goiYKhacPhuc')}</p>
+                  <p className="m-0 text-caption text-muted-foreground">{t('checklistBanGiao.oChon.goiYKhacPhuc')}</p>
                 </div>
               )}
               <Input
@@ -179,7 +179,7 @@ const OChonKetQua: React.FC<Props> = ({ dong, idPhieu, cot, coTheSua, ketQuaTuDo
             onChange={(e) => setGhi(e.target.value)}
           />
           <div className="flex items-center justify-end gap-2">
-            {chuaLuu && <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400">{t('checklistBanGiao.oChon.chuaLuu')}</span>}
+            {chuaLuu && <span className="text-caption font-medium text-amber-600 dark:text-amber-400">{t('checklistBanGiao.oChon.chuaLuu')}</span>}
             <Button type="button" size="sm" variant={chuaLuu ? 'default' : 'outline'} onClick={luu} disabled={pending}>
               <Save size={13} className="mr-1" />
               {t('common.save')}

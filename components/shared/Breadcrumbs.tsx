@@ -194,7 +194,7 @@ const Breadcrumbs: React.FC = () => {
 
   return (
     <nav aria-label={t('breadcrumb.label')}>
-      <ol className="flex items-center gap-1 flex-nowrap overflow-hidden">
+      <ol className="flex min-w-0 items-center gap-1 flex-nowrap overflow-hidden">
         {/* Home Icon */}
         <li className={`flex items-center ${breadcrumbs.length > 1 ? 'hidden md:flex' : 'flex'}`}>
           <Link 
@@ -207,24 +207,26 @@ const Breadcrumbs: React.FC = () => {
         </li>
 
         {breadcrumbs.map((crumb, index) => {
-          const isHiddenOnMobile = breadcrumbs.length > 2 && index < breadcrumbs.length - 2;
+          // Điện thoại: chỉ giữ tên trang hiện tại (cắt «…» nếu dài) — lên cấp trên đã có nút Back ở thanh dưới.
+          const isHiddenOnMobile = breadcrumbs.length > 1 && !crumb.isLast;
 
           let separatorClass = "text-muted-foreground shrink-0";
-          if (index === 0 && breadcrumbs.length > 1) {
+          if (breadcrumbs.length > 1) {
               separatorClass += " hidden md:block";
           }
 
           return (
             <li 
               key={crumb.to} 
-              className={`flex items-center gap-1 ${isHiddenOnMobile ? 'hidden md:flex' : 'flex'}`}
+              className={`items-center gap-1 ${crumb.isLast ? 'min-w-0' : 'shrink-0'} ${isHiddenOnMobile ? 'hidden md:flex' : 'flex'}`}
             >
               <ChevronRight size={12} className={separatorClass} />
               
               {crumb.isLast ? (
                 <span 
-                  className="px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold flex items-center whitespace-nowrap shadow-sm shadow-primary/20"
+                  className="min-w-0 truncate px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold whitespace-nowrap shadow-sm shadow-primary/20"
                   aria-current="page"
+                  title={crumb.label}
                 >
                   {crumb.label}
                 </span>

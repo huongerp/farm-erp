@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 04/12/2026
+Cập nhật lần cuối: 05/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -20,7 +20,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Mua hàng (đơn đặt hàng, hợp đồng, thanh toán đối tác, báo cáo/thiết lập) | ✅ |
 | Quản lý nhà sơ chế (thu hoạch, sơ chế, nhân công, giám sát chất lượng, đăng ký nhận hàng, đề xuất mua hàng, bộ kho Phân thuốc…) | ✅ |
 | Tài chính (thu chi quỹ, thiết lập, thống kê) | ✅ |
-| Nhóm Checklist & bảo trì, Đánh giá đầu vào, Đăng ký tham quan farm (thêm 10–11/2026) | 🔄 còn được bổ sung theo yêu cầu khách — đã có phiếu vệ sinh tuần (lưới T2–CN, migration 080); cân mẫu buồng theo chuyến ở ĐGĐV → khoá dòng 1–2 Dự báo SL đóng thùng từ 23/11/2026 (migration 091); ĐGĐV có nhóm nguyên nhân lỗi (Thu hoạch / Chăm sóc vườn / Chăm sóc buồng) + tab «Tỷ lệ lỗi» (migration 094) |
+| Nhóm Checklist & bảo trì, Đánh giá đầu vào, Đăng ký tham quan farm (thêm 10–11/2026) | 🔄 còn được bổ sung theo yêu cầu khách — đã có phiếu vệ sinh tuần (lưới T2–CN, migration 080); cân mẫu buồng theo chuyến ở ĐGĐV → khoá dòng 1–2 Dự báo SL đóng thùng từ 23/11/2026 (migration 091); ĐGĐV có nhóm nguyên nhân lỗi (Thu hoạch / Chăm sóc vườn / Chăm sóc buồng) + tab «Tỷ lệ lỗi» (migration 094); 05/12/2026: số buồng theo từng lý do đánh giá (tab Tỷ lệ lỗi, Detail tổng ngày, bản in), bấm nhóm lỗi → lô + lỗi gì, cột Kỹ thuật cân mẫu (migration 122) |
 | Sơ chế: Nhật ký pha phèn, Nhật ký pha thuốc phun cùi (nhóm Phiếu, 11/2026) | ✅ xong (migration 078 đã chạy 14/11/2026) |
 | Báo cáo nhân công: cột Nhóm (chia nhóm chạy năng suất), in «Danh sách theo nhóm», Excel có cột Nhóm | ✅ xong (migration 084 đã chạy 17/11/2026) |
 | Báo cáo nhân công: số thùng theo nhóm, năng suất nhóm (thùng/giờ-người, mục tiêu 3) và thưởng nhóm chuyền Tỉa | ✅ xong (migration 085 đã chạy 17/11/2026) — thưởng nhóm cộng thêm vào thưởng «nhóm tỉa» của Báo cáo sơ chế (chốt 18/11/2026) |

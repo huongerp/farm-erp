@@ -183,8 +183,8 @@ const SoSanhThangTab: React.FC = () => {
               <BangTongHop>
                 <thead>
                   <tr>
-                    <th className={cn(TH, 'sticky left-0 z-20 min-w-[6.5rem] text-left')}>{t('danhGiaDauVao.thang.colThang')}</th>
-                    <th className={cn(TH, 'min-w-[9rem] text-left')}>{t('danhGiaDauVao.tuan.colChiNhanh')}</th>
+                    <th className={cn(TH, 'sticky left-0 z-20 min-w-[5rem] sm:min-w-[6.5rem] text-left')}>{t('danhGiaDauVao.thang.colThang')}</th>
+                    <th className={cn(TH, 'min-w-[6.5rem] sm:min-w-[9rem] text-left')}>{t('danhGiaDauVao.tuan.colChiNhanh')}</th>
                     <th className={cn(TH, 'min-w-[5.5rem]')}>{t('danhGiaDauVao.store.colTongThu')}</th>
                     <th className={cn(TH, 'min-w-[4.5rem]')}>{t('danhGiaDauVao.store.colKsc')}</th>
                     <th className={cn(TH, 'min-w-[4.5rem]')}>{t('danhGiaDauVao.store.colTiLeKsc')}</th>

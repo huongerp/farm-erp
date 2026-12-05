@@ -4,6 +4,7 @@ import { AlertTriangle, Save } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Input from '../../../../components/ui/Input';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { MA_TIEU_CHI, tongTyTrong, type KpiGsCauHinh, type MaTieuChi, type XepLoai } from '../core/kpi-giam-sat';
 import { thangHienTai, useCauHinhHieuLuc, useKpiGsPermissions, useLuuCauHinh } from '../hooks/use-kpi-giam-sat';
 import { laTieuChiTyLe } from '../utils/dinh-dang';
@@ -94,6 +95,7 @@ const Form: React.FC<{ initial: KpiGsCauHinh; sua: boolean }> = ({ initial, sua 
   const { t } = useTranslation();
   const [f, setF] = useState<FormState>(() => tuCauHinh(initial));
   const [tuThang, setTuThang] = useState(thangHienTai());
+  const isMobile = useIsMobile();
   const luuM = useLuuCauHinh();
   const cauHinh = useMemo(() => sangCauHinh(f), [f]);
   const tong = cauHinh ? tongTyTrong(cauHinh) : null;
@@ -104,6 +106,30 @@ const Form: React.FC<{ initial: KpiGsCauHinh; sua: boolean }> = ({ initial, sua 
     <div className="space-y-5">
       <section className="space-y-2">
         <h4 className="m-0 text-sm font-semibold text-primary">{t('kpiGiamSat.caiDat.tieuChiTieuDe')}</h4>
+        {isMobile ? (
+          <div className="space-y-2">
+            {MA_TIEU_CHI.map((ma, i) => (
+              <div key={ma} className="rounded-xl border border-border bg-card p-3.5">
+                <p className="m-0 mb-2 text-sm font-medium">
+                  {i + 1}. {t(`kpiGiamSat.tieuChi.${ma}`)}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <p className="m-0 mb-1 text-caption text-muted-foreground">{t('kpiGiamSat.caiDat.tyTrongPct')}</p>
+                    <Input aria-label={t('kpiGiamSat.caiDat.tyTrongPct')} inputMode="decimal" value={f.tyTrong[ma]} disabled={!sua} onChange={(e) => dat('tyTrong', { ...f.tyTrong, [ma]: e.target.value })} />
+                  </div>
+                  <div>
+                    <p className="m-0 mb-1 text-caption text-muted-foreground">{t('kpiGiamSat.bang.colChiTieu')}</p>
+                    <div className="flex items-center gap-1.5">
+                      <Input aria-label={t('kpiGiamSat.bang.colChiTieu')} inputMode="decimal" value={f.chiTieu[ma]} disabled={!sua} onChange={(e) => dat('chiTieu', { ...f.chiTieu, [ma]: e.target.value })} />
+                      <span className="text-sm text-muted-foreground whitespace-nowrap">{laTieuChiTyLe(ma) ? '%' : t('kpiGiamSat.donViKgBuong')}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
           <table className="w-full border-collapse text-sm">
             <thead>
@@ -133,6 +159,7 @@ const Form: React.FC<{ initial: KpiGsCauHinh; sua: boolean }> = ({ initial, sua 
             </tbody>
           </table>
         </div>
+        )}
         {lech && (
           <p className="m-0 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
             <AlertTriangle size={14} className="shrink-0" />

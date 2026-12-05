@@ -30,6 +30,7 @@ import {
   tinhTonCuoiNgay,
   type SoLieuRowKeyTuDgdv,
 } from '../core/so-lieu-row-meta';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { cn, formatDateShort, formatNumberVN } from '../../../../lib/utils';
 import type { BcscTonDauNgay } from '../core/ton-dau-ngay';
 import type { QcNgay } from '../../giam-sat-chat-luong/core/qc-ngay';
@@ -77,6 +78,7 @@ const BaoCaoSoCheSoLieuBuongFormTable: React.FC<Props> = ({
   tonDauTuPhieuTruoc,
 }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const rowMeta = useWatch({ control, name: 'so_lieu_row_meta' });
   // Mục 10 tự tính = mục 6 + mục 7 − mục 8 − mục 9 (mục 7/8 khoá theo ĐGĐV, mục 9 nhập tay;
   // mục 6 khoá theo tồn cuối phiếu liền trước, phiếu đầu tiên mới nhập tay).
@@ -115,49 +117,30 @@ const BaoCaoSoCheSoLieuBuongFormTable: React.FC<Props> = ({
     [t]
   );
 
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className={bcscSoLieuTableClass}>
-          <thead>
-            <tr className="bg-muted/50 border-b border-border">
-              <th className={`text-center px-1 py-2 font-medium text-xs whitespace-nowrap ${bcscSoLieuColTt}`}>
-                {th.tt}
-              </th>
-              <th className={`text-left px-2 py-2 font-medium text-xs ${bcscSoLieuColChiSo}`}>{th.chiSo}</th>
-              <th className={`text-right px-1 py-2 font-medium text-xs ${bcscSoLieuColGiaTri}`}>{th.giaTri}</th>
-              <th className={`text-left px-1 py-2 font-medium text-xs ${bcscSoLieuColDvt}`}>{th.dvt}</th>
-              <th className={`text-left px-2 py-2 font-medium text-xs ${bcncColGhiChu}`}>{th.ghiChu}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SO_LIEU_BUONG_ROW_DEFS.map((def, idx) => {
+  const rowsNode = SO_LIEU_BUONG_ROW_DEFS.map((def, idx) => {
               const isQcPct = def.key === 'danh_gia_loi_qc_pct';
               const tuDgdv = laSoLieuRowTuDgdv(def.key);
               const tuGscl = laSoLieuRowTuGscl(def.key);
               const numErr = errors[def.key as keyof BaoCaoSoCheFormValues]?.message as string | undefined;
               const metaErrGhi = errors.so_lieu_row_meta?.[def.key]?.ghi_chu?.message as string | undefined;
               const metaErrDvt = errors.so_lieu_row_meta?.[def.key]?.don_vi_tinh_phu?.message as string | undefined;
-              return (
-                <tr key={def.key} className="border-b border-border/80 last:border-b-0">
-                  <td className={`${bcscSoLieuTdTt} font-medium text-muted-foreground tabular-nums text-xs`}>
-                    {sttOffset + idx + 1}
-                  </td>
-                  <td className={`${bcscSoLieuTdChiSo} text-muted-foreground text-xs leading-snug`}>
+              const cChiSo = (
+                <>
                     {t(def.labelKey)}
                     {laSoLieuRowTuTinh(def.key) && (
-                      <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                      <span className="mt-0.5 block text-caption text-muted-foreground">
                         {t('baoCaoSoChe.form.tonCuoiTuTinh')}
                       </span>
                     )}
                     {def.key === 'sl_buong_ton_dau_ngay' && tonDauKhoa && (
-                      <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                      <span className="mt-0.5 block text-caption text-muted-foreground">
                         {t('baoCaoSoChe.form.tonDauTuPhieuTruoc', { ngay: formatDateShort(tonDauKhoa.ngay_truoc) })}
                       </span>
                     )}
                     {tuDgdv && dgdvNhapTay && (
                       <span
                         title={t('baoCaoSoChe.form.dgdvNhapTayTitle')}
-                        className="mt-0.5 block text-[11px] text-amber-600 dark:text-amber-400"
+                        className="mt-0.5 block text-caption text-amber-600 dark:text-amber-400"
                       >
                         {t('baoCaoSoChe.form.dgdvNhapTay')}
                       </span>
@@ -169,12 +152,12 @@ const BaoCaoSoCheSoLieuBuongFormTable: React.FC<Props> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           title={t('baoCaoSoChe.form.layTuDgdvTitle')}
-                          className="mt-0.5 block text-[11px] text-primary hover:underline"
+                          className="mt-0.5 block text-caption text-primary hover:underline"
                         >
                           {t('baoCaoSoChe.form.layTuDgdv')}
                         </a>
                         {dgdvLoi && (
-                          <span className="mt-0.5 block text-[11px] text-destructive">
+                          <span className="mt-0.5 block text-caption text-destructive">
                             {t('baoCaoSoChe.form.dgdvLoi')}
                           </span>
                         )}
@@ -184,14 +167,14 @@ const BaoCaoSoCheSoLieuBuongFormTable: React.FC<Props> = ({
                       <>
                         <span
                           title={t('baoCaoSoChe.form.layTuGsclTitle')}
-                          className="mt-0.5 block text-[11px] text-primary"
+                          className="mt-0.5 block text-caption text-primary"
                         >
                           {t('baoCaoSoChe.form.layTuGscl')}
                         </span>
                         {qcGscl && qcGscl.ap_dung && (
                           <span
                             className={cn(
-                              'mt-0.5 block text-[11px] tabular-nums',
+                              'mt-0.5 block text-caption tabular-nums',
                               qcGscl.ti_le == null ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
                             )}
                           >
@@ -199,14 +182,16 @@ const BaoCaoSoCheSoLieuBuongFormTable: React.FC<Props> = ({
                           </span>
                         )}
                         {gsclLoi && (
-                          <span className="mt-0.5 block text-[11px] text-destructive">
+                          <span className="mt-0.5 block text-caption text-destructive">
                             {t('baoCaoSoChe.form.gsclLoi')}
                           </span>
                         )}
                       </>
                     )}
-                  </td>
-                  <td className={bcscSoLieuTdGiaTri}>
+                </>
+              );
+              const cGiaTri = (
+                <>
                     {laSoLieuRowTuTinh(def.key) ? (
                       // Ô tự tính: mục 6 + mục 7 − mục 8 − mục 9, không cho nhập tay; vẫn đồng bộ vào form khi lưu.
                       <>
@@ -277,8 +262,10 @@ const BaoCaoSoCheSoLieuBuongFormTable: React.FC<Props> = ({
                         )}
                       />
                     )}
-                  </td>
-                  <td className={bcscSoLieuTdDvt}>
+                </>
+              );
+              const cDvt = (
+                <>
                     <Controller
                       name={`so_lieu_row_meta.${def.key}.don_vi_tinh_phu` as const}
                       control={control}
@@ -299,13 +286,15 @@ const BaoCaoSoCheSoLieuBuongFormTable: React.FC<Props> = ({
                           creatable
                           creatableLabel={t('baoCaoSoChe.readout.dvtCreatable')}
                           error={metaErrDvt}
-                          triggerClassName="h-8 text-xs"
+                          triggerClassName={isMobile ? 'h-10' : 'h-8 text-xs'}
                           searchable
                         />
                       )}
                     />
-                  </td>
-                  <td className={bcncTdGhiChu}>
+                </>
+              );
+              const cGhiChu = (
+                <>
                     <Controller
                       name={`so_lieu_row_meta.${def.key}.ghi_chu` as const}
                       control={control}
@@ -320,10 +309,76 @@ const BaoCaoSoCheSoLieuBuongFormTable: React.FC<Props> = ({
                         />
                       )}
                     />
+                </>
+              );
+
+              if (isMobile) {
+                return (
+                  <div key={def.key} className="bg-card rounded-xl border border-border p-3.5 space-y-3">
+                    <div className="flex items-start gap-2">
+                      <span className="mt-0.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-1.5 text-caption font-semibold tabular-nums text-muted-foreground">
+                        {sttOffset + idx + 1}
+                      </span>
+                      <div className="min-w-0 flex-1 text-sm leading-snug text-foreground">{cChiSo}</div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="min-w-0">
+                        <div className="mb-1 text-caption text-muted-foreground">{th.giaTri}</div>
+                        {cGiaTri}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="mb-1 text-caption text-muted-foreground">{th.dvt}</div>
+                        {cDvt}
+                      </div>
+                      <div className="col-span-2 min-w-0">
+                        <div className="mb-1 text-caption text-muted-foreground">{th.ghiChu}</div>
+                        {cGhiChu}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <tr key={def.key} className="border-b border-border/80 last:border-b-0">
+                  <td className={`${bcscSoLieuTdTt} font-medium text-muted-foreground tabular-nums text-xs`}>
+                    {sttOffset + idx + 1}
+                  </td>
+                  <td className={`${bcscSoLieuTdChiSo} text-muted-foreground text-xs leading-snug`}>
+                    {cChiSo}
+                  </td>
+                  <td className={bcscSoLieuTdGiaTri}>
+                    {cGiaTri}
+                  </td>
+                  <td className={bcscSoLieuTdDvt}>
+                    {cDvt}
+                  </td>
+                  <td className={bcncTdGhiChu}>
+                    {cGhiChu}
                   </td>
                 </tr>
               );
-            })}
+  });
+
+  if (isMobile) {
+    return <div className="space-y-2.5">{rowsNode}</div>;
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border">
+      <table className={bcscSoLieuTableClass}>
+          <thead>
+            <tr className="bg-muted/50 border-b border-border">
+              <th className={`text-center px-1 py-2 font-medium text-xs whitespace-nowrap ${bcscSoLieuColTt}`}>
+                {th.tt}
+              </th>
+              <th className={`text-left px-2 py-2 font-medium text-xs ${bcscSoLieuColChiSo}`}>{th.chiSo}</th>
+              <th className={`text-right px-1 py-2 font-medium text-xs ${bcscSoLieuColGiaTri}`}>{th.giaTri}</th>
+              <th className={`text-left px-1 py-2 font-medium text-xs ${bcscSoLieuColDvt}`}>{th.dvt}</th>
+              <th className={`text-left px-2 py-2 font-medium text-xs ${bcncColGhiChu}`}>{th.ghiChu}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rowsNode}
           </tbody>
       </table>
     </div>

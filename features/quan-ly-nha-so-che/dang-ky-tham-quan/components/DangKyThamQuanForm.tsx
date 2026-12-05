@@ -313,7 +313,7 @@ const DangKyThamQuanForm: React.FC<Props> = ({ branches, initialData, preferredB
                         <button
                           type="button"
                           onClick={() => remove(i)}
-                          className="p-1.5 rounded-md text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                          className="flex h-10 w-10 items-center justify-center rounded-md text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 sm:h-8 sm:w-8"
                           aria-label={t('dangKyThamQuan.khach.xoa')}
                           title={t('dangKyThamQuan.khach.xoa')}
                         >

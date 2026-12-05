@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import GenericDrawer from '../../../../components/shared/GenericDrawer';
 import Button from '../../../../components/ui/Button';
 import Combobox from '../../../../components/ui/Combobox';
 import Input from '../../../../components/ui/Input';
@@ -29,6 +29,7 @@ interface Props {
 /** Form thêm / sửa 1 dòng nhật ký lỗi. Qua portal (mở được cả trong vùng có transform). */
 const LoiFormDialog: React.FC<Props> = ({ loi, idChiNhanhMacDinh, ngayMacDinh, onClose }) => {
   const { t } = useTranslation();
+  const formId = useId();
   const farms = useNhaSoCheOptions(false);
   const gs = useGiamSatOptions();
   const luuM = useLuuLoi(onClose);
@@ -72,20 +73,24 @@ const LoiFormDialog: React.FC<Props> = ({ loi, idChiNhanhMacDinh, ngayMacDinh, o
   };
 
   return createPortal(
-    <div
-      role="presentation"
-      onKeyDown={(e) => e.key === 'Escape' && !luuM.isPending && onClose()}
-      onClick={(e) => e.target === e.currentTarget && !luuM.isPending && onClose()}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-    >
-      <form role="dialog" aria-modal="true" onSubmit={gui} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-muted/30 px-6 py-4">
-          <h3 className="m-0 text-lg font-semibold text-foreground">{t(loi ? 'kpiGiamSat.loi.suaTieuDe' : 'kpiGiamSat.loi.themTieuDe')}</h3>
-          <button type="button" onClick={onClose} disabled={luuM.isPending} aria-label={t('common.close')} className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50">
-            <X size={18} />
-          </button>
+    <GenericDrawer
+      variant="modal"
+      title={t(loi ? 'kpiGiamSat.loi.suaTieuDe' : 'kpiGiamSat.loi.themTieuDe')}
+      maxWidthClass="max-w-2xl"
+      onClose={onClose}
+      footer={
+        <div className="flex w-full justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={luuM.isPending} className="h-10 border border-border sm:h-auto">
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" form={formId} isLoading={luuM.isPending} className="h-10 sm:h-auto">
+            {t('common.save')}
+          </Button>
         </div>
-        <div className="grid flex-1 grid-cols-1 gap-4 overflow-auto px-6 py-4 sm:grid-cols-2">
+      }
+    >
+      <form id={formId} onSubmit={gui}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input type="date" label={t('kpiGiamSat.loi.colNgay')} required value={ngay} onChange={(e) => setNgay(e.target.value)} error={thu && loiNgay ? t('kpiGiamSat.loi.batBuoc') : undefined} />
           <Select label={t('kpiGiamSat.loi.colFarm')} required options={optFarm} value={idChiNhanh} onChange={(e) => setIdChiNhanh(e.target.value)} placeholder={t('kpiGiamSat.loi.chonFarm')} error={thu && loiFarm ? t('kpiGiamSat.loi.batBuoc') : undefined} />
           <Select label={t('kpiGiamSat.loi.colNhom')} required options={optNhom} value={nhom} onChange={(e) => setNhom(e.target.value)} />
@@ -113,16 +118,8 @@ const LoiFormDialog: React.FC<Props> = ({ loi, idChiNhanhMacDinh, ngayMacDinh, o
             <MultiImageInput label={t('kpiGiamSat.loi.colAnh')} value={anh} onChange={setAnh} uploadFile={uploadAnhKpi} maxFiles={8} columns={4} />
           </div>
         </div>
-        <div className="flex shrink-0 justify-end gap-2 border-t border-border px-6 py-3">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={luuM.isPending} className="border border-border">
-            {t('common.cancel')}
-          </Button>
-          <Button type="submit" isLoading={luuM.isPending}>
-            {t('common.save')}
-          </Button>
-        </div>
       </form>
-    </div>,
+    </GenericDrawer>,
     document.body
   );
 };

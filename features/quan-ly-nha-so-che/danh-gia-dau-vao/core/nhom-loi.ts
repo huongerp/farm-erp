@@ -251,6 +251,142 @@ export function tongHopNhomLoi(
   };
 }
 
+// ---- Theo từng lý do ----------------------------------------------------------------
+
+export interface KqLyDo {
+  /** tên chuẩn trong danh mục nếu khớp, không thì chữ gõ đầu tiên gặp */
+  ten: string;
+  /** nhóm của lý do; null = chưa phân loại / không có trong danh mục */
+  idNhom: string | null;
+  soDanhGia: number;
+  soHuy: number;
+  /** soDanhGia + soHuy */
+  tong: number;
+  /** % trên tổng thu (0–100); tổng thu 0 → null */
+  tiLeTrenThu: number | null;
+}
+
+/** khoá → tên chuẩn danh mục (mọi lý do, kể cả chưa gán nhóm / không gắn cờ «Lỗi»). */
+function taoMapTenChuan(dsLyDo: readonly VarDgdvLyDo[]): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const l of dsLyDo) {
+    const k = khoaLoi(tachLoi(l.ten).join(', '));
+    if (k && !m.has(k)) m.set(k, gonTen(l.ten) ?? l.ten);
+  }
+  return m;
+}
+
+const soDuong = (so: number) => (Number.isFinite(so) && so > 0 ? so : 0);
+
+/**
+ * Bảng phẳng theo từng lý do (mọi lý do ô Đánh giá + ô Lý do huỷ, không lọc cờ «Lỗi» — «6 nải» vẫn có dòng).
+ * Cùng luật tách / khớp như `tongHopNhomLoi`: ô ghép nhiều lỗi thì mỗi lỗi tính đủ số buồng của ô.
+ * Nhóm lấy theo ô Đánh giá trước, không có thì theo lý do huỷ. Xếp tổng giảm dần rồi tên.
+ */
+export function tongHopTheoLyDo(rows: readonly DgdvLoiNgayRow[], dsLyDo: readonly VarDgdvLyDo[], tongThu: number): KqLyDo[] {
+  const map = taoMapNhom(dsLyDo);
+  const tapTen = taoTapTen(dsLyDo);
+  const tenChuan = taoMapTenChuan(dsLyDo);
+  const m = new Map<string, Omit<KqLyDo, 'tong' | 'tiLeTrenThu'>>();
+  for (const r of rows) {
+    const so = soDuong(r.so_buong);
+    if (so <= 0) continue;
+    for (const ten of tachLoiTheoDanhMuc(r.ten, tapTen)) {
+      const k = khoaLoi(ten);
+      const d = m.get(k) ?? { ten: tenChuan.get(k) ?? ten, idNhom: null, soDanhGia: 0, soHuy: 0 };
+      if (r.loai === 'huy') d.soHuy += so;
+      else d.soDanhGia += so;
+      d.idNhom = map.danh_gia.get(k) ?? map.loi.get(k) ?? null;
+      m.set(k, d);
+    }
+  }
+  return [...m.values()]
+    .map((d) => {
+      const tong = d.soDanhGia + d.soHuy;
+      return { ...d, tong, tiLeTrenThu: tongThu > 0 ? (tong / tongThu) * 100 : null };
+    })
+    .sort((a, b) => b.tong - a.tong || a.ten.localeCompare(b.ten, 'vi'));
+}
+
+export interface KqLyDoLo {
+  id_lo: string;
+  id_chi_nhanh: string;
+  soDanhGia: number;
+  soHuy: number;
+  tong: number;
+  /** tên lỗi của nhóm ở lô này, tổng giảm dần */
+  chiTiet: KqChiTietLoi[];
+}
+
+/**
+ * Một nhóm (null = «Chưa phân loại») → các lô có lỗi thuộc nhóm đó + từng tên lỗi kèm số buồng
+ * («Chăm sóc vườn: Lô 12 — Rệp sáp 5 · Trầy khô 2»). Cùng luật tách / khớp nhóm như `tongHopNhomLoi`.
+ * Xếp tổng giảm dần rồi id lô.
+ */
+export function tongHopLyDoTheoLo(
+  rows: readonly DgdvLoiNgayRow[],
+  dsLyDo: readonly VarDgdvLyDo[],
+  idNhom: string | null
+): KqLyDoLo[] {
+  const map = taoMapNhom(dsLyDo);
+  const tapTen = taoTapTen(dsLyDo);
+  const tenChuan = taoMapTenChuan(dsLyDo);
+  const m = new Map<string, { id_lo: string; id_chi_nhanh: string; soDanhGia: number; soHuy: number; ct: Map<string, KqChiTietLoi> }>();
+  for (const r of rows) {
+    const so = soDuong(r.so_buong);
+    if (so <= 0) continue;
+    for (const ten of tachLoiTheoDanhMuc(r.ten, tapTen)) {
+      if (nhomCuaTen(map, ten, r.loai) !== idNhom) continue;
+      const kLo = `${r.id_chi_nhanh}|${r.id_lo}`;
+      const d = m.get(kLo) ?? { id_lo: r.id_lo, id_chi_nhanh: r.id_chi_nhanh, soDanhGia: 0, soHuy: 0, ct: new Map() };
+      const k = khoaLoi(ten);
+      const ct = d.ct.get(k) ?? { ten: tenChuan.get(k) ?? ten, soDanhGia: 0, soHuy: 0 };
+      if (r.loai === 'huy') {
+        d.soHuy += so;
+        ct.soHuy += so;
+      } else {
+        d.soDanhGia += so;
+        ct.soDanhGia += so;
+      }
+      d.ct.set(k, ct);
+      m.set(kLo, d);
+    }
+  }
+  const tongCt = (c: KqChiTietLoi) => c.soDanhGia + c.soHuy;
+  return [...m.values()]
+    .map(({ ct, ...d }) => ({
+      ...d,
+      tong: d.soDanhGia + d.soHuy,
+      chiTiet: [...ct.values()].sort((a, b) => tongCt(b) - tongCt(a) || a.ten.localeCompare(b.ten, 'vi')),
+    }))
+    .sort((a, b) => b.tong - a.tong || a.id_lo.localeCompare(b.id_lo, 'vi', { numeric: true }));
+}
+
+/**
+ * Dựng các dòng giống view `v_fp_farm_dgdv_loi_ngay` từ phiếu đã tải đủ ô (Detail tổng ngày — đã lọc tổ
+ * trưởng): ô Đánh giá cộng `so_luong` (tổng gồm huỷ, như view), ô Lý do huỷ cộng `so_luong_huy`.
+ */
+export function dongLoiTuPhieu(
+  dsPhieu: readonly { ngay: string; id_chi_nhanh: string; lo: readonly { id_lo: string; dong: readonly { danh_gia: string | null; so_luong: number; so_luong_huy: number; ly_do_huy: string | null }[] }[] }[]
+): DgdvLoiNgayRow[] {
+  const m = new Map<string, DgdvLoiNgayRow>();
+  const cong = (p: { ngay: string; id_chi_nhanh: string }, idLo: string, loai: DgdvLoiNgayRow['loai'], ten: string | null, so: number) => {
+    const t = (ten ?? '').trim();
+    if (!t || !(so > 0)) return;
+    const k = `${p.ngay}|${p.id_chi_nhanh}|${idLo}|${loai}|${t}`;
+    const r = m.get(k) ?? { ngay: p.ngay, id_chi_nhanh: p.id_chi_nhanh, id_lo: idLo, loai, ten: t, so_buong: 0 };
+    r.so_buong += so;
+    m.set(k, r);
+  };
+  for (const p of dsPhieu)
+    for (const lo of p.lo)
+      for (const d of lo.dong) {
+        cong(p, lo.id_lo, 'danh_gia', d.danh_gia, d.so_luong);
+        cong(p, lo.id_lo, 'huy', d.ly_do_huy, d.so_luong_huy);
+      }
+  return [...m.values()];
+}
+
 // ---- Bảng theo lô -------------------------------------------------------------------
 
 export interface KqNhomLoiLo {

@@ -6,12 +6,14 @@ import TabGroup from '../../../components/ui/TabGroup';
 import DanhSachTab from './components/DanhSachTab';
 import TongHopNgayTab from './components/TongHopNgayTab';
 import ThuongVuotThangTab from './components/ThuongVuotThangTab';
+import { useIsMobile } from '../../../lib/hooks/use-is-mobile';
 
 const VALID_TABS = ['list', 'tong-hop', 'thuong-vuot'] as const;
 type TabId = (typeof VALID_TABS)[number];
 
 const BaoCaoNhanCongPage: React.FC = () => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState<TabId>(() =>
@@ -37,11 +39,11 @@ const BaoCaoNhanCongPage: React.FC = () => {
 
   const tabs = useMemo(
     () => [
-      { id: 'list', label: t('baoCaoNhanCong.tabs.list'), icon: List },
-      { id: 'tong-hop', label: t('baoCaoNhanCong.tabs.tongHop'), icon: CalendarDays },
-      { id: 'thuong-vuot', label: t('baoCaoNhanCong.tabs.thuongVuot'), icon: Coins },
+      { id: 'list', label: t(isMobile ? 'baoCaoNhanCong.tabs.listShort' : 'baoCaoNhanCong.tabs.list'), icon: List },
+      { id: 'tong-hop', label: t(isMobile ? 'baoCaoNhanCong.tabs.tongHopShort' : 'baoCaoNhanCong.tabs.tongHop'), icon: CalendarDays },
+      { id: 'thuong-vuot', label: t(isMobile ? 'baoCaoNhanCong.tabs.thuongVuotShort' : 'baoCaoNhanCong.tabs.thuongVuot'), icon: Coins },
     ],
-    [t]
+    [t, isMobile]
   );
 
   return (

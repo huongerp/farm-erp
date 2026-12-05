@@ -377,14 +377,14 @@ const ChecklistBanGiaoDetail: React.FC<Props> = ({ data, onClose, onEdit, onDele
                           )}
                           <div className={cn('grid gap-2 sm:pl-8', coKhauSauPhieu && 'sm:grid-cols-2')}>
                             <div className="rounded-md border border-border/60 bg-muted/30 p-2">
-                              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              <div className="mb-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
                                 {data.ten_ben_thuc_hien || t('checklistBanGiao.detail.benThucHien')}
                               </div>
                               <OChonKetQua dong={d} idPhieu={data.id} cot="kq_thuc_hien" coTheSua={canSuaThucHien} ketQuaTuDong={laVeSinh} />
                             </div>
                             {coKhauSauPhieu && (
                               <div className="rounded-md border border-border/60 bg-muted/30 p-2">
-                                <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                <div className="mb-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground">
                                   {data.ten_ben_kiem_tra || t('checklistBanGiao.detail.benKiemTra')}
                                 </div>
                                 <OChonKetQua dong={d} idPhieu={data.id} cot="kq_kiem_tra" coTheSua={canSuaKiemTra} />
