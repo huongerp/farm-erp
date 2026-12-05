@@ -94,9 +94,6 @@ export interface FarmDgdv {
   so_buong_can_mau: number;
   /** Tổng trọng lượng cân mẫu của chuyến (kg). */
   tong_can_nang_mau: number;
-  /** Nhân viên kỹ thuật cân mẫu buồng (migration 122); null = chưa chọn → hiện người tạo. */
-  id_ky_thuat?: string | null;
-  ten_ky_thuat?: string | null;
   trang_thai: TrangThaiDgdvPhieu;
   id_nguoi_tao: string | null;
   ten_nguoi_tao?: string | null;

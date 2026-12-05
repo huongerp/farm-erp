@@ -19,7 +19,7 @@ import SubTable, { type SubTableColumn } from '../../../../../components/shared/
 import { DRAWER_WIDTH_BAO_CAO_SO_CHE } from '../../../../../lib/dialog-sizes';
 import { cn, formatNumberVN, formatYmdToDisplay } from '../../../../../lib/utils';
 import type { DgdvPhieuDayDu } from '../../core/types';
-import { tongPhieu } from '../../core/bang-tinh';
+import { tenKyThuatChuyen, tongPhieu } from '../../core/bang-tinh';
 import { nhanTuanFarm } from '../../core/tuan';
 import { dongLoiTuPhieu, tongHopTheoLyDo } from '../../core/nhom-loi';
 import { useLyDoDgdv, useNhomLoiDgdv } from '../../hooks/use-danh-muc-dgdv';
@@ -54,15 +54,11 @@ interface DongChuyen {
   phieu: DgdvPhieuDayDu;
 }
 
-/** Tên kỹ thuật cân mẫu; phiếu cũ chưa chọn → người tạo phiếu, in nghiêng. */
-const TenKyThuat: React.FC<{ p: DgdvPhieuDayDu }> = ({ p }) =>
-  p.ten_ky_thuat ? (
-    <span className="text-foreground">{p.ten_ky_thuat}</span>
-  ) : p.ten_nguoi_tao ? (
-    <span className="italic text-muted-foreground">{p.ten_nguoi_tao}</span>
-  ) : (
-    <span className="text-muted-foreground">—</span>
-  );
+/** Kỹ thuật cân mẫu = tổ trưởng các lô của chuyến. */
+const TenKyThuat: React.FC<{ p: DgdvPhieuDayDu }> = ({ p }) => {
+  const ten = tenKyThuatChuyen(p);
+  return ten ? <span className="text-foreground">{ten}</span> : <span className="text-muted-foreground">—</span>;
+};
 
 const OSoCanMau: React.FC<{ nhan: string; so: string; dam?: boolean }> = ({ nhan, so, dam }) => (
   <div className="rounded-lg bg-muted/40 px-2 py-1.5">

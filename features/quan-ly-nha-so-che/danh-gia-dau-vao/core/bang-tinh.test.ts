@@ -9,6 +9,7 @@ import {
   tongCot,
   tongNgay,
   tongPhieu,
+  tenKyThuatChuyen,
   tongToTruong,
 } from './bang-tinh';
 import type { DgdvLoDayDu, DgdvPhieuDayDu, FarmDgdvCot, FarmDgdvDong, VarMauDay } from './types';
@@ -343,5 +344,22 @@ describe('ghi chú phiếu theo chuyến (in phiếu)', () => {
       { chuyen: 2, ghi_chu: 'chuyến hai' },
       { chuyen: 3, ghi_chu: 'chuyến ba' },
     ]);
+  });
+});
+
+describe('kỹ thuật cân mẫu = tổ trưởng các lô của chuyến', () => {
+  it('bỏ trùng không phân biệt hoa thường, nối theo stt lô', () => {
+    expect(tenKyThuatChuyen(phieuMau())).toBe('Tổ trưởng A, Tổ trưởng B');
+  });
+
+  it('lô trống tổ trưởng bị bỏ; không lô / không ai → null', () => {
+    const lo1 = { ...phieuMau().lo[0], to_truong: '  ' };
+    expect(tenKyThuatChuyen({ lo: [lo1] })).toBeNull();
+    expect(tenKyThuatChuyen({ lo: [] })).toBeNull();
+  });
+
+  it('in phiếu: cân mẫu từng chuyến mang tên tổ trưởng', () => {
+    const luoi = dungLuoiNgay({ ...phieuMau(), so_buong_can_mau: 6, tong_can_nang_mau: 132.3 }, mauTheoId, { nhanXeDoi: 'xé đôi' });
+    expect(luoi.canMauChuyen.map((c) => c.ten_ky_thuat)).toEqual(['Tổ trưởng A, Tổ trưởng B']);
   });
 });

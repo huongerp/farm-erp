@@ -166,6 +166,17 @@ export function tongToTruong(phieu: Pick<DgdvPhieuDayDu, 'cot' | 'lo'>): DgdvTon
   });
 }
 
+/**
+ * Kỹ thuật của chuyến = tổ trưởng các lô (gõ tay ở lô): bỏ trùng không phân biệt hoa thường, theo stt lô,
+ * nối «, ». Không lô nào có tổ trưởng → null.
+ */
+export function tenKyThuatChuyen(phieu: Pick<DgdvPhieuDayDu, 'lo'>): string | null {
+  const ds = gomTheoToTruong(phieu.lo)
+    .map((dsLo) => gonTen(dsLo[0].to_truong))
+    .filter((t): t is string => t != null);
+  return ds.length > 0 ? ds.join(', ') : null;
+}
+
 // ---- Cột dây --------------------------------------------------------------------
 
 /** Tuần thu hoạch farm của dây; thiếu (form chưa chọn) = null. */
@@ -225,13 +236,13 @@ export interface DgdvCanMauChuyen {
   gio_can_mau: string | null;
   so_buong_can_mau: number;
   tong_can_nang_mau: number;
-  /** kỹ thuật cân (migration 122); phiếu cũ chưa chọn → người tạo phiếu; không biết → null */
+  /** kỹ thuật = tổ trưởng các lô của chuyến (`tenKyThuatChuyen`); không có → null */
   ten_ky_thuat: string | null;
 }
 
 /** Cân mẫu của các phiếu theo thứ tự truyền vào; bỏ phiếu chưa cân (0 buồng). */
 function canMauTheoChuyen(
-  ds: Pick<DgdvPhieuDayDu, 'chuyen' | 'gio_can_mau' | 'so_buong_can_mau' | 'tong_can_nang_mau' | 'ten_ky_thuat' | 'ten_nguoi_tao'>[]
+  ds: Pick<DgdvPhieuDayDu, 'chuyen' | 'gio_can_mau' | 'so_buong_can_mau' | 'tong_can_nang_mau' | 'lo'>[]
 ): DgdvCanMauChuyen[] {
   return ds.flatMap((p) =>
     p.so_buong_can_mau > 0
@@ -241,7 +252,7 @@ function canMauTheoChuyen(
             gio_can_mau: p.gio_can_mau ?? null,
             so_buong_can_mau: p.so_buong_can_mau,
             tong_can_nang_mau: p.tong_can_nang_mau || 0,
-            ten_ky_thuat: p.ten_ky_thuat ?? p.ten_nguoi_tao ?? null,
+            ten_ky_thuat: tenKyThuatChuyen(p),
           },
         ]
       : []

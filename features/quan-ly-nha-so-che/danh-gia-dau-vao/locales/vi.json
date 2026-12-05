@@ -470,8 +470,6 @@
   "danhGiaDauVao.import.loiSlLoi": "SL huỷ phải là số nguyên không âm",
   "danhGiaDauVao.import.loiSlLoiLonHon": "SL huỷ lớn hơn Số lượng",
   "danhGiaDauVao.import.loiTuanThuHoach": "Tuần thu hoạch không hợp lệ (1–53)",
-  "danhGiaDauVao.form.kyThuat": "Kỹ thuật cân mẫu",
-  "danhGiaDauVao.form.kyThuatPlaceholder": "Chọn nhân viên kỹ thuật",
   "danhGiaDauVao.tongHop.colKyThuat": "Kỹ thuật",
   "danhGiaDauVao.tongHop.soBuongNgan": "Số buồng",
   "danhGiaDauVao.tongHop.tongKgNgan": "Tổng kg",

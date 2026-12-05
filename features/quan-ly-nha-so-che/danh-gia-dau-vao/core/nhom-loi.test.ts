@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dongLoiTuPhieu, tachLoi, tongHopLyDoTheoLo, tongHopNhomLoi, tongHopTheoLyDo, type DgdvLoiNgayRow } from './nhom-loi';
+import { dongLoiTuPhieu, tachLoi, tongHopLyDoTheoLo, tongHopNhomLoi, tongHopNhomLoiTheoLo, tongHopTheoLyDo, type DgdvLoiNgayRow } from './nhom-loi';
 import type { VarDgdvLyDo, VarDgdvNhomLoi } from './types';
 
 const nhom = (id: string, ten: string, thu_tu: number): VarDgdvNhomLoi => ({
@@ -167,6 +167,30 @@ describe('tongHopLyDoTheoLo', () => {
   it('idNhom null = lỗi chưa phân loại', () => {
     const kq = tongHopLyDoTheoLo([row('danh_gia', 'Nấm xanh', 3, '1'), row('danh_gia', 'Rệp sáp', 1, '1')], DS_LY_DO, null);
     expect(kq).toEqual([{ id_lo: '1', id_chi_nhanh: '1', soDanhGia: 3, soHuy: 0, tong: 3, chiTiet: [{ ten: 'Nấm xanh', soDanhGia: 3, soHuy: 0 }] }]);
+  });
+});
+
+describe('tongHopNhomLoiTheoLo', () => {
+  it('chiTiet mỗi lô: tách ô ghép, gộp về tên chuẩn, đúng nhóm; cộng theo nhóm = theoNhom', () => {
+    const rows = [
+      row('danh_gia', 'Trầy khô 4,Nấm xanh 6', 3, '5'),
+      row('danh_gia', 'rệp  SÁP', 2, '5'),
+      row('danh_gia', 'Rệp sáp', 1, '5'),
+      row('huy', 'Rệp sáp nặng', 1, '5'),
+      row('danh_gia', 'Lỗi lạ', 4, '5'),
+    ];
+    const [lo] = tongHopNhomLoiTheoLo(rows, DS_LY_DO);
+    expect(lo.chiTiet).toEqual([
+      { ten: 'Lỗi lạ', idNhom: '', soDanhGia: 4, soHuy: 0 },
+      { ten: 'Nấm xanh', idNhom: '', soDanhGia: 3, soHuy: 0 },
+      { ten: 'Rệp sáp', idNhom: 'csv', soDanhGia: 3, soHuy: 0 },
+      { ten: 'Trầy khô', idNhom: 'csb', soDanhGia: 3, soHuy: 0 },
+      { ten: 'Rệp sáp nặng', idNhom: 'csv', soDanhGia: 0, soHuy: 1 },
+    ]);
+    for (const [id, o] of Object.entries(lo.theoNhom)) {
+      const ct = lo.chiTiet.filter((c) => c.idNhom === id);
+      expect(ct.reduce((s, c) => s + c.soDanhGia + c.soHuy, 0)).toBe(o.soDanhGia + o.soHuy);
+    }
   });
 });
 

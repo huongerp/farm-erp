@@ -396,12 +396,18 @@ export interface KqNhomLoiLo {
   soHuy: number;
   /** id nhóm → số buồng; nhóm khoá '' = chưa phân loại */
   theoNhom: Record<string, { soDanhGia: number; soHuy: number }>;
-  /** tên lỗi chưa phân loại → số buồng */
-  chuaPhanLoai: KqChiTietLoi[];
+  /** mọi tên lỗi của lô (tên chuẩn danh mục), `idNhom` '' = chưa phân loại; tổng giảm dần rồi tên */
+  chiTiet: KqChiTietLoiLo[];
+}
+
+export interface KqChiTietLoiLo extends KqChiTietLoi {
+  /** id nhóm của lỗi; '' = chưa phân loại */
+  idNhom: string;
 }
 
 /**
- * Bảng theo lô (cột = nhóm): cùng cách tính `tongHopNhomLoi`, gom theo `id_lo`. Xếp theo chi nhánh rồi id lô.
+ * Bảng theo lô (cột = nhóm): cùng cách tính `tongHopNhomLoi`, gom theo `id_lo`; kèm từng tên lỗi của lô (bấm lô
+ * mở ra), cộng các dòng cùng nhóm đúng bằng ô `theoNhom` của nhóm. Xếp theo chi nhánh rồi id lô.
  */
 export function tongHopNhomLoiTheoLo(
   rows: readonly DgdvLoiNgayRow[],
@@ -409,7 +415,8 @@ export function tongHopNhomLoiTheoLo(
 ): KqNhomLoiLo[] {
   const map = taoMapNhom(dsLyDo);
   const tapTen = taoTapTen(dsLyDo);
-  const m = new Map<string, KqNhomLoiLo & { chiTietChua: Map<string, KqChiTietLoi> }>();
+  const tenChuan = taoMapTenChuan(dsLyDo);
+  const m = new Map<string, Omit<KqNhomLoiLo, 'chiTiet'> & { ct: Map<string, KqChiTietLoiLo> }>();
   for (const r of rows) {
     const k = `${r.id_chi_nhanh}|${r.id_lo}`;
     let d = m.get(k);
@@ -420,8 +427,7 @@ export function tongHopNhomLoiTheoLo(
         soDanhGia: 0,
         soHuy: 0,
         theoNhom: {},
-        chuaPhanLoai: [],
-        chiTietChua: new Map(),
+        ct: new Map(),
       };
       m.set(k, d);
     }
@@ -438,19 +444,18 @@ export function tongHopNhomLoiTheoLo(
         d.soDanhGia += so;
       }
       d.theoNhom[id] = o;
-      if (id === '') {
-        const ck = khoaLoi(ten);
-        const ct = d.chiTietChua.get(ck) ?? { ten, soDanhGia: 0, soHuy: 0 };
-        if (r.loai === 'huy') ct.soHuy += so;
-        else ct.soDanhGia += so;
-        d.chiTietChua.set(ck, ct);
-      }
+      // Khoá gồm nhóm: cùng tên nhưng ĐG / huỷ thuộc hai nhóm khác nhau thì tách dòng, để mỗi dòng nằm đúng cột.
+      const ck = `${id}|${khoaLoi(ten)}`;
+      const ct = d.ct.get(ck) ?? { ten: tenChuan.get(khoaLoi(ten)) ?? ten, idNhom: id, soDanhGia: 0, soHuy: 0 };
+      if (r.loai === 'huy') ct.soHuy += so;
+      else ct.soDanhGia += so;
+      d.ct.set(ck, ct);
     }
   }
   return [...m.values()]
-    .map(({ chiTietChua, ...d }) => ({
+    .map(({ ct, ...d }) => ({
       ...d,
-      chuaPhanLoai: [...chiTietChua.values()].sort(
+      chiTiet: [...ct.values()].sort(
         (a, b) => b.soDanhGia + b.soHuy - (a.soDanhGia + a.soHuy) || a.ten.localeCompare(b.ten, 'vi')
       ),
     }))

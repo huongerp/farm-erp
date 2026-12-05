@@ -85,8 +85,6 @@ export const dgdvFormSchema = z
         .regex(GIO_RE, reqMsg('danhGiaDauVao.validation.gioKhongHopLe'))
         .nullable()
     ),
-    /** Kỹ thuật cân mẫu (id nhân viên); '' → null. Optional: phiếu sao chép không mang theo. */
-    id_ky_thuat: idTuyChon.optional(),
     /** Số buồng cân mẫu; '' / null → 0. */
     so_buong_can_mau: z.preprocess(
       (v) => (v === '' || v == null ? 0 : v),

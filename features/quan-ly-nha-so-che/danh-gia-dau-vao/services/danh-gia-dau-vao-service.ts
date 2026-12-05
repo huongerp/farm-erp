@@ -23,7 +23,7 @@ const tenTheoId = (m: Map<string, string>, id: string | null | undefined) => (id
 async function enrichNguoiTao<T extends FarmDgdv>(items: T[]): Promise<T[]> {
   if (items.length === 0) return items;
   const m = await mapTenNhanVien();
-  return items.map((it) => ({ ...it, ten_nguoi_tao: tenTheoId(m, it.id_nguoi_tao), ten_ky_thuat: tenTheoId(m, it.id_ky_thuat) }));
+  return items.map((it) => ({ ...it, ten_nguoi_tao: tenTheoId(m, it.id_nguoi_tao) }));
 }
 
 async function enrichPhieu(items: DgdvPhieuDayDu[]): Promise<DgdvPhieuDayDu[]> {
@@ -32,7 +32,6 @@ async function enrichPhieu(items: DgdvPhieuDayDu[]): Promise<DgdvPhieuDayDu[]> {
   return items.map((p) => ({
     ...p,
     ten_nguoi_tao: tenTheoId(m, p.id_nguoi_tao),
-    ten_ky_thuat: tenTheoId(m, p.id_ky_thuat),
   }));
 }
 

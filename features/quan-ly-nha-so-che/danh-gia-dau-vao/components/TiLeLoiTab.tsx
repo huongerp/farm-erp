@@ -3,7 +3,7 @@
  * Đọc view `v_fp_farm_dgdv_loi_ngay` (migration 094), tách chuỗi lỗi ghép và gom theo nhóm nguyên nhân ở
  * `core/nhom-loi`; mẫu số «tổng thu» lấy từ view tổng chuyến cùng kỳ. Hiện thẻ tổng mỗi nhóm, biểu đồ cột
  * tô màu theo `ma_mau`, bảng nhóm mở rộng tới từng tên lỗi, khối «Chưa phân loại» (mở Cài đặt để gán nhóm)
- * và bảng theo lô (cột = nhóm). Bấm thẻ nhóm → các lô có lỗi thuộc nhóm + lỗi gì ở lô (`LoTheoNhom`). Bảng phẳng
+ * và bảng theo lô (cột = nhóm; bấm tên lô → từng lỗi của lô, số nằm đúng cột nhóm — `HangLo`). Bấm thẻ nhóm → các lô có lỗi thuộc nhóm + lỗi gì ở lô (`LoTheoNhom`). Bảng phẳng
  * theo từng lý do (`BangTheoLyDo`, mọi lý do kể cả «6 nải»). Xuất Excel 2 sheet qua `utils/export-ti-le-loi`.
  */
 import React, { useCallback, useMemo, useState } from 'react';
@@ -18,7 +18,15 @@ import DateRangePicker from '../../../../components/ui/DateRangePicker';
 import Button from '../../../../components/ui/Button';
 import { cn, formatNumberVN } from '../../../../lib/utils';
 import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
-import { tongHopLyDoTheoLo, tongHopNhomLoi, tongHopNhomLoiTheoLo, tongHopTheoLyDo, type KqNhomLoi } from '../core/nhom-loi';
+import {
+  tongHopLyDoTheoLo,
+  tongHopNhomLoi,
+  tongHopNhomLoiTheoLo,
+  tongHopTheoLyDo,
+  type KqChiTietLoiLo,
+  type KqNhomLoi,
+  type KqNhomLoiLo,
+} from '../core/nhom-loi';
 import type { VarDgdvNhomLoi } from '../core/types';
 import { useDgdvLoiNgay, useDgdvTongChuyen } from '../hooks/use-dgdv-tong-ngay';
 import { useKyDgdv } from '../hooks/use-ky-dgdv';
@@ -36,6 +44,14 @@ import LoTheoNhom from './tong-hop/LoTheoNhom';
 const CHART_HEIGHT = 240;
 const SO_TEN_CHUA_TOI_DA = 15;
 const axisStyle = { fontSize: 11, fill: 'var(--color-muted-foreground)' };
+
+/** Bật / tắt một khoá trong tập (mở / đóng dòng). */
+const doiTrongTap = (cu: Set<string>, khoa: string) => {
+  const moi = new Set(cu);
+  if (moi.has(khoa)) moi.delete(khoa);
+  else moi.add(khoa);
+  return moi;
+};
 
 /** % 1 chữ số; chưa tính được (tổng 0) → «–». */
 const pt = (v: number | null) => (v == null ? '–' : `${formatNumberVN(v, { maxFractionDigits: 1 })}%`);
@@ -125,6 +141,80 @@ const HangNhom: React.FC<{ n: KqNhomLoi; ten: string; mo: boolean; onToggle: () 
   </>
 );
 
+/** Nền đặc cho ô dính của dòng con (muted/20 trộn lên card) — ô sticky không được dùng nền trong suốt. */
+const BG_DONG_CON_DINH = 'bg-[color-mix(in_srgb,var(--color-muted)_20%,var(--color-card))]';
+
+/**
+ * Một lô trong bảng «Theo lô»: bấm tên lô → các dòng tên lỗi của lô, số buồng nằm đúng cột nhóm của lỗi
+ * (giống bảng nhóm mở ra tên lỗi). Dòng con xếp theo thứ tự cột nhóm, trong nhóm tổng giảm dần.
+ */
+const HangLo: React.FC<{
+  lo: KqNhomLoiLo;
+  ten: string;
+  nhomDung: readonly VarDgdvNhomLoi[];
+  coChua: boolean;
+  mo: boolean;
+  onToggle: () => void;
+}> = ({ lo, ten, nhomDung, coChua, mo, onToggle }) => {
+  const coChiTiet = lo.chiTiet.length > 0;
+  const dongCon = useMemo(() => {
+    if (!mo) return [];
+    const viTri = new Map(nhomDung.map((n, i) => [n.id, i]));
+    const vt = (id: string) => viTri.get(id) ?? nhomDung.length;
+    // sort ổn định: chiTiet đã xếp tổng giảm dần, chỉ cần xếp lại theo cột nhóm
+    return lo.chiTiet.slice().sort((a, b) => vt(a.idNhom) - vt(b.idNhom));
+  }, [mo, lo.chiTiet, nhomDung]);
+  const oSo = (id: string, ct: KqChiTietLoiLo) => (ct.idNhom === id ? fmtO(ct.soDanhGia + ct.soHuy) : '');
+
+  return (
+    <>
+      <tr className="hover:bg-muted/40">
+        <td className={cn(TD, 'sticky left-0 z-10 bg-card max-w-[6.5rem] sm:max-w-none p-0')}>
+          {coChiTiet ? (
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={mo}
+              className="flex w-full min-h-10 sm:min-h-0 items-center gap-1 px-2 py-1.5 text-left"
+            >
+              {mo ? <ChevronDown size={14} className="shrink-0 text-muted-foreground" /> : <ChevronRight size={14} className="shrink-0 text-muted-foreground" />}
+              <span className="break-words sm:whitespace-nowrap font-medium">{ten}</span>
+            </button>
+          ) : (
+            <span className="block px-2 py-1.5 pl-[1.625rem] break-words sm:whitespace-nowrap">{ten}</span>
+          )}
+        </td>
+        {nhomDung.map((n) => {
+          const o = lo.theoNhom[n.id];
+          return (
+            <td key={n.id} className={cn(TD, 'text-right tabular-nums')}>
+              {fmtO(o ? o.soDanhGia + o.soHuy : 0)}
+            </td>
+          );
+        })}
+        {coChua && (
+          <td className={cn(TD, 'text-right tabular-nums text-rose-600')}>
+            {fmtO(lo.theoNhom[''] ? lo.theoNhom[''].soDanhGia + lo.theoNhom[''].soHuy : 0)}
+          </td>
+        )}
+      </tr>
+      {dongCon.map((ct) => (
+        <tr key={`${ct.idNhom}|${ct.ten}`} className="bg-muted/20">
+          <td className={cn(TD, 'sticky left-0 z-10 max-w-[6.5rem] sm:max-w-none pl-6 sm:pl-7 text-muted-foreground break-words', BG_DONG_CON_DINH)}>
+            {ct.ten}
+          </td>
+          {nhomDung.map((n) => (
+            <td key={n.id} className={cn(TD, 'text-right tabular-nums')}>
+              {oSo(n.id, ct)}
+            </td>
+          ))}
+          {coChua && <td className={cn(TD, 'text-right tabular-nums text-rose-600')}>{oSo('', ct)}</td>}
+        </tr>
+      ))}
+    </>
+  );
+};
+
 /** Nhãn nhóm đang dùng, xếp `thu_tu` — dùng chung cho bảng theo lô và tiêu đề cột. */
 const nhomDangDung = (dsNhom: readonly VarDgdvNhomLoi[]) =>
   dsNhom
@@ -140,6 +230,8 @@ const TiLeLoiTab: React.FC = () => {
   const [moXuat, setMoXuat] = useState(false);
   const [moCaiDat, setMoCaiDat] = useState(false);
   const [dangMo, setDangMo] = useState<Set<string>>(new Set());
+  /** Lô đang mở dòng lỗi ở bảng «Theo lô» (khoá `${id_chi_nhanh}-${id_lo}`). */
+  const [loMo, setLoMo] = useState<Set<string>>(new Set());
   /** Thẻ nhóm đang mở «theo lô»; undefined = không mở. */
   const [nhomChon, setNhomChon] = useState<string | undefined>(undefined);
   const isMobile = useIsMobile();
@@ -215,13 +307,7 @@ const TiLeLoiTab: React.FC = () => {
     />
   );
 
-  const toggleNhom = (khoa: string) =>
-    setDangMo((cu) => {
-      const moi = new Set(cu);
-      if (moi.has(khoa)) moi.delete(khoa);
-      else moi.add(khoa);
-      return moi;
-    });
+  const toggleNhom = (khoa: string) => setDangMo((cu) => doiTrongTap(cu, khoa));
 
   return (
     <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-card shadow-sm overflow-hidden">
@@ -393,27 +479,20 @@ const TiLeLoiTab: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {kqLo.map((lo) => (
-                    <tr key={`${lo.id_chi_nhanh}-${lo.id_lo}`}>
-                      <td className={cn(TD, 'sticky left-0 z-10 bg-card max-w-[6.5rem] sm:max-w-none break-words sm:whitespace-nowrap')}>{tenLo(lo.id_lo)}</td>
-                      {nhomDung.map((n) => {
-                        const o = lo.theoNhom[n.id];
-                        return (
-                          <td key={n.id} className={cn(TD, 'text-right tabular-nums')}>
-                            {fmtO(o ? o.soDanhGia + o.soHuy : 0)}
-                          </td>
-                        );
-                      })}
-                      {coChuaTrongLo && (
-                        <td className={cn(TD, 'text-right tabular-nums text-rose-600')}>
-                          {(() => {
-                            const o = lo.theoNhom[''];
-                            return fmtO(o ? o.soDanhGia + o.soHuy : 0);
-                          })()}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
+                  {kqLo.map((lo) => {
+                    const khoa = `${lo.id_chi_nhanh}-${lo.id_lo}`;
+                    return (
+                      <HangLo
+                        key={khoa}
+                        lo={lo}
+                        ten={tenLo(lo.id_lo)}
+                        nhomDung={nhomDung}
+                        coChua={coChuaTrongLo}
+                        mo={loMo.has(khoa)}
+                        onToggle={() => setLoMo((cu) => doiTrongTap(cu, khoa))}
+                      />
+                    );
+                  })}
                   {kqLo.length === 0 && (
                     <tr>
                       <td className={cn(TD, 'text-muted-foreground text-center')} colSpan={cotTheoLo}>
