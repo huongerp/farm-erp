@@ -7,6 +7,8 @@ import NumberInput from '../../../../components/ui/NumberInput';
 import Combobox from '../../../../components/ui/Combobox';
 import GenericDrawer, { DRAWER_WIDTH_FORM } from '../../../../components/shared/GenericDrawer';
 import FormSection from '../../../../components/shared/FormSection';
+import ErrorState from '../../../../components/shared/ErrorState';
+import { formatDbError } from '../../../../lib/db-errors';
 import FormDrawerFooter from '../../../../components/shared/FormDrawerFooter';
 import { useSaveBangLuong, useCreateBangLuongFromRecord } from '../hooks/use-bang-luong';
 import { getEmployeesRef } from '@/features/he-thong/nhan-vien/services/nhan-vien-service';
@@ -71,7 +73,12 @@ const BangLuongForm: React.FC<Props> = ({ initialRecord, defaultEmployeeId, onCl
   // Dropdown chọn nhân viên: dùng ref-query (id, ho_ten, ma_nhan_vien, email, trang_thai)
   // thay cho `getEmployees` (60+ cột + base64). Key `['employees','ref']` để tránh đụng
   // `EMPLOYEES_QUERY_KEY = ['employees']` của trang quản trị nhân viên.
-  const { data: employees = [] } = useQuery({
+  const {
+    data: employees = [],
+    isError: employeesError,
+    error: employeesErr,
+    refetch: refetchEmployees,
+  } = useQuery({
     queryKey: ['employees', 'ref'] as const,
     queryFn: getEmployeesRef,
     staleTime: 1000 * 60 * 15,
@@ -401,6 +408,12 @@ const BangLuongForm: React.FC<Props> = ({ initialRecord, defaultEmployeeId, onCl
                 {initialRecord?.ten_nhan_vien} ({initialRecord?.ma_nhan_vien}) · {initialRecord?.nam}-
                 {String(initialRecord?.thang).padStart(2, '0')}
               </p>
+            ) : employeesError ? (
+              // Tải danh sách nhân viên lỗi → báo lỗi kèm thử lại thay vì dropdown rỗng
+              <ErrorState
+                message={formatDbError(employeesErr)}
+                onRetry={() => void refetchEmployees()}
+              />
             ) : (
               <Combobox
                 label={t('bangLuong.form.employee')}

@@ -436,6 +436,7 @@ const DotKiemKeKhoDetail: React.FC<Props> = ({
                 canDelete={canDelete}
                 onNhapKetQua={(item) => setNhapKetQuaRow(item)}
                 onDieuChinh={handleDieuChinhRow}
+                activeRowId={nhapKetQuaRow?.id}
                 emptyContent={
                   <div className="py-8 px-4 text-center space-y-3">
                     <p className="text-sm text-muted-foreground">{t('shared.subTable.noMatch')}</p>

@@ -5,6 +5,13 @@ import ErrorState from './ErrorState';
 
 interface Props {
   children: ReactNode;
+  /** Giá trị đổi (vd pathname) thì tự xoá trạng thái lỗi — dùng cho boundary theo màn */
+  resetKey?: unknown;
+  /**
+   * Chế độ "trong màn": nút "Thử lại" chỉ dựng lại cây con thay vì tải lại cả trang.
+   * Mặc định (false) giữ hành vi cũ `window.location.reload()`.
+   */
+  inline?: boolean;
 }
 
 interface State {
@@ -13,8 +20,9 @@ interface State {
 }
 
 /**
- * Error Boundary toàn app: bắt lỗi render trong cây con, hiển thị ErrorState
+ * Error Boundary: bắt lỗi render trong cây con, hiển thị ErrorState
  * và nút "Thử lại" / "Về trang chủ" thay vì crash trắng màn hình.
+ * Bao toàn app (index.tsx) hoặc theo màn (App.tsx, `inline` + `resetKey`).
  */
 class ErrorBoundaryClass extends Component<Props, State> {
   constructor(props: Props) {
@@ -33,7 +41,17 @@ class ErrorBoundaryClass extends Component<Props, State> {
     void captureExceptionWithSentry(error, { componentStack: errorInfo?.componentStack ?? undefined });
   }
 
+  componentDidUpdate(prevProps: Props) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
   handleRetry = () => {
+    if (this.props.inline) {
+      this.setState({ hasError: false, error: null });
+      return;
+    }
     window.location.reload();
   };
 

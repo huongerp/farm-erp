@@ -27,6 +27,8 @@ interface Props {
   nhapKetQuaLoading?: boolean;
   deleteLoading?: boolean;
   emptyContent?: React.ReactNode;
+  /** Dòng đang nhập kết quả — "Lưu & dòng tiếp" sang trang khác thì bảng tự chuyển trang. */
+  activeRowId?: string;
 }
 
 /**
@@ -46,6 +48,7 @@ const ChiTietKiemKePTSubTable: React.FC<Props> = ({
   nhapKetQuaLoading,
   deleteLoading,
   emptyContent,
+  activeRowId,
 }) => {
   const bt = useKhoBienThe();
   const { t } = useTranslation();
@@ -213,6 +216,8 @@ const ChiTietKiemKePTSubTable: React.FC<Props> = ({
           : undefined
       }
       emptyContent={emptyContent}
+      pageSize={100}
+      activeRowKey={activeRowId}
     />
   );
 };

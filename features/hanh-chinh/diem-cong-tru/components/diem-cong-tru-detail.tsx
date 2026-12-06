@@ -61,6 +61,7 @@ const DiemCongTruDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, c
             variant: dangKhoa ? 'info' : 'warning',
             confirmText: dangKhoa ? t('diemCongTru.detail.unlock') : t('diemCongTru.detail.lock'),
             onConfirm: async () => {
+              // onError của useUpdateDiemCongTruTrangThai đã toast lỗi; catch chỉ để tránh unhandled rejection
               await trangThaiMutation.mutateAsync({ id: data.id, trang_thai: dangKhoa ? 'mo' : 'khoa' }).catch(() => {});
             },
           }),

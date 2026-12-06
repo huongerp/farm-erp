@@ -1,15 +1,17 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useContext, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '../../../lib/utils';
 import { useIsMobile } from '../../../lib/hooks/use-is-mobile';
 import type { ColumnConfig } from '../../../store/createGenericStore';
 import ColumnResizeHandle from '../column-header/ColumnResizeHandle';
+import TablePaginationFooter from '../TablePaginationFooter';
+import { kepTrang, trangChuaDong } from './phan-trang';
 import { useSubTableWidths } from './use-sub-table-widths';
 
 /**
  * Bảng con chuẩn trong drawer Form/Detail — cùng khuôn với `GenericTable` nhưng
- * gọn: không chọn dòng, không phân trang, không ẩn/hiện cột.
+ * gọn: không chọn dòng, không ẩn/hiện cột; phân trang client chỉ bật khi truyền `pageSize`.
  *
  * Desktop (≥ md): `table-layout: fixed` + `<colgroup>` + một `<col>` đệm (thiếu
  * ba thứ này thì kéo đổi bề rộng cột "không ăn"), ghim trái cột `#` + các cột
@@ -79,6 +81,14 @@ interface SubTableProps<T> {
   /** Cột số thứ tự `#` (mặc định có). */
   showIndex?: boolean;
   className?: string;
+  /**
+   * Có thì phân trang phía client khi `rows.length > pageSize` (bảng con lớn — vẽ hết vào DOM
+   * thì chậm). Không truyền → hiện hết như cũ. Index trong `renderCell`/`renderActions`/
+   * `rowClassName`/`keyExtractor` luôn là vị trí trong `rows`, không phải trong trang.
+   */
+  pageSize?: number;
+  /** Đổi giá trị (vd "Lưu & dòng tiếp") mà dòng nằm trang khác → tự chuyển tới trang chứa dòng đó. */
+  activeRowKey?: string;
 }
 
 const INDEX_WIDTH = 44;
@@ -89,6 +99,9 @@ const DEFAULT_MAX = 640;
  * theo id (`ghi_chu` → min 220px…) — bảng con tự khai min/max nên tránh bị đoán.
  */
 const RESIZE_ID_PREFIX = 'sub:';
+const PAGE_SIZE_OPTIONS = [50, 100, 200];
+const MOBILE_FOOTER_CLASS =
+  'mt-2.5 rounded-xl border border-border bg-card px-3 py-1.5 flex items-center justify-between gap-2';
 
 function clampWidth(col: SubTableColumn, width: number): number {
   return Math.min(Math.max(width, col.minWidth ?? DEFAULT_MIN), col.maxWidth ?? DEFAULT_MAX);
@@ -113,10 +126,63 @@ function SubTable<T>({
   maxHeight = '420px',
   showIndex = true,
   className,
+  pageSize,
+  activeRowKey,
 }: SubTableProps<T>) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const { widths: saved, setWidth } = useSubTableWidths(tableKey);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(pageSize ?? 0);
+  const paginated = pageSize != null && pageSize > 0 && rows.length > pageSize;
+  const kichThuoc = size > 0 ? size : (pageSize ?? 1);
+  // Lọc/tìm làm `rows` co lại → trang hiện tại có thể vượt số trang; chỉnh state ngay khi render.
+  const trang = paginated ? kepTrang(page, rows.length, kichThuoc) : 1;
+  if (paginated && trang !== page) setPage(trang);
+
+  // Dòng đang thao tác đổi → nhảy tới trang chứa nó.
+  const [prevActiveKey, setPrevActiveKey] = useState(activeRowKey);
+  if (prevActiveKey !== activeRowKey) {
+    setPrevActiveKey(activeRowKey);
+    if (paginated && activeRowKey != null) {
+      const idx = rows.findIndex((row, i) => keyExtractor(row, i) === activeRowKey);
+      if (idx >= 0) setPage(trangChuaDong(idx, kichThuoc));
+    }
+  }
+
+  const start = paginated ? (trang - 1) * kichThuoc : 0;
+  const pageRows = paginated ? rows.slice(start, start + kichThuoc) : rows;
+
+  const pageSizeOptions = useMemo(
+    () => Array.from(new Set([...PAGE_SIZE_OPTIONS, pageSize ?? 0])).filter((n) => n > 0).sort((a, b) => a - b),
+    [pageSize]
+  );
+
+  const handlePageChange = (p: number) => {
+    setPage(p);
+    scrollRef.current?.scrollTo({ top: 0 });
+  };
+  const handlePageSizeChange = (s: number) => {
+    setSize(s);
+    setPage(1);
+    scrollRef.current?.scrollTo({ top: 0 });
+  };
+
+  const renderFooter = (footerClassName?: string) =>
+    paginated ? (
+      <TablePaginationFooter
+        totalRecords={rows.length}
+        page={trang}
+        pageSize={kichThuoc}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+        recordsLabel={t('common.table.records')}
+        pageSizeOptions={pageSizeOptions}
+        className={footerClassName}
+      />
+    ) : null;
 
   const widths = useMemo(
     () => columns.map((c) => clampWidth(c, saved[c.id] ?? c.width)),
@@ -164,25 +230,29 @@ function SubTable<T>({
     return (
       <SubTableLayoutContext.Provider value={{ layout: 'card' }}>
         <ul className={cn('space-y-2.5', className)}>
-          {rows.map((row, index) => (
-            <li key={keyExtractor(row, index)}>
-              {renderMobileCard ? (
-                renderMobileCard(row, index)
-              ) : (
-                <DefaultMobileCard
-                  columns={columns}
-                  row={row}
-                  index={index}
-                  showIndex={showIndex}
-                  renderCell={renderCell}
-                  actions={renderActions?.(row, index)}
-                  onClick={onMobileCardClick}
-                  className={rowClassName?.(row, index)}
-                />
-              )}
-            </li>
-          ))}
+          {pageRows.map((row, i) => {
+            const index = start + i;
+            return (
+              <li key={keyExtractor(row, index)}>
+                {renderMobileCard ? (
+                  renderMobileCard(row, index)
+                ) : (
+                  <DefaultMobileCard
+                    columns={columns}
+                    row={row}
+                    index={index}
+                    showIndex={showIndex}
+                    renderCell={renderCell}
+                    actions={renderActions?.(row, index)}
+                    onClick={onMobileCardClick}
+                    className={rowClassName?.(row, index)}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
+        {renderFooter(MOBILE_FOOTER_CLASS)}
       </SubTableLayoutContext.Provider>
     );
   }
@@ -190,7 +260,11 @@ function SubTable<T>({
   return (
     <SubTableLayoutContext.Provider value={{ layout: 'table' }}>
       <div className={cn('rounded-xl border border-border overflow-hidden bg-card', className)}>
-        <div className="overflow-auto custom-scrollbar" style={{ maxHeight, overscrollBehavior: 'contain' }}>
+        <div
+          ref={scrollRef}
+          className="overflow-auto custom-scrollbar"
+          style={{ maxHeight, overscrollBehavior: 'contain' }}
+        >
           <table
             className="text-body-sm text-left border-separate border-spacing-0"
             style={{ minWidth: tableMinWidth, width: '100%', tableLayout: 'fixed' }}
@@ -245,7 +319,9 @@ function SubTable<T>({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, index) => (
+              {pageRows.map((row, i) => {
+                const index = start + i;
+                return (
                 <tr
                   key={keyExtractor(row, index)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
@@ -281,10 +357,12 @@ function SubTable<T>({
                     </td>
                   )}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
+        {renderFooter()}
       </div>
     </SubTableLayoutContext.Provider>
   );

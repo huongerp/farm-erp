@@ -7,6 +7,8 @@ import { List } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import MultiSelect from '../../../../components/ui/MultiSelect';
 import Modal from '../../../../components/shared/Modal';
+import ErrorState from '../../../../components/shared/ErrorState';
+import { formatDbError } from '../../../../lib/db-errors';
 import { TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { useQuery } from '@tanstack/react-query';
 import { getAllFarmDanhMuc } from '../../hang-hoa-phan-thuoc/services/farm-danh-muc-service';
@@ -43,12 +45,22 @@ const TaoDanhSachKiemKePTDialog: React.FC<Props> = ({
   const [id_hang_hoa, setIdHangHoa] = useState<string[]>([]);
 
   const { data: khoList = [] } = useKhoList();
-  const { data: hangHoaList = [] } = useQuery({
+  const {
+    data: hangHoaList = [],
+    isError: hangHoaError,
+    error: hangHoaErr,
+    refetch: refetchHangHoa,
+  } = useQuery({
     queryKey: ['farmHangHoaRef', bt.key],
     queryFn: () => getFarmHangHoaRef(bt),
     enabled: open,
   });
-  const { data: danhMucList = [] } = useQuery({
+  const {
+    data: danhMucList = [],
+    isError: danhMucError,
+    error: danhMucErr,
+    refetch: refetchDanhMuc,
+  } = useQuery({
     queryKey: ['farmDanhMucHangHoa', bt.key],
     queryFn: () => getAllFarmDanhMuc(bt),
     enabled: open,
@@ -68,6 +80,14 @@ const TaoDanhSachKiemKePTDialog: React.FC<Props> = ({
     subLabel: h.ma_hang_hoa,
   }));
   const danhMucOptions = danhMucList.map((d) => ({ label: d.ten_danh_muc, value: d.id }));
+
+  // Hai danh sách chính của hộp thoại (hàng hoá + danh mục): lỗi ở bên nào thì báo bên đó, thử lại bên lỗi
+  const loiTai = hangHoaError || danhMucError;
+  const loiTaiErr = hangHoaError ? hangHoaErr : danhMucErr;
+  const thuLaiTai = () => {
+    if (hangHoaError) void refetchHangHoa();
+    if (danhMucError) void refetchDanhMuc();
+  };
 
   const handleConfirm = useCallback(() => {
     if (!dotId) return;
@@ -125,20 +145,26 @@ const TaoDanhSachKiemKePTDialog: React.FC<Props> = ({
           placeholder={t('kiemKeKhoPT.taoDanhSachDialog.khoPlaceholder')}
         />
       )}
-      <MultiSelect
-        label={t('kiemKeKhoPT.taoDanhSachDialog.danhMuc')}
-        options={danhMucOptions}
-        value={id_danh_muc}
-        onChange={setIdDanhMuc}
-        placeholder={t('kiemKeKhoPT.taoDanhSachDialog.danhMucPlaceholder')}
-      />
-      <MultiSelect
-        label={t('kiemKeKhoPT.taoDanhSachDialog.hangHoa')}
-        options={hangHoaOptions}
-        value={id_hang_hoa}
-        onChange={setIdHangHoa}
-        placeholder={t('kiemKeKhoPT.taoDanhSachDialog.hangHoaPlaceholder')}
-      />
+      {loiTai ? (
+        <ErrorState message={formatDbError(loiTaiErr)} onRetry={thuLaiTai} />
+      ) : (
+        <>
+          <MultiSelect
+            label={t('kiemKeKhoPT.taoDanhSachDialog.danhMuc')}
+            options={danhMucOptions}
+            value={id_danh_muc}
+            onChange={setIdDanhMuc}
+            placeholder={t('kiemKeKhoPT.taoDanhSachDialog.danhMucPlaceholder')}
+          />
+          <MultiSelect
+            label={t('kiemKeKhoPT.taoDanhSachDialog.hangHoa')}
+            options={hangHoaOptions}
+            value={id_hang_hoa}
+            onChange={setIdHangHoa}
+            placeholder={t('kiemKeKhoPT.taoDanhSachDialog.hangHoaPlaceholder')}
+          />
+        </>
+      )}
     </Modal>
   );
 };

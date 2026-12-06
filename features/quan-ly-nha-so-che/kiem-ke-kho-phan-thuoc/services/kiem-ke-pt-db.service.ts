@@ -76,6 +76,8 @@ interface ChiTietRow {
   id_phieu_kho_dieu_chinh: number | null;
   so_luong_dieu_chinh: number | string | null;
   tg_dieu_chinh_ton: string | null;
+  /** Embed nhiều-một từ bảng hàng hoá của biến thể (chỉ có khi select kèm embed); có thể null. */
+  hang_hoa?: { ma_hang_hoa: string | null; ten_hang_hoa: string | null; dvt: string | null } | null;
 }
 
 interface DotEnrich {
@@ -303,7 +305,9 @@ export async function getDotKiemKePTPage(
   const pre = await giaiCacDieuKienPhu(bt, query);
 
   const result = await fetchTablePage<DotRow>(query.page, query.pageSize, async (from, to) => {
-    const sel = applyKKPTListQuery(db.from(bt.bang.dotKiemKe).select(DOT_COLUMNS, { count: 'exact' }), query, pre);
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(bt.bang.dotKiemKe).select(DOT_COLUMNS, { count: 'exact' });
+    const sel = applyKKPTListQuery(base, query, pre);
     const res = await sel.range(from, to);
     return { data: (res.data as DotRow[] | null) ?? null, error: res.error, count: res.count };
   });
@@ -318,8 +322,8 @@ export async function fetchAllDotKiemKePTForListQuery(
 ): Promise<DotKiemKePT[]> {
   const pre = await giaiCacDieuKienPhu(bt, query);
   const rows = await fetchAllRows<DotRow>((from, to) => {
-    const sel = applyKKPTListQuery(db.from(bt.bang.dotKiemKe).select(DOT_COLUMNS), query, pre);
-    return sel.range(from, to);
+    const base = db.from(bt.bang.dotKiemKe).select(DOT_COLUMNS);
+    return applyKKPTListQuery(base, query, pre).range(from, to);
   });
   return enrichDotRows(bt, rows);
 }
@@ -534,31 +538,30 @@ export async function getNextMaDotKiemKePT(bt: KhoBienThe): Promise<number> {
 export async function getChiTietByDotPT(bt: KhoBienThe, id_dot: string): Promise<ChiTietKiemKePT[]> {
   const idNum = Number(id_dot);
   if (!Number.isFinite(idNum)) return [];
-  const { data: rows, error } = await db
-    .from(bt.bang.dotKiemKeChiTiet)
-    .select(CHI_TIET_COLUMNS)
-    .eq('id_dot_kiem_ke_pt', idNum)
-    .order('id_kho')
-    .order('id_hang_hoa');
-  if (error) throwDbError(error);
+  // Tên hàng lấy bằng embed (không tải cả danh mục hàng hoá); tải hết theo trang vì có thể > 1000 dòng.
+  const rows = await fetchAllRows<ChiTietRow>((from, to) =>
+    db
+      .from(bt.bang.dotKiemKeChiTiet)
+      .select(`${CHI_TIET_COLUMNS},hang_hoa:${bt.bang.hangHoa}(ma_hang_hoa,ten_hang_hoa,dvt)`)
+      .eq('id_dot_kiem_ke_pt', idNum)
+      .order('id_kho')
+      .order('id_hang_hoa')
+      .order('id')
+      .range(from, to)
+  );
 
-  const [khoList, hangHoaList, employees] = await Promise.all([
-    getKhoRef(),
-    getFarmHangHoaRef(bt),
-    getEmployeesRef(),
-  ]);
+  const [khoList, employees] = await Promise.all([getKhoRef(), getEmployeesRef()]);
   const khoMap = new Map(khoList.map((k) => [k.id, { ten: k.ten_kho, ma: k.ma_kho }]));
-  const hhMap = new Map(hangHoaList.map((h) => [h.id, { ma: h.ma_hang_hoa, ten: h.ten_hang_hoa, dvt: h.dvt }]));
   const empMap = new Map(employees.map((e) => [e.id, e.ho_ten]));
 
-  return ((rows ?? []) as ChiTietRow[]).map((row) => {
+  return rows.map((row) => {
     const kho = khoMap.get(String(row.id_kho));
-    const hh = hhMap.get(String(row.id_hang_hoa));
+    const hh = row.hang_hoa;
     return rowToChiTiet(row, {
       ten_kho: kho?.ten ?? null,
       ma_kho: kho?.ma ?? null,
-      ma_hang: hh?.ma ?? null,
-      ten_hang: hh?.ten ?? null,
+      ma_hang: hh?.ma_hang_hoa ?? null,
+      ten_hang: hh?.ten_hang_hoa ?? null,
       don_vi_tinh: hh?.dvt ?? null,
       ten_nguoi_kiem: row.id_nguoi_kiem != null ? empMap.get(String(row.id_nguoi_kiem)) ?? null : null,
     });

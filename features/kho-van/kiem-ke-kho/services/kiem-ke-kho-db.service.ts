@@ -82,6 +82,8 @@ interface ChiTietRow {
   id_phieu_kho_dieu_chinh?: number | null;
   so_luong_dieu_chinh?: number | null;
   tg_dieu_chinh_ton?: string | null;
+  /** Embed nhiều-một từ `fp_mh_danh_sach_hang_hoa` (chỉ có khi select kèm embed); có thể null. */
+  hang_hoa?: { ma_hang_hoa: string | null; ten_hang_hoa: string | null; dvt: string | null } | null;
 }
 
 function rowToDot(
@@ -444,30 +446,32 @@ export async function getDotKiemKeKhoByIdDb(id: string): Promise<DotKiemKeKho | 
 export async function getChiTietByDotDb(id_dot_kiem_ke_kho: string): Promise<ChiTietKiemKeKho[]> {
   const idNum = Number(id_dot_kiem_ke_kho);
   if (Number.isNaN(idNum)) return [];
-  const { data: rows, error } = await db
-    .from(TABLE_CHI_TIET)
-    .select(CHI_TIET_KK_KHO_COLUMNS)
-    .eq('id_dot_kiem_ke_kho', idNum)
-    .order('id_kho')
-    .order('id_hang_hoa');
-  if (error) throwDbError(error);
-  const rawRows = (rows ?? []) as ChiTietRow[];
+  // Tên hàng lấy bằng embed (không tải cả danh mục hàng hoá); tải hết theo trang vì có thể > 1000 dòng.
+  const rawRows = await fetchAllRows<ChiTietRow>((from, to) =>
+    db
+      .from(TABLE_CHI_TIET)
+      .select(`${CHI_TIET_KK_KHO_COLUMNS},hang_hoa:fp_mh_danh_sach_hang_hoa(ma_hang_hoa,ten_hang_hoa,dvt)`)
+      .eq('id_dot_kiem_ke_kho', idNum)
+      .order('id_kho')
+      .order('id_hang_hoa')
+      .order('id')
+      .range(from, to)
+  );
   await reconcileKiemKeChiTietOrphanPhieuLinks(rawRows);
-  const [khoList, hangHoaList, employees] = await Promise.all([getKhoRef(), getHangHoaRef(), getEmployeesRef()]);
+  const [khoList, employees] = await Promise.all([getKhoRef(), getEmployeesRef()]);
   const khoMap = new Map(khoList.map((k) => [k.id, { ten: k.ten_kho, ma: k.ma_kho }]));
-  const hhMap = new Map(hangHoaList.map((h) => [h.id, { ma: h.ma_hang_hoa ?? h.ma_hang, ten: h.ten_hang_hoa ?? h.ten_hang, dvt: h.dvt ?? h.don_vi_tinh }]));
   const empMap = new Map(employees.map((e) => [e.id, e.ho_ten]));
   const out: ChiTietKiemKeKho[] = [];
   for (const r of rawRows) {
     const row = r as ChiTietRow;
     const kho = khoMap.get(String(row.id_kho));
-    const hh = hhMap.get(String(row.id_hang_hoa));
+    const hh = row.hang_hoa;
     const tenNguoiKiem = row.id_nguoi_kiem != null ? empMap.get(String(row.id_nguoi_kiem)) ?? null : null;
     const ct = rowToChiTiet(row, {
       ten_kho: kho?.ten ?? undefined,
       ma_kho: kho?.ma ?? undefined,
-      ma_hang: hh?.ma ?? undefined,
-      ten_hang: hh?.ten ?? undefined,
+      ma_hang: hh?.ma_hang_hoa ?? undefined,
+      ten_hang: hh?.ten_hang_hoa ?? undefined,
       don_vi_tinh: hh?.dvt ?? undefined,
     }) as ChiTietKiemKeKho;
     if (tenNguoiKiem) ct.ten_nguoi_kiem = tenNguoiKiem;

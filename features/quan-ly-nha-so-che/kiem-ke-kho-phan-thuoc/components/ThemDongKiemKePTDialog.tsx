@@ -8,6 +8,8 @@ import { useKhoList } from '../../../kho-van/danh-sach-kho/hooks/use-kho';
 import { useQuery } from '@tanstack/react-query';
 import { getFarmHangHoaRef } from '../../hang-hoa-phan-thuoc/services/farm-hang-hoa-service';
 import Select from '../../../../components/ui/Select';
+import ErrorState from '../../../../components/shared/ErrorState';
+import { formatDbError } from '../../../../lib/db-errors';
 import type { ChiTietKiemKePT } from '../core/types';
 import { useKhoBienThe } from '../../kho-bien-the/KhoBienTheProvider';
 
@@ -36,7 +38,12 @@ const ThemDongKiemKePTDialog: React.FC<Props> = ({
   const [id_kho, setIdKho] = useState('');
 
   const { data: khoList = [] } = useKhoList();
-  const { data: hangHoaList = [] } = useQuery({
+  const {
+    data: hangHoaList = [],
+    isError: hangHoaError,
+    error: hangHoaErr,
+    refetch: refetchHangHoa,
+  } = useQuery({
     queryKey: ['farmHangHoaRef', bt.key],
     queryFn: () => getFarmHangHoaRef(bt),
     enabled: open,
@@ -143,15 +150,23 @@ const ThemDongKiemKePTDialog: React.FC<Props> = ({
         </>
       }
     >
-      <Select
-        label={t('kiemKeKhoPT.store.hangHoaCol')}
-        value={id_hang_hoa}
-        onChange={(e) => setIdHangHoa(e.target.value)}
-        options={[
-          { value: '', label: t('kiemKeKhoPT.themDong.hangHoaPlaceholder') },
-          ...hangHoaOptions,
-        ]}
-      />
+      {hangHoaError ? (
+        // Tải danh sách hàng hoá lỗi → báo lỗi kèm thử lại thay vì dropdown rỗng
+        <ErrorState
+          message={formatDbError(hangHoaErr)}
+          onRetry={() => void refetchHangHoa()}
+        />
+      ) : (
+        <Select
+          label={t('kiemKeKhoPT.store.hangHoaCol')}
+          value={id_hang_hoa}
+          onChange={(e) => setIdHangHoa(e.target.value)}
+          options={[
+            { value: '', label: t('kiemKeKhoPT.themDong.hangHoaPlaceholder') },
+            ...hangHoaOptions,
+          ]}
+        />
+      )}
       {!isSingleKho && (
         <Select
           label={t('kiemKeKhoPT.store.khoCol')}

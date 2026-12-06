@@ -12,6 +12,8 @@ import EmployeeToolbar from './components/nhan-vien-toolbar';
 import EmployeeTable from './components/nhan-vien-table';
 const EmployeeStats = lazy(() => import('./components/nhan-vien-stats'));
 import BulkEditSheet from './components/nhan-vien-bulk-edit';
+import ErrorState from '../../../components/shared/ErrorState';
+import { formatDbError } from '../../../lib/db-errors';
 import ImportDialog from '../../../components/shared/LazyImportDialog';
 import ExportDialog from '../../../components/shared/LazyExportDialog';
 
@@ -291,18 +293,27 @@ const EmployeePage: React.FC = () => {
           />
 
           <div className="flex-1 min-h-0">
-            <EmployeeTable
-              data={sortedEmployees}
-              totalRecordsOverride={totalListCount}
-              isLoading={isInitialLoading}
-              isFetching={isFetchingOverlay}
-              onEdit={handleEdit}
-              onView={handleView}
-              onDelete={handleDelete}
-              positions={positions}
-              canUpdate={canUpdate}
-              canDelete={canDelete}
-            />
+            {pageQuery.isError ? (
+              // Tải danh sách lỗi → báo lỗi kèm thử lại thay vì để bảng trống
+              <ErrorState
+                className="h-full rounded-none border-0"
+                message={formatDbError(pageQuery.error)}
+                onRetry={() => void pageQuery.refetch()}
+              />
+            ) : (
+              <EmployeeTable
+                data={sortedEmployees}
+                totalRecordsOverride={totalListCount}
+                isLoading={isInitialLoading}
+                isFetching={isFetchingOverlay}
+                onEdit={handleEdit}
+                onView={handleView}
+                onDelete={handleDelete}
+                positions={positions}
+                canUpdate={canUpdate}
+                canDelete={canDelete}
+              />
+            )}
           </div>
         </div>
       ) : (

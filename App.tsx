@@ -7,6 +7,7 @@ import TrangTrangThai from './components/shared/TrangTrangThai';
 import ConfirmDialog from './components/shared/ConfirmDialog';
 import PwaRegister from './components/shared/PwaRegister';
 import ModulePermissionGuard from './components/shared/ModulePermissionGuard';
+import ErrorBoundary from './components/shared/ErrorBoundary';
 import AppPermissionGate from './components/auth/AppPermissionGate';
 import { queryClient } from './lib/query-client';
 import { getCurrentRoleContext } from './features/he-thong/phan-quyen/services/phan-quyen-service';
@@ -194,6 +195,19 @@ const PageFallback = () => (
     <div className="h-10 w-10 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
   </div>
 );
+
+/**
+ * Vùng nội dung trong Layout: lỗi render của một màn chỉ thay vùng này (menu/khung vẫn còn),
+ * đổi route là tự hết lỗi nhờ `resetKey={pathname}`.
+ */
+const NoiDungTrongLayout = ({ children }: { children: React.ReactNode }) => {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary inline resetKey={pathname}>
+      <Suspense fallback={<PageFallback />}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+};
 
 const ProtectedRoute = ({ children }: { children?: React.ReactNode }) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -658,7 +672,7 @@ const App = () => {
             <ProtectedRoute>
               <AppPermissionGate>
               <Layout>
-                <Suspense fallback={<PageFallback />}>
+                <NoiDungTrongLayout>
                   <Routes>
                     <Route path="/" element={<Home />} />
 
@@ -697,7 +711,7 @@ const App = () => {
                   <Route path="/thong-bao" element={<NotificationPage />} />
                   <Route path="*" element={<TrangTrangThai loai="404" />} />
                   </Routes>
-                </Suspense>
+                </NoiDungTrongLayout>
               </Layout>
               </AppPermissionGate>
             </ProtectedRoute>

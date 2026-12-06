@@ -2,6 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
+import ErrorState from '../../../components/shared/ErrorState';
 import { docMaTem } from './core/qr';
 import { traCuuTemCongKhai } from './services/giam-sat-chat-luong-service';
 
@@ -30,7 +31,7 @@ const TraCuuTemPage: React.FC = () => {
     document.title = t('giamSatChatLuong.traCuu.tieuDe');
   }, [t]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['giamSatChatLuong', 'traCuuTem', maTem],
     queryFn: () => traCuuTemCongKhai(maTem as string),
     enabled: maTem != null,
@@ -52,6 +53,12 @@ const TraCuuTemPage: React.FC = () => {
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-foreground" />
               <p className="text-sm text-muted-foreground">{t('giamSatChatLuong.traCuu.dangTai')}</p>
             </div>
+          ) : isError ? (
+            // Trang công khai: dùng thông báo mặc định, không lộ chi tiết kỹ thuật
+            <ErrorState
+              className="rounded-none border-0"
+              onRetry={() => void refetch()}
+            />
           ) : khongTimThay || !data ? (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">
               {t('giamSatChatLuong.traCuu.khongTimThay')}

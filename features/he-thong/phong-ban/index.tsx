@@ -183,6 +183,7 @@ const DepartmentPage = () => {
       confirmText: CONFIRM_DELETE_ALL(),
       onConfirm: async () => {
         for (const id of ids) {
+          // onError của useDeleteDepartment đã toast lỗi; catch chỉ để tránh unhandled rejection và chạy tiếp các id còn lại
           await deleteMutation.mutateAsync(id).catch(() => {});
         }
         clearSelection();
