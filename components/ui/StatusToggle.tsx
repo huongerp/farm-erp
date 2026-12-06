@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import { Check, X } from 'lucide-react';
 import { TRANG_THAI } from '../../lib/constants';
@@ -27,14 +28,17 @@ const StatusToggle: React.FC<StatusToggleProps> = ({
   onChange,
   activeValue = TRANG_THAI.DANG_DUNG,
   inactiveValue = TRANG_THAI.NGUNG,
-  activeLabel = 'Hoạt động',
-  inactiveLabel = 'Ngừng hoạt động',
+  activeLabel: activeLabelProp,
+  inactiveLabel: inactiveLabelProp,
   error,
   required,
   disabled = false,
   className,
   icon,
 }) => {
+  const { t } = useTranslation();
+  const activeLabel = activeLabelProp ?? t('common.active');
+  const inactiveLabel = inactiveLabelProp ?? t('common.inactive');
   const isActive = value === activeValue;
 
   const handleToggle = () => {

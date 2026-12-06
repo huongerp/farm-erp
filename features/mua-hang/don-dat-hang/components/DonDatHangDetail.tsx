@@ -331,7 +331,7 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
                       ? [{ label: t('common.tungPhan.daNhap'), value: <DaNhapValue r={conLaiTheoHang.get(String(ct.id_hang_hoa))} /> }]
                       : []),
                     { label: t('donDatHang.form.unitPrice'), value: ct.don_gia != null ? ct.don_gia.toLocaleString('vi-VN') : '—' },
-                    { label: 'Thành tiền', value: ct.thanh_tien != null ? ct.thanh_tien.toLocaleString('vi-VN') : '—' },
+                    { label: t('donDatHang.form.amount'), value: ct.thanh_tien != null ? ct.thanh_tien.toLocaleString('vi-VN') : '—' },
                     { label: t('donDatHang.chiTietTab.purposeOfUseCol'), value: ct.muc_dich_su_dung?.trim() || '—', full: true },
                     { label: t('donDatHang.form.note'), value: ct.ghi_chu ?? '—', full: true },
                   ]}
@@ -348,15 +348,15 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[140px]">{t('donDatHang.chiTietTab.categoryLevel1Col')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[140px]">{t('donDatHang.chiTietTab.categoryLevel2Col')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[150px]">{t('donDatHang.chiTietTab.classificationCol')}</th>
-                  <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[96px]">{t('donDatHang.form.item')} (mã)</th>
-                  <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[260px]">{t('donDatHang.form.item')} (tên)</th>
+                  <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[96px]">{t('donDatHang.form.item')} {t('donDatHang.form.itemCodeSuffix')}</th>
+                  <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[260px]">{t('donDatHang.form.item')} {t('donDatHang.form.itemNameSuffix')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[88px]">{t('donDatHang.form.unit')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[100px]">{t('donDatHang.form.quantity')}</th>
                   {conLaiTheoHang && (
                     <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[96px] text-right">{t('common.tungPhan.daNhap')}</th>
                   )}
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[104px]">{t('donDatHang.form.unitPrice')}</th>
-                  <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[116px]">Thành tiền</th>
+                  <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[116px]">{t('donDatHang.form.amount')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[200px]">{t('donDatHang.chiTietTab.purposeOfUseCol')}</th>
                   <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap min-w-[200px]">{t('donDatHang.form.note')}</th>
                 </tr>

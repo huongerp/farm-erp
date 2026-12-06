@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowUp, ArrowDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Sigma } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import Button from '../ui/Button';
 import Tooltip from '../ui/Tooltip';
 import EmptyState from './EmptyState';
@@ -104,7 +105,7 @@ function GenericTable<T>({
   enableVirtualScroll = true,
   onResizeColumn,
   stickyLeftCount = 1,
-  loadingText = 'Đang tải dữ liệu',
+  loadingText: loadingTextProp,
   emptyTitle,
   emptyDescription,
   emptyAction,
@@ -112,6 +113,8 @@ function GenericTable<T>({
   showActionsColumn = true,
   actionsColumnWidth = DEFAULT_TABLE_ACTION_COLUMN_WIDTH,
 }: GenericTableProps<T>) {
+  const { t } = useTranslation();
+  const loadingText = loadingTextProp ?? t('common.loadingData');
 
   const visibleColumns = useMemo(() =>
     [...columns].filter(c => c.visible).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
@@ -459,7 +462,7 @@ function GenericTable<T>({
 
                 {showActionsColumn && (
                 <th className={cn("sticky right-0 z-[3] px-3 bg-muted border-b border-l border-border text-center font-semibold text-foreground/80 text-xs", headerPy)} style={{ width: actionColWidth }}>
-                  Thao tác
+                  {t('common.actions')}
                 </th>
                 )}
               </tr>
@@ -602,7 +605,7 @@ function GenericTable<T>({
           <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
             {/* Desktop: full summary */}
             <span className="hidden sm:inline tabular-nums">
-              <span className="font-semibold text-foreground">{totalRecords}</span> bản ghi
+              <span className="font-semibold text-foreground">{totalRecords}</span> {t('common.table.records')}
               <span className="text-muted-foreground/60"> · {Math.min((page - 1) * pageSize + 1, totalRecords)}–{Math.min(page * pageSize, totalRecords)}</span>
             </span>
             {/* Mobile: compact range */}
@@ -615,7 +618,7 @@ function GenericTable<T>({
             {selectedIds.size > 0 && (
               <>
                 <span className="text-primary font-medium hidden sm:inline">
-                  · {selectedIds.size} đã chọn
+                  {t('common.table.selectedCount', { count: selectedIds.size })}
                 </span>
                 <span className="sm:hidden inline-flex items-center justify-center h-5 min-w-[20px] px-1 rounded-full bg-primary/15 text-primary text-2xs font-bold tabular-nums">
                   {selectedIds.size}✓
@@ -635,7 +638,7 @@ function GenericTable<T>({
                 <option value={30}>30</option>
                 <option value={50}>50</option>
                 <option value={100}>100</option>
-                {totalRecords > 100 && <option value={totalRecords}>Tất cả</option>}
+                {totalRecords > 100 && <option value={totalRecords}>{t('common.all')}</option>}
               </select>
               <span className="text-muted-foreground/60 text-2xs">/ trang</span>
             </div>
@@ -645,20 +648,20 @@ function GenericTable<T>({
                 value={pageSize}
                 onChange={(e) => onPageSizeChange(Number(e.target.value))}
                 className="h-9 min-w-[3rem] border border-border rounded bg-card px-1.5 text-xs font-medium text-foreground outline-none focus:ring-1 focus:ring-primary/20 cursor-pointer"
-                aria-label="Số bản ghi mỗi trang"
+                aria-label={t('common.table.pageSizeLabel')}
               >
                 <option value={10}>10</option>
                 <option value={20}>20</option>
                 <option value={50}>50</option>
                 <option value={100}>100</option>
-                {totalRecords > 100 && <option value={totalRecords}>Tất cả</option>}
+                {totalRecords > 100 && <option value={totalRecords}>{t('common.all')}</option>}
               </select>
             </div>
           </div>
 
           {/* Right: Pagination controls */}
           <div className="flex items-center gap-1 md:gap-0.5">
-            <Tooltip content="Trang đầu" placement="top">
+            <Tooltip content={t('common.firstPage')} placement="top">
               <Button
                 variant="outline" size="sm"
                 disabled={page === 1}
@@ -668,7 +671,7 @@ function GenericTable<T>({
                 <ChevronsLeft size={13} />
               </Button>
             </Tooltip>
-            <Tooltip content="Trang trước" placement="top">
+            <Tooltip content={t('common.prevPage')} placement="top">
               <Button
                 variant="outline" size="sm"
                 disabled={page === 1}
@@ -679,7 +682,7 @@ function GenericTable<T>({
               </Button>
             </Tooltip>
 
-            <Tooltip content="Nhấn đúp để nhập trang" placement="top">
+            <Tooltip content={t('common.table.dblClickPage')} placement="top">
               <div className="flex items-center gap-0.5 px-1">
                 {editingPage ? (
                   <input
@@ -723,7 +726,7 @@ function GenericTable<T>({
                 <ChevronRight size={13} />
               </Button>
             </Tooltip>
-            <Tooltip content="Trang cuối" placement="top">
+            <Tooltip content={t('common.lastPage')} placement="top">
               <Button
                 variant="outline" size="sm"
                 disabled={page >= totalPages}

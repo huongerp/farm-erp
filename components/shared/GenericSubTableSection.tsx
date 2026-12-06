@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import Button from '../ui/Button';
 import EmptyState from './EmptyState';
@@ -60,13 +61,15 @@ const GenericSubTableSection: React.FC<GenericSubTableSectionProps> = ({
   emptyDescription,
   emptyIcon,
   loading = false,
-  loadingText = 'Đang tải...',
+  loadingText: loadingTextProp,
   maxTableHeight = '320px',
   tableClassName,
   className,
   contentMode = 'table',
   children,
 }) => {
+  const { t } = useTranslation();
+  const loadingText = loadingTextProp ?? t('common.loading');
   const showEmpty = !loading && count !== undefined && count === 0 && !children;
   const showTable = !loading && (children != null || (count !== undefined && count > 0));
 

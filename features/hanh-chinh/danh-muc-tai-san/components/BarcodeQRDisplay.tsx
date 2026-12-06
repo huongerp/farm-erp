@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   /** Mã hiển thị (barcode + QR). Nếu rỗng sẽ không vẽ. */
@@ -21,6 +22,7 @@ const BarcodeQRDisplay: React.FC<Props> = ({
   barcodeHeight = 48,
   className = '',
 }) => {
+  const { t } = useTranslation();
   const canvasBarcodeRef = useRef<HTMLCanvasElement>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
@@ -58,7 +60,7 @@ const BarcodeQRDisplay: React.FC<Props> = ({
   if (!code) {
     return (
       <div className={`rounded-lg border border-dashed border-border bg-muted/30 p-4 text-center text-sm text-muted-foreground ${className}`}>
-        Chưa có mã Barcode
+        {t('common.barcodeEmpty')}
       </div>
     );
   }

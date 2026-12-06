@@ -1,4 +1,5 @@
 import React, { isValidElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 
 interface DetailFieldProps {
@@ -10,7 +11,9 @@ interface DetailFieldProps {
 }
 
 /** Một dòng label + value trong màn detail – pattern giống form (label text-sm, khoảng cách rõ) */
-const DetailField: React.FC<DetailFieldProps> = ({ label, value, icon, className, emptyText = 'Chưa cập nhật' }) => {
+const DetailField: React.FC<DetailFieldProps> = ({ label, value, icon, className, emptyText: emptyTextProp }) => {
+  const { t } = useTranslation();
+  const emptyText = emptyTextProp ?? t('common.notUpdated');
   const isEmpty = value === undefined || value === null || value === '';
 
   return (

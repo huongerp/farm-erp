@@ -63,8 +63,8 @@ const Combobox: React.FC<ComboboxProps> = ({
   value,
   onChange,
   label,
-  placeholder = "Chọn một mục...",
-  searchPlaceholder = "Tìm kiếm...",
+  placeholder: placeholderProp,
+  searchPlaceholder: searchPlaceholderProp,
   error,
   required,
   className,
@@ -77,7 +77,7 @@ const Combobox: React.FC<ComboboxProps> = ({
   triggerClassName,
   dropdownInPortal = true,
   creatable = false,
-  creatableLabel = 'Thêm mới',
+  creatableLabel: creatableLabelProp,
   dropdownAutoHeight = false,
   onSearchChange,
   clearable = true,
@@ -90,6 +90,9 @@ const Combobox: React.FC<ComboboxProps> = ({
   const trongModal = useContext(TrongModalContext);
   const portalMode = dropdownInPortal || isMobile || trongModal;
   const { t } = useTranslation();
+  const placeholder = placeholderProp ?? t('common.select.placeholderOne');
+  const searchPlaceholder = searchPlaceholderProp ?? t('common.select.searchPlaceholder');
+  const creatableLabel = creatableLabelProp ?? t('common.select.addNew');
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const [dropdownRect, setDropdownRect] = useState<{ top: number; left: number; width: number } | null>(null);
@@ -395,7 +398,7 @@ const Combobox: React.FC<ComboboxProps> = ({
                 {filteredOptions.length === 0 && !canCreateNew ? (
                   <div className="py-8 text-center text-body-sm text-muted-foreground flex flex-col items-center">
                     <Search size={24} className="mb-2 opacity-20" />
-                    Không tìm thấy kết quả
+                    {t('common.select.notFoundResult')}
                   </div>
                 ) : (
                   filteredOptions.map((option, index) => {
@@ -496,7 +499,7 @@ const Combobox: React.FC<ComboboxProps> = ({
                 {filteredOptions.length === 0 && !canCreateNew ? (
                   <div className="py-8 text-center text-body-sm text-muted-foreground flex flex-col items-center">
                     <Search size={24} className="mb-2 opacity-20" />
-                    Không tìm thấy kết quả
+                    {t('common.select.notFoundResult')}
                   </div>
                 ) : (
                   filteredOptions.map((option, index) => {

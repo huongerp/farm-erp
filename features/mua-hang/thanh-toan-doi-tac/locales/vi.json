@@ -212,5 +212,6 @@
   "thanhToanDoiTac.import.errSoTienZero": "Số tiền phải từ 1 trở lên",
   "thanhToanDoiTac.import.errTrangThaiRequired": "Thiếu trạng thái và chưa có trạng thái mặc định đang hoạt động",
   "thanhToanDoiTac.import.errTrangThaiNotFound": "Không tìm thấy trạng thái \"{{ten}}\"",
-  "thanhToanDoiTac.import.errTrangThaiAmbiguous": "Có nhiều trạng thái cùng tên \"{{ten}}\" — hãy ghi mã trạng thái"
+  "thanhToanDoiTac.import.errTrangThaiAmbiguous": "Có nhiều trạng thái cùng tên \"{{ten}}\" — hãy ghi mã trạng thái",
+  "thanhToanDoiTac.form.soTienPlaceholder": "Nhập số tiền"
 }

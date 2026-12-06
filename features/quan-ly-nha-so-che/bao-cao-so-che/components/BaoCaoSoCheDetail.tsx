@@ -293,7 +293,7 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
                     ? 'border-primary/40 bg-primary/10 text-primary'
                     : 'border-border bg-muted/40 text-muted-foreground hover:border-primary/30 hover:text-primary'
                 )}
-                title={showBcncDetail ? 'Ẩn bảng chuyền sản xuất' : 'Xem bảng chuyền sản xuất'}
+                title={showBcncDetail ? t('baoCaoSoChe.detail.hideBcncTable') : t('baoCaoSoChe.detail.showBcncTable')}
                 aria-expanded={showBcncDetail}
               >
                 <ChevronDown size={13} className={cn('transition-transform', showBcncDetail && 'rotate-180')} />

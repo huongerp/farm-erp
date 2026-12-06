@@ -305,7 +305,7 @@ const ThanhToanDoiTacForm: React.FC<Props> = ({
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   min={1}
-                  placeholder="Nhập số tiền"
+                  placeholder={t('thanhToanDoiTac.form.soTienPlaceholder')}
                   icon={<CreditCard size={12} />}
                   required
                   error={errors.so_tien?.message}

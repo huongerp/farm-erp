@@ -1,4 +1,5 @@
 import React, { lazy, Suspense } from 'react';
+import i18n from '../lib/i18n';
 import {
   loadFeatureI18nForSubmenuSlug,
   wrapModuleImportWithFeatureI18n,
@@ -95,7 +96,7 @@ export const SubmenuChunkFallback = () => (
   <div
     className="flex flex-col min-h-[calc(100dvh-7rem)] w-full animate-in fade-in duration-150"
     aria-busy="true"
-    aria-label="Đang mở module"
+    aria-label={i18n.t('common.openingModule')}
   >
     <div className="shrink-0 h-10 w-48 max-w-[60%] rounded-lg bg-muted/80 animate-pulse mb-6" />
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 flex-1 content-start">

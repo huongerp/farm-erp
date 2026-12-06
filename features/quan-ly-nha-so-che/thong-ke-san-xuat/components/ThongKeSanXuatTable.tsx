@@ -168,7 +168,7 @@ function ExpandedBcncDetail({ row }: { row: ThongKeSanXuatRow }) {
               <tbody>
                 {allRows.map((ct, idx) => {
                   const isV = ct.loai_chuyen === 'CONG_DINH_BIEN_KHONG_SAN_XUAT';
-                  const label = isV ? 'V (Định biên)' : `${chuyenTtLabelByThuTu(ct.thu_tu)}`;
+                  const label = isV ? t('thongKeSanXuat.table.vDinhBien') : `${chuyenTtLabelByThuTu(ct.thu_tu)}`;
                   const congQD = tongCongQuyDoiNgayVaNua(ct);
                   const gioTC = tongGioTangCaTichMotDong(ct);
                   const cnNgay = displayLoaiTotalsOnCt(ct, 'CN_NGAY').nhanSu;
@@ -208,12 +208,12 @@ function ExpandedBcncDetail({ row }: { row: ThongKeSanXuatRow }) {
                 <table className="text-xs border-collapse w-auto min-w-[500px]">
                   <thead>
                     <tr>
-                      <th className="px-2 py-1 text-left text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">Hạng mục</th>
-                      <th className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">ĐVT</th>
-                      <th className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">Mục tiêu</th>
-                      <th className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">Thực tế</th>
+                      <th className="px-2 py-1 text-left text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">{t('thongKeSanXuat.table.hangMuc')}</th>
+                      <th className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">{t('thongKeSanXuat.table.dvt')}</th>
+                      <th className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">{t('thongKeSanXuat.table.mucTieu')}</th>
+                      <th className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">{t('thongKeSanXuat.table.thucTe')}</th>
                       <th className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">%</th>
-                      <th className="px-2 py-1 text-center text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">Đánh giá</th>
+                      <th className="px-2 py-1 text-center text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">{t('thongKeSanXuat.table.danhGia')}</th>
                       <th className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">{t('thongKeSanXuat.thuong.kpi')}</th>
                       {KPI_COT_TIEN.slice(1).map((c) => (
                         <th key={c.key} className="px-2 py-1 text-right text-caption font-semibold text-muted-foreground border border-border/40 bg-muted/60">{t(c.labelKey)}</th>
@@ -265,7 +265,7 @@ function ExpandedBcncDetail({ row }: { row: ThongKeSanXuatRow }) {
           {row.bcsc && (row.bcsc.pham_cap ?? []).some((p) => p.so_thung > 0) && (
             <div className="mt-3">
               <p className="text-caption font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-                Phẩm cấp — {t('thongKeSanXuat.table.groupSoChe')}
+                {t('thongKeSanXuat.table.phamCapSoChe', { group: t('thongKeSanXuat.table.groupSoChe') })}
               </p>
               <div className="flex flex-wrap gap-2">
                 {(row.bcsc.pham_cap ?? [])
@@ -277,7 +277,7 @@ function ExpandedBcncDetail({ row }: { row: ThongKeSanXuatRow }) {
                     >
                       <span className="font-medium text-foreground">{p.ten_pham_cap}</span>
                       <span className="text-muted-foreground ml-1.5">
-                        {formatNumberVN(p.so_thung, { maxFractionDigits: 0 })} thùng
+                        {formatNumberVN(p.so_thung, { maxFractionDigits: 0 })} {t('thongKeSanXuat.table.thung')}
                         {p.so_tham_chieu > 0 && ` × ${p.so_tham_chieu}kg`}
                       </span>
                     </div>
@@ -506,14 +506,14 @@ const ThongKeSanXuatTable: React.FC<Props> = ({ rows }) => {
             <Th className="text-right">{t('thongKeSanXuat.table.cnNua')}</Th>
             <Th className="text-right">{t('thongKeSanXuat.table.cnTangCa')}</Th>
             <Th className="text-right">{t('thongKeSanXuat.table.congQD')}</Th>
-            <Th className="text-right" title="CN định biên (dòng V)">{t('thongKeSanXuat.table.cnDinhBien')}</Th>
-            <Th className="text-right" title="K định biên = Công SX quy đổi / CN định biên">{t('thongKeSanXuat.table.kDinhBien')}</Th>
-            <Th className="text-right" title="Giờ tăng ca tích Σ(sl × giờ)">{t('thongKeSanXuat.table.gioTangCa')}</Th>
+            <Th className="text-right" title={t('thongKeSanXuat.table.tipCnDinhBien')}>{t('thongKeSanXuat.table.cnDinhBien')}</Th>
+            <Th className="text-right" title={t('thongKeSanXuat.table.tipKDinhBien')}>{t('thongKeSanXuat.table.kDinhBien')}</Th>
+            <Th className="text-right" title={t('thongKeSanXuat.table.tipGioTangCa')}>{t('thongKeSanXuat.table.gioTangCa')}</Th>
 
             {/* Sơ chế */}
             <Th className="border-l border-sky-200/60 dark:border-sky-900/40 text-right">{t('thongKeSanXuat.table.buongThuHoach')}</Th>
             <Th className="text-right">{t('thongKeSanXuat.table.buongSoChe')}</Th>
-            <Th className="text-right" title="Buồng tồn cuối ngày">{t('thongKeSanXuat.table.buongTonCuoi')}</Th>
+            <Th className="text-right" title={t('thongKeSanXuat.table.tipBuongTonCuoi')}>{t('thongKeSanXuat.table.buongTonCuoi')}</Th>
             <Th className="text-right">{t('thongKeSanXuat.table.loiQcPct')}</Th>
             <Th className="text-right" title={t('thongKeSanXuat.table.kpiNsSoCheTitle')}>
               {t('thongKeSanXuat.table.kpiNsSoChe')}
@@ -524,17 +524,17 @@ const ThongKeSanXuatTable: React.FC<Props> = ({ rows }) => {
             <Th className="text-right" title={t('thongKeSanXuat.table.kpiTyLeThuHoiTitle')}>
               {t('thongKeSanXuat.table.kpiTyLeThuHoi')}
             </Th>
-            <Th className="text-left" title="Đánh giá KPI từng hạng mục">{t('thongKeSanXuat.table.kpi')}</Th>
+            <Th className="text-left" title={t('thongKeSanXuat.table.tipKpi')}>{t('thongKeSanXuat.table.kpi')}</Th>
             <Th className="text-right" title={t('thongKeSanXuat.thuong.netTitle')}>{t('thongKeSanXuat.table.tienThuong')}</Th>
 
             {/* Đóng thùng */}
-            <Th className="border-l border-indigo-200/60 dark:border-indigo-900/40 text-right" title="Cân nặng BQ buồng (gram)">{t('thongKeSanXuat.table.canBqBuong')}</Th>
-            <Th className="text-right" title="Buồng nhập kế hoạch">{t('thongKeSanXuat.table.buongNhapKH')}</Th>
-            <Th className="text-right" title="Buồng nhập thực tế">{t('thongKeSanXuat.table.buongNhapTT')}</Th>
+            <Th className="border-l border-indigo-200/60 dark:border-indigo-900/40 text-right" title={t('thongKeSanXuat.table.tipCanBqBuong')}>{t('thongKeSanXuat.table.canBqBuong')}</Th>
+            <Th className="text-right" title={t('thongKeSanXuat.table.tipBuongNhapKH')}>{t('thongKeSanXuat.table.buongNhapKH')}</Th>
+            <Th className="text-right" title={t('thongKeSanXuat.table.tipBuongNhapTT')}>{t('thongKeSanXuat.table.buongNhapTT')}</Th>
             <Th className="text-right">{t('thongKeSanXuat.table.thungKH')}</Th>
             <Th className="text-right">{t('thongKeSanXuat.table.thungTT')}</Th>
-            <Th className="text-right" title="Tỷ lệ thu hồi kế hoạch">{t('thongKeSanXuat.table.tlThuHoiKH')}</Th>
-            <Th className="text-right" title="Tỷ lệ thu hồi thực tế">{t('thongKeSanXuat.table.tlThuHoiTT')}</Th>
+            <Th className="text-right" title={t('thongKeSanXuat.table.tipTlThuHoiKH')}>{t('thongKeSanXuat.table.tlThuHoiKH')}</Th>
+            <Th className="text-right" title={t('thongKeSanXuat.table.tipTlThuHoiTT')}>{t('thongKeSanXuat.table.tlThuHoiTT')}</Th>
           </tr>
         </thead>
         <tbody>

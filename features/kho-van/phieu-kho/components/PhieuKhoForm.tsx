@@ -644,7 +644,7 @@ const PhieuKhoForm: React.FC<Props> = ({
                                   options={hangHoaComboboxOptionsWithAdd}
                                   value={f.value || null}
                                   onChange={(v) => chonHangHoa(index, v, f.onChange)}
-                                  placeholder={isLoadingHangHoa ? 'Đang tải...' : t('phieuKho.form.itemPlaceholder')}
+                                  placeholder={isLoadingHangHoa ? t('common.loading') : t('phieuKho.form.itemPlaceholder')}
                                   searchable
                                   disabled={isLoadingHangHoa}
                                   triggerClassName="h-9 text-sm border-border rounded-md"
@@ -833,7 +833,7 @@ const PhieuKhoForm: React.FC<Props> = ({
                             options={hangHoaComboboxOptionsWithAdd}
                             value={f.value || null}
                             onChange={(v) => chonHangHoa(index, v, f.onChange)}
-                            placeholder={isLoadingHangHoa ? 'Đang tải...' : t('phieuKho.form.itemPlaceholder')}
+                            placeholder={isLoadingHangHoa ? t('common.loading') : t('phieuKho.form.itemPlaceholder')}
                             searchable
                             disabled={isLoadingHangHoa}
                             triggerClassName="h-9 text-sm border-border rounded-md"

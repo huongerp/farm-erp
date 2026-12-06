@@ -1,4 +1,5 @@
 import React from 'react';
+import i18n from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import LoadingSpinnerWithText from './LoadingSpinnerWithText';
 import TableSkeleton, { TableSkeletonColumn } from './TableSkeleton';
@@ -42,7 +43,7 @@ const ListPageSkeleton: React.FC<ListPageSkeletonProps> = ({
     className={cn('flex flex-col h-full min-h-0 md:bg-card overflow-hidden', className)}
     aria-live="polite"
     aria-busy="true"
-    aria-label={loadingText ?? 'Đang tải dữ liệu'}
+    aria-label={loadingText ?? i18n.t('common.loadingData')}
   >
     {loadingText && (
       <div className="shrink-0 py-3 px-3 sm:px-4 border-b border-border/50 bg-muted/20">

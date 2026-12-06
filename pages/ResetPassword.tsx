@@ -92,7 +92,7 @@ const ResetPassword: React.FC = () => {
                 type={showNewPassword ? 'text' : 'password'}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Nhập mật khẩu mới"
+                placeholder={t('page.resetPassword.newPasswordPlaceholder')}
                 autoComplete="new-password"
                 className="flex h-11 w-full rounded-lg border border-input bg-background pl-3 pr-10 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 minLength={PASSWORD_MIN_LENGTH}
@@ -113,7 +113,7 @@ const ResetPassword: React.FC = () => {
                 type={showConfirm ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Nhập lại mật khẩu mới"
+                placeholder={t('page.resetPassword.confirmPasswordPlaceholder')}
                 autoComplete="new-password"
                 className="flex h-11 w-full rounded-lg border border-input bg-background pl-3 pr-10 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 minLength={PASSWORD_MIN_LENGTH}

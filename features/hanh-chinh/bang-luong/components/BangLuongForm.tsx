@@ -253,7 +253,7 @@ const BangLuongForm: React.FC<Props> = ({ initialRecord, defaultEmployeeId, onCl
       <div className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-muted-foreground">{t('bangLuong.detail.luongCoBan')} (mức)</label>
+            <label className="text-xs text-muted-foreground">{t('bangLuong.detail.luongCoBan')} {t('bangLuong.detail.mucSuffix')}</label>
             <CurrencyInput value={luong_co_ban} onChange={setLuongCoBan} className="mt-1" />
           </div>
           <div>
@@ -263,7 +263,7 @@ const BangLuongForm: React.FC<Props> = ({ initialRecord, defaultEmployeeId, onCl
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-muted-foreground">{t('bangLuong.detail.luongKpi')} (mức)</label>
+            <label className="text-xs text-muted-foreground">{t('bangLuong.detail.luongKpi')} {t('bangLuong.detail.mucSuffix')}</label>
             <CurrencyInput value={luong_kpi} onChange={setLuongKpi} className="mt-1" />
           </div>
           <div>
@@ -311,7 +311,7 @@ const BangLuongForm: React.FC<Props> = ({ initialRecord, defaultEmployeeId, onCl
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-muted-foreground">{t('bangLuong.detail.luongTrachNhiem')} (mức)</label>
+            <label className="text-xs text-muted-foreground">{t('bangLuong.detail.luongTrachNhiem')} {t('bangLuong.detail.mucSuffix')}</label>
             <CurrencyInput value={luong_trach_nhiem} onChange={setLuongTrachNhiem} className="mt-1" />
           </div>
           <div>
@@ -321,7 +321,7 @@ const BangLuongForm: React.FC<Props> = ({ initialRecord, defaultEmployeeId, onCl
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-muted-foreground">{t('bangLuong.detail.phuCap')} (mức)</label>
+            <label className="text-xs text-muted-foreground">{t('bangLuong.detail.phuCap')} {t('bangLuong.detail.mucSuffix')}</label>
             <CurrencyInput value={phu_cap} onChange={setPhuCap} className="mt-1" />
           </div>
           <div>
@@ -337,7 +337,7 @@ const BangLuongForm: React.FC<Props> = ({ initialRecord, defaultEmployeeId, onCl
     <FormSection title={t('bangLuong.form.congTruKhac')} icon={<Banknote size={14} />}>
       <div>
         <label className="text-xs text-muted-foreground">
-          {t('bangLuong.store.congTruNetCol')} (dương = cộng, âm = trừ)
+          {t('bangLuong.store.congTruNetCol')} {t('bangLuong.detail.congTruNetHint')}
         </label>
         <NumberInput
           value={cong_tru_khac}
@@ -345,7 +345,7 @@ const BangLuongForm: React.FC<Props> = ({ initialRecord, defaultEmployeeId, onCl
           min={Number.MIN_SAFE_INTEGER}
           maxFractionDigits={0}
           className="mt-1"
-          placeholder="Nhập số tiền cộng/trừ"
+          placeholder={t('bangLuong.detail.congTruNetPlaceholder')}
         />
       </div>
     </FormSection>

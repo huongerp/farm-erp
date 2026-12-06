@@ -294,5 +294,7 @@
   "donDatHang.ghepHangNsc.tuKhop": "Tự khớp theo mã",
   "donDatHang.ghepHangNsc.chonHang": "Chọn hàng bên Mua hàng",
   "donDatHang.ghepHangNsc.chuaGhepDu": "Còn dòng chưa chọn hàng bên Mua hàng.",
-  "donDatHang.ghepHangNsc.tiepTuc": "Tiếp tục lập đơn"
+  "donDatHang.ghepHangNsc.tiepTuc": "Tiếp tục lập đơn",
+  "donDatHang.form.itemCodeSuffix": "(mã)",
+  "donDatHang.form.itemNameSuffix": "(tên)"
 }

@@ -93,8 +93,8 @@ const SubModuleCard: React.FC<ModuleItem> = ({ title, description, icon: Icon, c
           type="button"
           onClick={handleStarClick}
           className="absolute top-3 right-3 z-10 p-1.5 rounded-lg text-muted-foreground hover:text-amber-500 hover:bg-amber-500/10 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30"
-          aria-label={isPinned ? 'Bỏ ghim module' : 'Ghim module yêu thích'}
-          title={isPinned ? 'Bỏ ghim' : 'Ghim module'}
+          aria-label={isPinned ? t('common.pinModule.unpinAria') : t('common.pinModule.pinAria')}
+          title={isPinned ? t('common.pinModule.unpin') : t('common.pinModule.pin')}
         >
           <Star
             size={18}

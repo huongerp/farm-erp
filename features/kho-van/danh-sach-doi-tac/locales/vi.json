@@ -120,5 +120,8 @@
   "doiTac.service.tagNotFound": "Tag không tồn tại",
   "doiTac.footerRecords": "bản ghi",
   "doiTac.statusChangeManyTitle": "Đổi trạng thái đối tác",
-  "doiTac.toast.statusManySuccess": "Đã cập nhật trạng thái {{count}} đối tác"
+  "doiTac.toast.statusManySuccess": "Đã cập nhật trạng thái {{count}} đối tác",
+  "doiTac.danhMuc.form.tagPlaceholder": "VD: Ưu tiên, Nội địa",
+  "doiTac.danhMuc.form.nhomPlaceholder": "VD: Vật tư",
+  "doiTac.danhMuc.form.thuTuPlaceholder": "Nhập thứ tự hiển thị"
 }

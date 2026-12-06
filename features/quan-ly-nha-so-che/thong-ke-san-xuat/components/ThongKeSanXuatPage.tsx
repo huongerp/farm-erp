@@ -70,25 +70,25 @@ const ThongKeSanXuatPage: React.FC = () => {
   }, [dateRange]);
 
   const handleExportXLSX = useCallback(async () => {
-    if (filteredRows.length === 0) { toast.info('Không có dữ liệu để xuất'); return; }
+    if (filteredRows.length === 0) { toast.info(t('thongKeSanXuat.page.exportEmpty')); return; }
     try {
       await exportThongKeSanXuatToXLSX(summary, stats, periodLabel, filteredRows);
-      toast.success('Đã xuất file XLSX');
-    } catch { toast.error('Xuất XLSX thất bại'); }
-  }, [filteredRows, summary, stats, periodLabel]);
+      toast.success(t('thongKeSanXuat.page.exportXlsxOk'));
+    } catch { toast.error(t('thongKeSanXuat.page.exportXlsxFail')); }
+  }, [filteredRows, summary, stats, periodLabel, t]);
 
   const handleExportPDF = useCallback(async () => {
-    if (filteredRows.length === 0) { toast.info('Không có dữ liệu để xuất'); return; }
+    if (filteredRows.length === 0) { toast.info(t('thongKeSanXuat.page.exportEmpty')); return; }
     try {
       await exportThongKeSanXuatToPDF(summary, stats, periodLabel, filteredRows);
-      toast.success('Đã xuất file PDF');
-    } catch { toast.error('Xuất PDF thất bại'); }
-  }, [filteredRows, summary, stats, periodLabel]);
+      toast.success(t('thongKeSanXuat.page.exportPdfOk'));
+    } catch { toast.error(t('thongKeSanXuat.page.exportPdfFail')); }
+  }, [filteredRows, summary, stats, periodLabel, t]);
 
   const handlePrint = useCallback(() => {
-    if (filteredRows.length === 0) { toast.info('Không có dữ liệu để in'); return; }
+    if (filteredRows.length === 0) { toast.info(t('thongKeSanXuat.page.printEmpty')); return; }
     printThongKeSanXuat(summary, stats, periodLabel, filteredRows);
-  }, [filteredRows, summary, stats, periodLabel]);
+  }, [filteredRows, summary, stats, periodLabel, t]);
 
   // ── Option lists ─────────────────────────────────────────────────────────
 
@@ -237,8 +237,8 @@ const ThongKeSanXuatPage: React.FC = () => {
               <h3 className="text-sm font-semibold text-primary">{t('thongKeSanXuat.title')}</h3>
               <span className="text-xs text-muted-foreground">
                 {filteredRows.length !== allRows.length
-                  ? `${filteredRows.length} / ${allRows.length} ngày`
-                  : `${allRows.length} ngày`}
+                  ? t('thongKeSanXuat.page.ngayFiltered', { shown: filteredRows.length, total: allRows.length })
+                  : t('thongKeSanXuat.page.ngayCount', { count: allRows.length })}
               </span>
             </div>
             <span className="text-xs bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/60 dark:border-emerald-900/40 text-emerald-700 dark:text-emerald-400 rounded-full px-2 py-0.5 tabular-nums">
@@ -249,7 +249,7 @@ const ThongKeSanXuatPage: React.FC = () => {
           {isEmpty ? (
             <EmptyState
               title={t('thongKeSanXuat.table.empty')}
-              description={activeFilterCount > 0 ? 'Thử xóa bộ lọc để xem nhiều dữ liệu hơn.' : undefined}
+              description={activeFilterCount > 0 ? t('thongKeSanXuat.page.clearFilterHint') : undefined}
               action={
                 activeFilterCount > 0 ? (
                   <button type="button" onClick={resetFilters} className="text-sm font-medium text-primary hover:underline">
@@ -264,7 +264,7 @@ const ThongKeSanXuatPage: React.FC = () => {
               <ThongKeSanXuatSummaryCards summary={summary} />
 
               {/* ── Charts (lazy) ─────────────────────────────────────── */}
-              <Suspense fallback={<LoadingSpinnerWithText text="Đang tải biểu đồ…" className="py-8" centered />}>
+              <Suspense fallback={<LoadingSpinnerWithText text={t('thongKeSanXuat.page.loadingChart')} className="py-8" centered />}>
                 <StatsCharts stats={stats} />
               </Suspense>
 
@@ -274,7 +274,7 @@ const ThongKeSanXuatPage: React.FC = () => {
               {/* ── Day-by-day detail table ───────────────────────────── */}
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-                  Chi tiết theo ngày
+                  {t('thongKeSanXuat.table.chiTietTheoNgay')}
                 </p>
                 {isMobile ? (
                   <ThongKeSanXuatCards rows={filteredRows} />

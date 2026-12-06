@@ -286,5 +286,7 @@
   "baoCaoSoChe.mauIn.ten.pham-cap-kpi": "Báo cáo phẩm cấp, năng suất & KPI",
   "baoCaoSoChe.mauIn.moTa.tong-hop": "Toàn bộ mục I → V như phiếu đầy đủ.",
   "baoCaoSoChe.mauIn.moTa.nhan-cong-so-che": "Mục I, II: báo cáo nhân công + số liệu buồng sơ chế.",
-  "baoCaoSoChe.mauIn.moTa.pham-cap-kpi": "Mục III, IV, V: phẩm cấp / loại thùng, năng suất – lương, đánh giá KPI / thưởng."
+  "baoCaoSoChe.mauIn.moTa.pham-cap-kpi": "Mục III, IV, V: phẩm cấp / loại thùng, năng suất – lương, đánh giá KPI / thưởng.",
+  "baoCaoSoChe.detail.hideBcncTable": "Ẩn bảng chuyền sản xuất",
+  "baoCaoSoChe.detail.showBcncTable": "Xem bảng chuyền sản xuất"
 }
