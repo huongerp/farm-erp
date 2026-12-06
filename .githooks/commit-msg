@@ -1,0 +1,14 @@
+#!/bin/sh
+# Chặn commit message vô nghĩa ("3123123", "fdsf"…) — luật repo: dòng đầu tiếng Việt nói rõ việc đã làm.
+# Bật một lần cho mỗi bản clone: git config core.hooksPath .githooks
+dong_dau=$(grep -v '^#' "$1" | sed -n '/[^[:space:]]/{p;q;}')
+case "$dong_dau" in
+  Merge\ *|Revert\ *|fixup!*|squash!*) exit 0 ;;
+esac
+so_ky_tu=$(printf '%s' "$dong_dau" | wc -m | tr -d ' ')
+so_tu=$(printf '%s' "$dong_dau" | wc -w | tr -d ' ')
+if [ "$so_ky_tu" -lt 15 ] || [ "$so_tu" -lt 3 ] || ! printf '%s' "$dong_dau" | grep -q '[[:alpha:]]'; then
+  echo "✖ Commit message quá ngắn / vô nghĩa: \"$dong_dau\"" >&2
+  echo "  Dòng đầu cần ≥ 15 ký tự, ≥ 3 từ, nói rõ việc đã làm (vd \"Sửa ô chọn chi nhánh trên điện thoại\")." >&2
+  exit 1
+fi

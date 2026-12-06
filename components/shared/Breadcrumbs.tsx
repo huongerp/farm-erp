@@ -206,7 +206,7 @@ const Breadcrumbs: React.FC = () => {
           </Link>
         </li>
 
-        {breadcrumbs.map((crumb, index) => {
+        {breadcrumbs.map((crumb) => {
           // Điện thoại: chỉ giữ tên trang hiện tại (cắt «…» nếu dài) — lên cấp trên đã có nút Back ở thanh dưới.
           const isHiddenOnMobile = breadcrumbs.length > 1 && !crumb.isLast;
 

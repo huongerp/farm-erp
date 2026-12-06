@@ -391,6 +391,7 @@ const MucForm: React.FC<{
           setErr(null);
         }}
         error={err ?? undefined}
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- ô đầu tiên của form vừa mở, focus ngay để gõ
         autoFocus
       />
       <div className="flex justify-end gap-2">
@@ -566,6 +567,7 @@ const HangMucForm: React.FC<{
           value={values.doi_tuong}
           onChange={(e) => set('doi_tuong', e.target.value)}
           error={err ?? undefined}
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- ô đầu tiên của form vừa mở, focus ngay để gõ
           autoFocus
         />
         <Select

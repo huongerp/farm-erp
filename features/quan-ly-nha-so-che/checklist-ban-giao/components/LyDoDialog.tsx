@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import Button from '../../../../components/ui/Button';
@@ -21,12 +21,15 @@ const LyDoDialog: React.FC<Props> = ({ open, title, placeholder, batBuoc, isSavi
   const { t } = useTranslation();
   const [value, setValue] = useState('');
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
+  // Mở lại dialog → xoá nội dung cũ. Điều chỉnh ngay khi render (so với lần trước) thay vì setState trong effect.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
     if (open) {
       setValue('');
       setErr(null);
     }
-  }, [open]);
+  }
 
   const requestClose = useCallback(() => {
     if (!isSaving) onClose();
@@ -69,6 +72,7 @@ const LyDoDialog: React.FC<Props> = ({ open, title, placeholder, batBuoc, isSavi
         placeholder={placeholder}
         disabled={isSaving}
         error={err ?? undefined}
+        // eslint-disable-next-line jsx-a11y/no-autofocus -- ô nhập duy nhất của dialog vừa mở, focus ngay để gõ
         autoFocus
       />
     </GenericDrawer>,

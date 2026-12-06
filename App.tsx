@@ -289,9 +289,9 @@ const App = () => {
         <Route path="/dat-lai-mat-khau" element={<ResetPassword />} />
         <Route path="/qr/:maTem" element={<Suspense fallback={<PageFallback />}><TraCuuTemPage /></Suspense>} />
         <Route path="/login" element={<Navigate to="/dang-nhap" replace />} />
-        <Route path="/phieu-luong/:id" element={<ProtectedRoute><Suspense fallback={<PageFallback />}><PayslipPreviewPage /></Suspense></ProtectedRoute>} />
-        <Route path="/ho-so-nhan-vien/:id" element={<ProtectedRoute><Suspense fallback={<PageFallback />}><EmployeeProfilePreviewPage /></Suspense></ProtectedRoute>} />
-        <Route path="/ho-so-tai-san/:id" element={<ProtectedRoute><Suspense fallback={<PageFallback />}><HoSoTaiSanPreviewPage /></Suspense></ProtectedRoute>} />
+        <Route path="/phieu-luong/:id" element={<ProtectedRoute><ModulePermissionGuard moduleId="hanh-chinh/bang-luong"><Suspense fallback={<PageFallback />}><PayslipPreviewPage /></Suspense></ModulePermissionGuard></ProtectedRoute>} />
+        <Route path="/ho-so-nhan-vien/:id" element={<ProtectedRoute><ModulePermissionGuard moduleId="he-thong/nhan-vien"><Suspense fallback={<PageFallback />}><EmployeeProfilePreviewPage /></Suspense></ModulePermissionGuard></ProtectedRoute>} />
+        <Route path="/ho-so-tai-san/:id" element={<ProtectedRoute><ModulePermissionGuard moduleId="hanh-chinh/danh-sach-tai-san"><Suspense fallback={<PageFallback />}><HoSoTaiSanPreviewPage /></Suspense></ModulePermissionGuard></ProtectedRoute>} />
         <Route
           path="/hanh-chinh/cong-viec/preview/:id"
           element={
@@ -329,7 +329,7 @@ const App = () => {
           }
         />
         <Route path="/in-hang-loat" element={<ProtectedRoute><Suspense fallback={<PageFallback />}><TrangInHangLoat /></Suspense></ProtectedRoute>} />
-        <Route path="/hanh-chinh/cap-phat-thu-hoi/preview/:id" element={<ProtectedRoute><Suspense fallback={<PageFallback />}><PhieuCPTHPreviewPage /></Suspense></ProtectedRoute>} />
+        <Route path="/hanh-chinh/cap-phat-thu-hoi/preview/:id" element={<ProtectedRoute><ModulePermissionGuard moduleId="hanh-chinh/cap-phat-thu-hoi"><Suspense fallback={<PageFallback />}><PhieuCPTHPreviewPage /></Suspense></ModulePermissionGuard></ProtectedRoute>} />
         <Route
           path="/hanh-chinh/diem-cong-tru/preview/:id"
           element={
@@ -342,7 +342,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
-        <Route path="/phieu-kiem-ke/:id" element={<ProtectedRoute><Suspense fallback={<PageFallback />}><PhieuKiemKePreviewPage /></Suspense></ProtectedRoute>} />
+        <Route path="/phieu-kiem-ke/:id" element={<ProtectedRoute><ModulePermissionGuard moduleId="hanh-chinh/kiem-ke-tai-san"><Suspense fallback={<PageFallback />}><PhieuKiemKePreviewPage /></Suspense></ModulePermissionGuard></ProtectedRoute>} />
         <Route path="/mua-hang/kiem-ke-kho/preview/:id" element={<ProtectedRoute><Suspense fallback={<PageFallback />}><PhieuKiemKeKhoPreviewPage /></Suspense></ProtectedRoute>} />
         <Route path="/mua-hang/phieu-kho/preview/:id" element={<ProtectedRoute><Suspense fallback={<PageFallback />}><PhieuKhoPreviewPage /></Suspense></ProtectedRoute>} />
         <Route

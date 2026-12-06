@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Check, X, Search, Plus, Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useIsMobile } from '../../lib/hooks/use-is-mobile';
 
 export interface Option {
   label: string;
@@ -57,6 +58,10 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
 }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  // Điện thoại: luôn mở dạng sheet phủ màn hình qua portal (giống Combobox). Popover nhỏ dưới ô bị
+  // bàn phím ảo che, và cuộn viewport khi bàn phím bật làm listener scroll đóng dropdown ngay.
+  const isMobile = useIsMobile();
+  const portalMode = dropdownInPortal || isMobile;
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -80,21 +85,25 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    if (dropdownInPortal) {
+    if (portalMode) {
       updateDropdownRect();
     }
-  }, [isOpen, dropdownInPortal]);
+  }, [isOpen, portalMode]);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
       if (containerRef.current?.contains(target)) return;
-      if (dropdownInPortal && (target as Element).closest?.('[data-multiselect-dropdown]')) return;
+      if (portalMode && (target as Element).closest?.('[data-multiselect-dropdown]')) return;
       setIsOpen(false);
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [dropdownInPortal]);
+    document.addEventListener('touchstart', handleClickOutside, { passive: true });
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [portalMode]);
 
   // Reset highlight khi mở lại hoặc khi tìm kiếm đổi kết quả; scroll option đang highlight vào view.
   useEffect(() => {
@@ -122,7 +131,8 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !dropdownInPortal) return;
+    // Sheet toàn màn trên điện thoại không trôi theo trang; bàn phím ảo bật lên còn làm cuộn viewport.
+    if (!isOpen || !portalMode || isMobile) return;
     const onScroll = (e: Event) => {
       const target = e.target as Element | null;
       if (target?.closest?.('[data-multiselect-dropdown]')) return;
@@ -131,7 +141,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
     };
     window.addEventListener('scroll', onScroll, true);
     return () => window.removeEventListener('scroll', onScroll, true);
-  }, [isOpen, dropdownInPortal]);
+  }, [isOpen, portalMode, isMobile]);
 
   const handleSelect = (optionValue: string) => {
     const isSelected = value.includes(optionValue);
@@ -205,9 +215,9 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
 
   const dropdownContent = (
     <>
-      <div className="p-1.5 border-b border-border">
+      <div className={cn("border-b border-border", isMobile ? "flex-none p-2" : "p-1.5")}>
         <div className="relative">
-          <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Search size={isMobile ? 16 : 13} className={cn("absolute top-1/2 -translate-y-1/2 text-muted-foreground", isMobile ? "left-2.5" : "left-2")} />
           <input
             type="text"
             role="combobox"
@@ -215,17 +225,21 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
             aria-controls={listboxId}
             aria-autocomplete="list"
             aria-activedescendant={filteredOptions[highlightedIndex] ? `${listboxId}-option-${highlightedIndex}` : undefined}
-            className="w-full pl-7 pr-3 py-1.5 text-xs text-foreground border border-border rounded-lg bg-background placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+            className={cn(
+              "w-full pr-3 text-foreground border border-border rounded-lg bg-background placeholder:text-muted-foreground focus:outline-none focus:border-primary",
+              isMobile ? "pl-9 py-2 text-body-sm" : "pl-7 py-1.5 text-xs"
+            )}
             placeholder="Tìm kiếm..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={handleListKeyDown}
+            // Điện thoại: không tự focus — chọn nhiều cần thấy cả danh sách, bàn phím chỉ bật khi chạm ô tìm.
             // eslint-disable-next-line jsx-a11y/no-autofocus -- ô tìm kiếm trong dropdown vừa mở, focus ngay để gõ lọc
-            autoFocus
+            autoFocus={!isMobile}
           />
         </div>
       </div>
-      <div className="max-h-[220px] overflow-y-auto custom-scrollbar p-1">
+      <div className={cn("overflow-y-auto custom-scrollbar p-1", isMobile ? "flex-1 min-h-0" : "max-h-[220px]")}>
         {filteredOptions.length > 0 && (
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border mb-0.5">
             <div
@@ -280,7 +294,8 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                     }
                   }}
                   className={cn(
-                    "flex items-center px-2 py-1.5 text-xs rounded-lg transition-colors",
+                    "flex items-center px-2 rounded-lg transition-colors",
+                    isMobile ? "py-2.5 text-body-sm" : "py-1.5 text-xs",
                     isZeroCount ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                     isSelected
                       ? "bg-primary/10 text-foreground font-medium border border-primary/20"
@@ -321,10 +336,25 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
           </>
         )}
       </div>
-      {hasValue && (
-        <div className="px-2 py-1.5 bg-muted/30 border-t border-border flex justify-between items-center text-xs text-muted-foreground">
+      {(hasValue || isMobile) && (
+        <div
+          className={cn(
+            "bg-muted/30 border-t border-border flex justify-between items-center text-muted-foreground",
+            isMobile ? "flex-none px-4 py-2 text-body-sm" : "px-2 py-1.5 text-xs"
+          )}
+          style={isMobile ? { paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' } : undefined}
+        >
           <span className="tabular-nums">{value.length} / {options.length} đã chọn</span>
-          <button type="button" onClick={() => setIsOpen(false)} className="text-primary font-medium hover:underline text-xs">Xong</button>
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className={cn(
+              "text-primary font-medium hover:underline",
+              isMobile ? "h-10 px-4 rounded-lg bg-primary text-primary-foreground hover:no-underline" : "text-xs"
+            )}
+          >
+            Xong
+          </button>
         </div>
       )}
     </>
@@ -407,19 +437,39 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
       {error && <p className="text-xs font-medium text-destructive mt-1.5 ml-1">{error}</p>}
 
       {isOpen &&
-        (dropdownInPortal && dropdownRect && typeof document !== 'undefined'
+        (portalMode && dropdownRect && typeof document !== 'undefined'
           ? createPortal(
               <div
                 id={listboxId}
                 role="listbox"
                 data-multiselect-dropdown
-                className={cn(dropdownClassName, "fixed z-[9999]")}
-                style={{
-                  top: dropdownRect.top,
-                  left: dropdownRect.left,
-                  width: dropdownRect.width,
-                }}
+                className={cn(
+                  "fixed z-[9999]",
+                  isMobile ? "inset-0 flex flex-col bg-card overflow-hidden" : dropdownClassName
+                )}
+                style={
+                  isMobile
+                    ? { paddingTop: 'env(safe-area-inset-top, 0px)' }
+                    : {
+                        top: dropdownRect.top,
+                        left: dropdownRect.left,
+                        width: dropdownRect.width,
+                      }
+                }
               >
+                {isMobile && (
+                  <div className="flex-none flex items-center justify-between gap-2 pl-4 pr-2 h-12 border-b border-border">
+                    <span className="text-sm font-semibold text-foreground truncate">{label ?? placeholder}</span>
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(false)}
+                      aria-label={t('common.close')}
+                      className="h-10 w-10 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+                )}
                 {dropdownContent}
               </div>,
               document.body

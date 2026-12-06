@@ -145,7 +145,9 @@ xem mẫu ở các hook `use-*-view-scope.ts`.
   đang làm song song); nếu muốn áp prettier thì làm một commit riêng chỉ format.
 - Commit message: dòng đầu tiếng Việt có dấu nói rõ việc đã làm (vd "Thêm module Giám sát chất lượng"),
   dòng trống, rồi gạch đầu dòng chi tiết nếu cần. Không dùng message vô nghĩa ("312313", "jhkjhk") —
-  lịch sử git là chỗ tra lại khi có lỗi.
+  lịch sử git là chỗ tra lại khi có lỗi. Hook `.githooks/commit-msg` chặn message < 15 ký tự / < 3 từ
+  (`npm install` tự bật qua script `prepare`; bật tay: `git config core.hooksPath .githooks`).
+- `npm run lint` chạy kèm `scripts/check-migration-numbers.mjs` (chặn trùng số migration mới) và `--max-warnings=0`.
 
 ## Ghi chép theo mảng — `.claude/rules/`
 

@@ -237,6 +237,7 @@ const ViecForm: React.FC<{
             value={values.noi_dung}
             onChange={(e) => set('noi_dung', e.target.value)}
             error={err ?? undefined}
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- ô đầu tiên của form vừa mở, focus ngay để gõ
             autoFocus
           />
         </div>

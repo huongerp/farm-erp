@@ -78,7 +78,7 @@ interface Props {
   canDelete?: boolean;
 }
 
-const ChecklistBanGiaoDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, canUpdate = true, canDelete = true }) => {
+const ChecklistBanGiaoDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, canUpdate: _canUpdate = true, canDelete = true }) => {
   const { t } = useTranslation();
   const confirm = useConfirmStore((s) => s.confirm);
   const capCao = useChecklistBanGiaoCapCao();
