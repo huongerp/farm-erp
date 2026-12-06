@@ -187,10 +187,9 @@ export async function getHangHoaPage(
   query: HangHoaListServerQuery
 ): Promise<PaginatedTableResult<HangHoa>> {
   const result = await fetchTablePage<HangHoaRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyHangHoaListQuery(
-      db.from(TABLE).select(HANG_HOA_LIST_COLUMNS, { count: 'exact' }),
-      query
-    ).range(from, to);
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(TABLE).select(HANG_HOA_LIST_COLUMNS, { count: 'exact' });
+    const res = await applyHangHoaListQuery(base, query).range(from, to);
     return { data: (res.data as unknown as HangHoaRow[] | null) ?? null, error: res.error, count: res.count };
   });
   return { ...result, data: await enrichWithTenDanhMuc(result.data) };
@@ -200,9 +199,10 @@ export async function getHangHoaPage(
 export async function fetchAllHangHoaForListQuery(
   query: HangHoaListServerQuery
 ): Promise<HangHoa[]> {
-  const rows = await fetchAllRows<HangHoaRow>((from, to) =>
-    applyHangHoaListQuery(db.from(TABLE).select(HANG_HOA_LIST_COLUMNS), query).range(from, to)
-  );
+  const rows = await fetchAllRows<HangHoaRow>((from, to) => {
+    const base = db.from(TABLE).select(HANG_HOA_LIST_COLUMNS);
+    return applyHangHoaListQuery(base, query).range(from, to);
+  });
   return enrichWithTenDanhMuc(rows);
 }
 
