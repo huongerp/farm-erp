@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Layers } from 'lucide-react';
 import { formatCurrency } from '../../../../../lib/utils';
+import { ReportTable, type ReportColumn } from '../../../../../components/shared/ReportTable';
 import type { KhauHaoStatsByNhom } from './useKhauHaoStats';
 
 interface Props {
@@ -10,6 +11,47 @@ interface Props {
 
 const StatsTables: React.FC<Props> = ({ byNhom }) => {
   const { t } = useTranslation();
+
+  const columns: ReportColumn<KhauHaoStatsByNhom>[] = [
+    {
+      id: 'tenNhom',
+      header: t('khauHaoTaiSan.stats.nameCol'),
+      cell: (row) => row.tenNhom,
+      className: 'text-foreground',
+    },
+    {
+      id: 'count',
+      header: t('khauHaoTaiSan.stats.countCol'),
+      cell: (row) => row.count,
+      align: 'right',
+      headerClassName: 'px-3',
+      className: 'px-3 font-semibold tabular-nums',
+    },
+    {
+      id: 'nguyenGia',
+      header: t('khauHaoTaiSan.detail.nguyenGiaCol'),
+      cell: (row) => formatCurrency(row.nguyenGia),
+      align: 'right',
+      headerClassName: 'px-3',
+      className: 'px-3 tabular-nums',
+    },
+    {
+      id: 'khauHaoLuyKe',
+      header: t('khauHaoTaiSan.detail.khauHaoLuyKeCol'),
+      cell: (row) => formatCurrency(row.khauHaoLuyKe),
+      align: 'right',
+      headerClassName: 'px-3',
+      className: 'px-3 tabular-nums',
+    },
+    {
+      id: 'giaTriConLai',
+      header: t('khauHaoTaiSan.detail.giaTriCuoiKyCol'),
+      cell: (row) => formatCurrency(row.giaTriConLai),
+      align: 'right',
+      headerClassName: 'px-3',
+      className: 'px-3 tabular-nums',
+    },
+  ];
 
   return (
     <div className="bg-card rounded-xl border border-border overflow-hidden">
@@ -21,56 +63,14 @@ const StatsTables: React.FC<Props> = ({ byNhom }) => {
           </h3>
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="bg-muted/30 border-b border-border">
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                {t('khauHaoTaiSan.stats.nameCol')}
-              </th>
-              <th className="text-right px-3 py-2 font-medium text-muted-foreground">
-                {t('khauHaoTaiSan.stats.countCol')}
-              </th>
-              <th className="text-right px-3 py-2 font-medium text-muted-foreground">
-                {t('khauHaoTaiSan.detail.nguyenGiaCol')}
-              </th>
-              <th className="text-right px-3 py-2 font-medium text-muted-foreground">
-                {t('khauHaoTaiSan.detail.khauHaoLuyKeCol')}
-              </th>
-              <th className="text-right px-3 py-2 font-medium text-muted-foreground">
-                {t('khauHaoTaiSan.detail.giaTriCuoiKyCol')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50">
-            {byNhom.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                  {t('khauHaoTaiSan.stats.noData')}
-                </td>
-              </tr>
-            ) : (
-              byNhom.map((row) => (
-                <tr key={row.id} className="hover:bg-muted/20">
-                  <td className="px-4 py-2 text-foreground">{row.tenNhom}</td>
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                    {row.count}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {formatCurrency(row.nguyenGia)}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {formatCurrency(row.khauHaoLuyKe)}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {formatCurrency(row.giaTriConLai)}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ReportTable
+        columns={columns}
+        rows={byNhom}
+        getRowKey={(row) => row.id}
+        empty={t('khauHaoTaiSan.stats.noData')}
+        mobileMode="cards"
+        tbodyClassName="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50"
+      />
     </div>
   );
 };

@@ -13,6 +13,8 @@ import DetailField from '../../../../components/shared/DetailField';
 import DetailFieldGrid from '../../../../components/shared/DetailFieldGrid';
 import DetailToolbar, { type DetailToolbarAction } from '../../../../components/shared/DetailToolbar';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
+import { ReportCard } from '../../../../components/shared/ReportTable';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import type { HopDong } from '../core/types';
 import type { Branch } from '../../../he-thong/chi-nhanh/core/types';
 import { LOAI_DOT, TRANG_THAI_HOP_DONG } from '../core/constants';
@@ -49,6 +51,7 @@ const HopDongDetail: React.FC<Props> = ({
   canUpdateChiTiet = false,
 }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const confirm = useConfirmStore((s) => s.confirm);
   const user = useAuthStore((s) => s.user);
 
@@ -293,7 +296,55 @@ const HopDongDetail: React.FC<Props> = ({
             emptyTitle={t('hopDong.chiTiet.emptyTitle')}
             emptyDescription={t('hopDong.chiTiet.emptyHint')}
             maxTableHeight="360px"
+            contentMode={isMobile ? 'raw' : 'table'}
           >
+            {isMobile ? (
+              <div className="rounded-xl border border-border overflow-hidden bg-card divide-y divide-border/50">
+                {lines.length === 0 ? (
+                  <p className="py-6 text-center text-muted-foreground text-sm">—</p>
+                ) : (
+                  lines.map((ct) => (
+                    <ReportCard
+                      key={ct.id}
+                      title={ct.ten_dot ?? '—'}
+                      subtitle={ct.ngay ? formatDateShort(ct.ngay) : '—'}
+                      actions={
+                        canUpdateChiTiet ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditCt(ct)}
+                              className="p-1.5 text-primary hover:bg-primary/10 rounded-md mr-0.5"
+                              title={t('common.edit')}
+                            >
+                              <Edit size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteCt(ct.id)}
+                              className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
+                              title={t('common.delete')}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        ) : undefined
+                      }
+                      fields={[
+                        { label: t('hopDong.form.ctLoaiDot'), value: ct.loai_dot === LOAI_DOT.COC ? t('hopDong.loaiDot.coc') : t('hopDong.loaiDot.thanhToan') },
+                        { label: t('hopDong.form.ctSoCay'), value: ct.loai_dot === LOAI_DOT.COC ? '—' : formatNumberVN(ct.so_cay_thuc_nhan != null ? Number(ct.so_cay_thuc_nhan) : null) },
+                        { label: t('hopDong.form.ctGiaTriHang'), value: ct.loai_dot === LOAI_DOT.COC ? '—' : formatNumberVN(giaTriHang(ct.so_cay_thuc_nhan, data.don_gia)) },
+                        { label: t('hopDong.form.ctTruCoc'), value: ct.tien_tru_coc > 0 ? formatNumberVN(ct.tien_tru_coc) : '—' },
+                        { label: t('hopDong.form.ctThucTra'), value: formatNumberVN(ct.so_tien != null ? Number(ct.so_tien) : null) },
+                        { label: t('hopDong.form.ctChiNhanh'), value: ct.id_chi_nhanh ? (cnMap[ct.id_chi_nhanh] ?? ct.id_chi_nhanh) : '—' },
+                        { label: t('hopDong.form.ctGhiChu'), value: ct.ghi_chu ?? '—', full: true },
+                      ]}
+                    />
+                  ))
+                )}
+              </div>
+            ) : (
+            <>
             <colgroup>
               <col style={{ width: '104px', minWidth: '104px' }} />
               <col style={{ width: '128px', minWidth: '120px' }} />
@@ -403,6 +454,8 @@ const HopDongDetail: React.FC<Props> = ({
                 ))
               )}
             </tbody>
+            </>
+            )}
           </GenericSubTableSection>
         </div>
       </GenericDrawer>

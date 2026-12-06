@@ -28,6 +28,8 @@ import FormSection from '../../../../components/shared/FormSection';
 import FormGrid from '../../../../components/shared/FormGrid';
 import FormDrawerFooter from '../../../../components/shared/FormDrawerFooter';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
+import { ReportCard } from '../../../../components/shared/ReportTable';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { useKhoBienThe } from '../../kho-bien-the/KhoBienTheProvider';
 
 const ADD_KHO = '__add_kho__';
@@ -79,6 +81,7 @@ const PhieuKhoPTForm: React.FC<Props> = ({
   // Không xem được giá nhập: ẩn ô giá/thành tiền nhưng giá vẫn nằm trong form state (RHF không shouldUnregister).
   const xemGia = useXemGiaNhap();
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const user = useAuthStore((s) => s.user);
   const isEdit = !!initialData?.id;
   const createMutation = useCreatePhieuKhoPT(onClose);
@@ -378,6 +381,25 @@ const PhieuKhoPTForm: React.FC<Props> = ({
     [t]
   );
 
+  /** Chọn hàng ở một dòng chi tiết (dùng chung cho bảng desktop và thẻ điện thoại). */
+  const chonHangHoa = (index: number, v: string | null | undefined, onChange: (v: string) => void) => {
+    if (v === ADD_HANG_HOA) {
+      onRequestAddHangHoa?.().then((h) => {
+        if (h) {
+          setValue(`chi_tiet.${index}.id_hang_hoa`, h.id);
+          const dg = hangHoaMap[h.id]?.don_gia;
+          setValue(`chi_tiet.${index}.don_gia`, dg != null ? dg : 0);
+          setValue(`chi_tiet.${index}.pham_cap`, h.pham_cap ?? hangHoaMap[h.id]?.pham_cap ?? '');
+        }
+      });
+      return;
+    }
+    onChange(v ?? '');
+    const dg = v ? hangHoaMap[String(v)]?.don_gia : undefined;
+    setValue(`chi_tiet.${index}.don_gia`, dg != null ? dg : 0);
+    setValue(`chi_tiet.${index}.pham_cap`, v ? (hangHoaMap[String(v)]?.pham_cap ?? '') : '');
+  };
+
   return (
     <GenericDrawer
       title={isEdit ? t('phieuKhoPhanThuoc.form.editTitle') : t('phieuKhoPhanThuoc.form.createTitle')}
@@ -524,7 +546,180 @@ const PhieuKhoPTForm: React.FC<Props> = ({
           emptyTitle={t('phieuKhoPhanThuoc.form.noItems')}
           emptyDescription={t('phieuKhoPhanThuoc.form.noItemsHint')}
           maxTableHeight="320px"
+          contentMode={isMobile ? 'raw' : 'table'}
         >
+          {isMobile ? (
+            <div className="rounded-xl border border-border overflow-hidden bg-card divide-y divide-border/50">
+              {fields.length === 0 ? (
+                <p className="px-4 py-6 text-center text-muted-foreground text-xs">{t('phieuKhoPhanThuoc.form.noItems')}</p>
+              ) : (
+                fields.map((field, index) => {
+                  const idHangHoa = chiTietValues[index]?.id_hang_hoa ?? '';
+                  const soLuong = Number(chiTietValues[index]?.so_luong) || 0;
+                  const donGia = Number(chiTietValues[index]?.don_gia) || 0;
+                  const thanhTien = soLuong * donGia;
+                  const donVi = idHangHoa ? (hangHoaMap[idHangHoa]?.don_vi_tinh ?? '—') : '—';
+                  const coTon = !!khoIdWatch && !!idHangHoa;
+                  const tonDong = coTon ? tonSauPhieu(tonMap, newDelta, oldDelta, khoIdWatch, idHangHoa) : null;
+                  const dinhMuc = idHangHoa ? hangHoaMap[idHangHoa]?.dinh_muc : null;
+                  const tonDo = tonDong != null && (tonDong.sau < 0 || laDuoiDinhMuc(tonDong.sau, dinhMuc));
+                  const tonTitle =
+                    tonDong == null
+                      ? undefined
+                      : tonDong.sau < 0
+                        ? t('phieuKhoPhanThuoc.form.tonAmHint')
+                        : dinhMuc
+                          ? t('phieuKhoPhanThuoc.form.dinhMucHint', { dinhMuc: formatNumberVN(dinhMuc) })
+                          : undefined;
+                  const hienTon = (n: number) => (isFetchingTon && !tonRows ? '…' : formatNumberVN(n));
+                  return (
+                    <ReportCard
+                      key={field.id}
+                      title={`#${index + 1}`}
+                      actions={
+                        <button
+                          type="button"
+                          onClick={() => remove(index)}
+                          className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
+                          aria-label={t('common.delete')}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      }
+                      fields={[
+                        {
+                          label: t('phieuKhoPhanThuoc.form.item'),
+                          full: true,
+                          value: (
+                            <Controller
+                              name={`chi_tiet.${index}.id_hang_hoa`}
+                              control={control}
+                              render={({ field: f }) => (
+                                <Combobox
+                                  options={hangHoaComboboxOptionsWithAdd}
+                                  value={f.value || null}
+                                  onChange={(v) => chonHangHoa(index, v, f.onChange)}
+                                  placeholder={isLoadingHangHoa ? t('common.loading') : t('phieuKhoPhanThuoc.form.itemPlaceholder')}
+                                  searchable
+                                  disabled={isLoadingHangHoa}
+                                  triggerClassName="h-9 text-sm border-border rounded-md"
+                                  dropdownInPortal
+                                  renderOption={renderAddOption}
+                                />
+                              )}
+                            />
+                          ),
+                        },
+                        {
+                          label: t('phieuKhoPhanThuoc.form.phamCap'),
+                          value: (
+                            <Controller
+                              name={`chi_tiet.${index}.pham_cap`}
+                              control={control}
+                              render={({ field: f }) => (
+                                <Combobox
+                                  options={phamCapComboboxOptions}
+                                  value={f.value || null}
+                                  onChange={(v) => f.onChange(v ?? '')}
+                                  placeholder={t('phieuKhoPhanThuoc.form.phamCapPlaceholder')}
+                                  searchable
+                                  creatable
+                                  creatableLabel={t('phieuKhoPhanThuoc.form.phamCapCreatableLabel')}
+                                  dropdownInPortal
+                                  triggerClassName="h-9 text-sm border-border rounded-md"
+                                />
+                              )}
+                            />
+                          ),
+                        },
+                        {
+                          label: t('phieuKhoPhanThuoc.form.hangMuc'),
+                          value: (
+                            <Controller
+                              name={`chi_tiet.${index}.hang_muc`}
+                              control={control}
+                              render={({ field: f }) => (
+                                <Combobox
+                                  options={hangMucComboboxOptions}
+                                  value={f.value || null}
+                                  onChange={(v) => f.onChange(v ?? '')}
+                                  placeholder={t('phieuKhoPhanThuoc.form.hangMucPlaceholder')}
+                                  searchable
+                                  creatable
+                                  creatableLabel={t('phieuKhoPhanThuoc.form.hangMucCreatableLabel')}
+                                  dropdownInPortal
+                                  triggerClassName="h-9 text-sm border-border rounded-md"
+                                />
+                              )}
+                            />
+                          ),
+                        },
+                        {
+                          label: t('phieuKhoPhanThuoc.form.quantity'),
+                          value: (
+                            <Input
+                              type="number"
+                              min={0}
+                              step="any"
+                              {...register(`chi_tiet.${index}.so_luong`, { valueAsNumber: true })}
+                              className="h-9 w-full"
+                            />
+                          ),
+                        },
+                        { label: t('phieuKhoPhanThuoc.form.tonKho'), value: tonDong ? hienTon(tonDong.truoc) : '—' },
+                        {
+                          label: t('phieuKhoPhanThuoc.form.tonSauPhieu'),
+                          value: (
+                            <span
+                              className={cn(tonDo ? 'text-destructive font-semibold' : 'text-foreground')}
+                              title={tonTitle}
+                            >
+                              {tonDong ? hienTon(tonDong.sau) : '—'}
+                            </span>
+                          ),
+                        },
+                        ...(xemGia
+                          ? [
+                              {
+                                label: t('phieuKhoPhanThuoc.form.unitPrice'),
+                                value: (
+                                  <Controller
+                                    name={`chi_tiet.${index}.don_gia`}
+                                    control={control}
+                                    render={({ field }) => (
+                                      <NumberInput
+                                        compact
+                                        value={field.value ?? 0}
+                                        onChange={field.onChange}
+                                        onBlur={field.onBlur}
+                                        min={0}
+                                        maxFractionDigits={2}
+                                      />
+                                    )}
+                                  />
+                                ),
+                              },
+                              { label: t('phieuKhoPhanThuoc.form.amount'), value: formatNumberVN(thanhTien) },
+                            ]
+                          : []),
+                        { label: t('phieuKhoPhanThuoc.form.unit'), value: donVi },
+                        {
+                          label: t('phieuKhoPhanThuoc.preview.soLot'),
+                          value: <Input {...register(`chi_tiet.${index}.so_lot`)} className="h-9 w-full" />,
+                        },
+                        {
+                          label: t('phieuKhoPhanThuoc.form.note'),
+                          full: true,
+                          value: <Input {...register(`chi_tiet.${index}.ghi_chu`)} className="h-9 w-full" />,
+                        },
+                      ]}
+                    />
+                  );
+                })
+              )}
+            </div>
+          ) : (
+          <>
           <thead className="sticky top-0 z-[1] bg-muted border-b border-border">
             <tr>
               <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap w-10">#</th>
@@ -608,26 +803,7 @@ const PhieuKhoPTForm: React.FC<Props> = ({
                           <Combobox
                             options={hangHoaComboboxOptionsWithAdd}
                             value={f.value || null}
-                            onChange={(v) => {
-                              if (v === ADD_HANG_HOA) {
-                                onRequestAddHangHoa?.().then((h) => {
-                                  if (h) {
-                                    setValue(`chi_tiet.${index}.id_hang_hoa`, h.id);
-                                    const dg = hangHoaMap[h.id]?.don_gia;
-                                    setValue(`chi_tiet.${index}.don_gia`, dg != null ? dg : 0);
-                                    setValue(
-                                      `chi_tiet.${index}.pham_cap`,
-                                      h.pham_cap ?? hangHoaMap[h.id]?.pham_cap ?? ''
-                                    );
-                                  }
-                                });
-                                return;
-                              }
-                              f.onChange(v ?? '');
-                              const dg = v ? hangHoaMap[String(v)]?.don_gia : undefined;
-                              setValue(`chi_tiet.${index}.don_gia`, dg != null ? dg : 0);
-                              setValue(`chi_tiet.${index}.pham_cap`, v ? (hangHoaMap[String(v)]?.pham_cap ?? '') : '');
-                            }}
+                            onChange={(v) => chonHangHoa(index, v, f.onChange)}
                             placeholder={isLoadingHangHoa ? t('common.loading') : t('phieuKhoPhanThuoc.form.itemPlaceholder')}
                             searchable
                             disabled={isLoadingHangHoa}
@@ -741,6 +917,8 @@ const PhieuKhoPTForm: React.FC<Props> = ({
               })
             )}
           </tbody>
+          </>
+          )}
         </GenericSubTableSection>
       </form>
     </GenericDrawer>

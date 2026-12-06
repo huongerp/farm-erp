@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, FileCheck, CheckCircle2, Banknote } from 'lucide-react';
 import { useIsMobile } from '../../../../../lib/hooks/use-is-mobile';
+import { ReportTableScroll } from '../../../../../components/shared/ReportTable';
 import { fmt1, fmtInt, fmtCur, fmtCurSigned, fmtPct, buildKpiRows } from './stats-format';
 import { tongHopChiNhanh, tongHopSoCheThung } from './stats-totals';
 import { MobileStatsShell, ByChiNhanhCards, KpiAnalysisCards, SoCheThungCards } from './StatsTablesMobile';
@@ -181,20 +182,22 @@ function TableKpiAnalysis({ a }: { a: KpiAnalysis }) {
 function TableBcStatus({ rows }: { rows: ThongKeSanXuatStats['bcStatusRows'] }) {
   return (
     <TableShell title="Mức độ hoàn thiện báo cáo" icon={<FileCheck size={14} className="text-primary" />}>
-      <table className="w-full text-xs">
-        <thead>
-          <tr><TH>Chỉ tiêu</TH><TH right>Số ngày</TH><TH right>Tỷ lệ</TH></tr>
-        </thead>
-        <tbody className="divide-y divide-border/40">
-          {rows.map((r, i) => (
-            <tr key={i} className="hover:bg-muted/20 transition-colors">
-              <TD cls={i === 0 ? 'font-semibold text-foreground' : 'text-foreground'}>{r.label}</TD>
-              <TD right cls="font-semibold">{fmtInt(r.count)}</TD>
-              <TD right cls={i === 0 ? 'text-primary font-semibold' : 'text-muted-foreground'}>{r.pct}</TD>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ReportTableScroll>
+        <table className="w-full text-xs">
+          <thead>
+            <tr><TH>Chỉ tiêu</TH><TH right>Số ngày</TH><TH right>Tỷ lệ</TH></tr>
+          </thead>
+          <tbody className="divide-y divide-border/40">
+            {rows.map((r, i) => (
+              <tr key={i} className="hover:bg-muted/20 transition-colors">
+                <TD cls={i === 0 ? 'font-semibold text-foreground' : 'text-foreground'}>{r.label}</TD>
+                <TD right cls="font-semibold">{fmtInt(r.count)}</TD>
+                <TD right cls={i === 0 ? 'text-primary font-semibold' : 'text-muted-foreground'}>{r.pct}</TD>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ReportTableScroll>
     </TableShell>
   );
 }

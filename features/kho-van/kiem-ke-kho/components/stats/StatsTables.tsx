@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
+import { ReportTable } from '../../../../../components/shared/ReportTable';
 import type { KiemKeKhoStatsByTrangThai } from './useKiemKeKhoStats';
 
 interface Props {
@@ -20,40 +21,28 @@ const StatsTables: React.FC<Props> = ({ byTrangThai }) => {
           </h3>
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="bg-muted/30 border-b border-border">
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                {t('kiemKeKho.stats.nameCol')}
-              </th>
-              <th className="text-right px-3 py-2 font-medium text-muted-foreground">
-                {t('kiemKeKho.stats.countCol')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50">
-            {byTrangThai.length === 0 ? (
-              <tr>
-                <td colSpan={2} className="px-4 py-6 text-center text-muted-foreground">
-                  {t('kiemKeKho.stats.noData')}
-                </td>
-              </tr>
-            ) : (
-              byTrangThai.map((row) => (
-                <tr key={row.id} className="hover:bg-muted/20">
-                  <td className="px-4 py-2 text-foreground">
-                    {t(`kiemKeKho.${row.ten}`)}
-                  </td>
-                  <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                    {row.count}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ReportTable
+        columns={[
+          {
+            id: 'ten',
+            header: t('kiemKeKho.stats.nameCol'),
+            cell: (row: KiemKeKhoStatsByTrangThai) => t(`kiemKeKho.${row.ten}`),
+            className: 'text-foreground',
+          },
+          {
+            id: 'count',
+            header: t('kiemKeKho.stats.countCol'),
+            cell: (row: KiemKeKhoStatsByTrangThai) => row.count,
+            align: 'right',
+            headerClassName: 'px-3',
+            className: 'px-3 font-semibold tabular-nums',
+          },
+        ]}
+        rows={byTrangThai}
+        getRowKey={(row) => row.id}
+        empty={t('kiemKeKho.stats.noData')}
+        tbodyClassName="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50"
+      />
     </div>
   );
 };

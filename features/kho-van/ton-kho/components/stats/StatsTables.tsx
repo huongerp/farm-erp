@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { MapPin, Package } from 'lucide-react';
 import type { TonKhoStats } from './useTonKhoStats';
 import { formatNumberVN } from '../../../../../lib/utils';
+import { ReportTable } from '../../../../../components/shared/ReportTable';
+
+type TonKhoRow = { name: string; value: number };
 
 interface Props {
   byWarehouse: TonKhoStats['byWarehouse'];
@@ -24,42 +27,37 @@ const StatsTables: React.FC<Props> = ({ byWarehouse, topProducts }) => {
           </div>
         </div>
         {/* Điện thoại: không cuộn lồng trong trang cuộn — để bảng dài theo nội dung. */}
-        <div className="overflow-x-auto md:max-h-[280px] md:overflow-y-auto">
-          <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-muted z-[1]">
-              <tr className="border-b border-border">
-                <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                  #
-                </th>
-                <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                  {t('tonKho.stats.warehouseCol')}
-                </th>
-                <th className="text-right px-4 py-2 font-medium text-muted-foreground">
-                  {t('tonKho.stats.qtyCol')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50">
-              {byWarehouse.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-muted-foreground text-sm">
-                    {t('tonKho.stats.noData')}
-                  </td>
-                </tr>
-              ) : (
-                byWarehouse.map((row, idx) => (
-                  <tr key={row.name} className="hover:bg-muted/20">
-                    <td className="px-4 py-2 text-muted-foreground tabular-nums">{idx + 1}</td>
-                    <td className="px-4 py-2 text-foreground font-medium">{row.name}</td>
-                    <td className="px-4 py-2 text-right font-semibold tabular-nums whitespace-nowrap">
-                      {formatNumberVN(row.value, { maxFractionDigits: 2 })}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <ReportTable
+          columns={[
+            {
+              id: 'stt',
+              header: '#',
+              cell: (_r: TonKhoRow, idx: number) => idx + 1,
+              className: 'text-muted-foreground tabular-nums',
+              hideOnMobile: true,
+            },
+            {
+              id: 'name',
+              header: t('tonKho.stats.warehouseCol'),
+              cell: (row: TonKhoRow) => row.name,
+              className: 'text-foreground font-medium',
+            },
+            {
+              id: 'qty',
+              header: t('tonKho.stats.qtyCol'),
+              cell: (row: TonKhoRow) => formatNumberVN(row.value, { maxFractionDigits: 2 }),
+              align: 'right',
+              className: 'font-semibold tabular-nums whitespace-nowrap',
+            },
+          ]}
+          rows={byWarehouse}
+          getRowKey={(row) => row.name}
+          empty={<span className="text-sm">{t('tonKho.stats.noData')}</span>}
+          scrollClassName="md:max-h-[280px] md:overflow-y-auto"
+          theadClassName="sticky top-0 bg-muted z-[1]"
+          headerRowClassName="bg-transparent"
+          tbodyClassName="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50"
+        />
       </div>
 
       <div className="bg-card rounded-xl border border-border overflow-hidden">
@@ -72,44 +70,37 @@ const StatsTables: React.FC<Props> = ({ byWarehouse, topProducts }) => {
           </div>
         </div>
         {/* Điện thoại: không cuộn lồng trong trang cuộn — để bảng dài theo nội dung. */}
-        <div className="overflow-x-auto md:max-h-[280px] md:overflow-y-auto">
-          <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-muted z-[1]">
-              <tr className="border-b border-border">
-                <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                  #
-                </th>
-                <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                  {t('tonKho.stats.productCol')}
-                </th>
-                <th className="text-right px-4 py-2 font-medium text-muted-foreground">
-                  {t('tonKho.stats.qtyCol')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50">
-              {topProducts.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-muted-foreground text-sm">
-                    {t('tonKho.stats.noData')}
-                  </td>
-                </tr>
-              ) : (
-                topProducts.map((row, idx) => (
-                  <tr key={`${row.name}-${idx}`} className="hover:bg-muted/20">
-                    <td className="px-4 py-2 text-muted-foreground tabular-nums">{idx + 1}</td>
-                    <td className="px-4 py-2 text-foreground font-medium truncate max-w-[140px] sm:max-w-[200px]" title={row.name}>
-                      {row.name}
-                    </td>
-                    <td className="px-4 py-2 text-right font-semibold tabular-nums whitespace-nowrap">
-                      {formatNumberVN(row.value, { maxFractionDigits: 2 })}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <ReportTable
+          columns={[
+            {
+              id: 'stt',
+              header: '#',
+              cell: (_r: TonKhoRow, idx: number) => idx + 1,
+              className: 'text-muted-foreground tabular-nums',
+              hideOnMobile: true,
+            },
+            {
+              id: 'name',
+              header: t('tonKho.stats.productCol'),
+              cell: (row: TonKhoRow) => <span title={row.name}>{row.name}</span>,
+              className: 'text-foreground font-medium truncate max-w-[140px] sm:max-w-[200px]',
+            },
+            {
+              id: 'qty',
+              header: t('tonKho.stats.qtyCol'),
+              cell: (row: TonKhoRow) => formatNumberVN(row.value, { maxFractionDigits: 2 }),
+              align: 'right',
+              className: 'font-semibold tabular-nums whitespace-nowrap',
+            },
+          ]}
+          rows={topProducts}
+          getRowKey={(row, idx) => `${row.name}-${idx}`}
+          empty={<span className="text-sm">{t('tonKho.stats.noData')}</span>}
+          scrollClassName="md:max-h-[280px] md:overflow-y-auto"
+          theadClassName="sticky top-0 bg-muted z-[1]"
+          headerRowClassName="bg-transparent"
+          tbodyClassName="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50"
+        />
       </div>
     </div>
   );
