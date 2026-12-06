@@ -9,7 +9,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   TTDT_SORTABLE_DB_COLUMNS,
   TTDT_SORT_MAC_DINH,
@@ -240,8 +240,7 @@ const TTDT_SEARCH_SPEC = {
 const toNumIds = (ids: string[]) => ids.map(Number).filter(Number.isFinite);
 
 /** Phạm vi xem — khớp với filterThanhToanDoiTacListByViewScope ở client cũ. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyTtdtViewScope(sel: any, scope: ThanhToanDoiTacViewScopeQuery): any {
+function applyTtdtViewScope<Q extends PgFilterable>(sel: Q, scope: ThanhToanDoiTacViewScopeQuery): Q {
   if (scope.viewAll) return sel;
   const me = scope.currentEmployeeId != null ? Number(scope.currentEmployeeId) : NaN;
   const ve: string[] = [];
@@ -267,13 +266,11 @@ async function doiTacIdsTheoNhom(nhomIds: string[]): Promise<number[] | null> {
 }
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-function applyTtdtListQuery(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  q: any,
+function applyTtdtListQuery<Q extends PgFilterable>(
+  q: Q,
   query: ThanhToanDoiTacListServerQuery,
   doiTacTheoNhom: number[] | null
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): any {
+): Q {
   let sel = q;
 
   if (query.statusIds.length > 0) {
@@ -314,11 +311,8 @@ export async function getThanhToanDoiTacPage(
 ): Promise<PaginatedTableResult<ThanhToanDoiTac>> {
   const doiTacTheoNhom = await doiTacIdsTheoNhom(query.nhomIds);
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyTtdtListQuery(
-      db.from(TABLE).select(THANH_TOAN_ROW_COLUMNS, { count: 'exact' }),
-      query,
-      doiTacTheoNhom
-    ).range(from, to);
+    const base = db.from(TABLE).select(THANH_TOAN_ROW_COLUMNS, { count: 'exact' });
+    const res = await applyTtdtListQuery(base, query, doiTacTheoNhom).range(from, to);
     return { data: (res.data as unknown as DbRow[] | null) ?? null, error: res.error, count: res.count };
   });
   return { ...result, data: await enrichThanhToanRows(result.data) };
@@ -329,9 +323,10 @@ export async function fetchAllThanhToanDoiTacForListQuery(
   query: ThanhToanDoiTacListServerQuery
 ): Promise<ThanhToanDoiTac[]> {
   const doiTacTheoNhom = await doiTacIdsTheoNhom(query.nhomIds);
-  const rows = await fetchAllRows<DbRow>((from, to) =>
-    applyTtdtListQuery(db.from(TABLE).select(THANH_TOAN_ROW_COLUMNS), query, doiTacTheoNhom).range(from, to)
-  );
+  const rows = await fetchAllRows<DbRow>((from, to) => {
+    const base = db.from(TABLE).select(THANH_TOAN_ROW_COLUMNS);
+    return applyTtdtListQuery(base, query, doiTacTheoNhom).range(from, to);
+  });
   return enrichThanhToanRows(rows);
 }
 
@@ -350,14 +345,12 @@ export async function getThanhToanDoiTacTomTat(
       id_doi_tac: number | null;
       id_don_vi: number | null;
       id_nguoi_tao: number | null;
-    }>((from, to) =>
-      applyTtdtViewScope(
-        db.from(TABLE).select('id,id_trang_thai_thanh_toan,id_doi_tac,id_don_vi,id_nguoi_tao'),
-        scope
-      )
+    }>((from, to) => {
+      const base = db.from(TABLE).select('id,id_trang_thai_thanh_toan,id_doi_tac,id_don_vi,id_nguoi_tao');
+      return applyTtdtViewScope(base, scope)
         .order('id', { ascending: true })
-        .range(from, to)
-    ),
+        .range(from, to);
+    }),
     fetchAllRows<{ id: number; id_nhom: number | null }>((from, to) =>
       db
         .from(TABLE_DOI_TAC)

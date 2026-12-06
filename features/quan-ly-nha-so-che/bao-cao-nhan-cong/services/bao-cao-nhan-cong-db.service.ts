@@ -3,7 +3,7 @@
  * + danh mục fp_var_nhan_vien_so_che.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, formatDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   BCNC_SORTABLE_DB_COLUMNS,
   BCNC_SORT_MAC_DINH,
@@ -414,8 +414,7 @@ const BCNC_SEARCH_SPEC = {
 const BCNC_LIST_SELECT = `${ROW_CHA_LIST},${TABLE_CT}(${ROW_CT},${TABLE_CT_SUB}(${ROW_CT_SUB}))`;
 
 /** Phạm vi xem theo chi nhánh — dùng chung cho danh sách và tổng hợp theo ngày. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyBcncPhamViXem(sel: any, viewAll: boolean, allowedBranchIds: string[]): any {
+function applyBcncPhamViXem<Q extends PgFilterable>(sel: Q, viewAll: boolean, allowedBranchIds: string[]): Q {
   if (viewAll) return sel;
   const ids = allowedBranchIds.map(Number).filter(Number.isFinite);
   // Không được phép xem chi nhánh nào → trả rỗng, đừng để lọt toàn bộ dữ liệu.
@@ -423,8 +422,7 @@ function applyBcncPhamViXem(sel: any, viewAll: boolean, allowedBranchIds: string
 }
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyBcncListQuery(q: any, query: BaoCaoNhanCongListServerQuery): any {
+function applyBcncListQuery<Q extends PgFilterable>(q: Q, query: BaoCaoNhanCongListServerQuery): Q {
   let sel = applyBcncPhamViXem(q, query.viewAll, query.allowedBranchIds);
 
   if (query.idChiNhanh.length > 0) {

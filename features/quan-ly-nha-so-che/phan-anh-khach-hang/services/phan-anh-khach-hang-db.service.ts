@@ -1,5 +1,5 @@
 import { db, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   BANG_CAI_DAT,
   BANG_DANH_MUC,
@@ -132,10 +132,7 @@ function mapDanhMuc(r: Row): DanhMucPakh {
 
 /* ───────── Bộ lọc dùng chung ───────── */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Builder = any;
-
-function applyChung(q: Builder, query: PakhListServerQuery, cot: { farm: string; loaiLoi: string }): Builder {
+function applyChung<Q extends PgFilterable>(q: Q, query: PakhListServerQuery, cot: { farm: string; loaiLoi: string }): Q {
   let b = q;
   if (query.trangThai.length) b = b.in('trang_thai', query.trangThai);
   if (query.ngayFrom) b = b.gte('ngay_nhan', query.ngayFrom);
@@ -147,25 +144,25 @@ function applyChung(q: Builder, query: PakhListServerQuery, cot: { farm: string;
   return b;
 }
 
-function applyPhamViList(q: Builder, p: PakhPhamVi): Builder {
+function applyPhamViList<Q extends PgFilterable>(q: Q, p: PakhPhamVi): Q {
   if (!p.gioiHan) return q;
   if (p.chiNhanhIds.length === 0) return q.eq('id', IMPOSSIBLE_ID);
   return q.overlaps('chi_nhanh_ids', p.chiNhanhIds);
 }
 
-function applyPhamViDongLoi(q: Builder, p: PakhPhamVi): Builder {
+function applyPhamViDongLoi<Q extends PgFilterable>(q: Q, p: PakhPhamVi): Q {
   if (!p.gioiHan) return q;
   if (p.chiNhanhIds.length === 0) return q.eq('id', IMPOSSIBLE_ID);
   return q.in('id_chi_nhanh', p.chiNhanhIds);
 }
 
-export function applyVuViecListQuery(q: Builder, query: PakhListServerQuery): Builder {
+export function applyVuViecListQuery<Q extends PgFilterable>(q: Q, query: PakhListServerQuery): Q {
   let b = applyPhamViList(q, query.phamVi);
   b = applyChung(b, query, { farm: 'chi_nhanh_ids', loaiLoi: 'loai_loi_ids' });
   return applyPostgrestSearch(b, query.searchTerm, { text: ['ma_vu_viec', 'so_cont', 'khach_hang'] });
 }
 
-export function applyDongLoiListQuery(q: Builder, query: PakhListServerQuery): Builder {
+export function applyDongLoiListQuery<Q extends PgFilterable>(q: Q, query: PakhListServerQuery): Q {
   let b = applyPhamViDongLoi(q, query.phamVi);
   b = applyChung(b, query, { farm: 'id_chi_nhanh', loaiLoi: 'id_loai_loi' });
   return applyPostgrestSearch(b, query.searchTerm, {

@@ -5,7 +5,7 @@
  * id bigint → String() ngay trong mapper; lỗi PostgREST format qua lib/db-errors.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, formatDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { formatYmdToDisplay } from '../../../../lib/utils';
 import { DGDV_SORTABLE_DB_COLUMNS, DGDV_SORT_MAC_DINH, type DgdvListServerQuery } from './danh-gia-dau-vao-list-query';
@@ -264,16 +264,14 @@ const DGDV_SEARCH_SPEC = {
   dates: ['ngay'],
 } as const;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function locPhamVi(q: any, viewAll: boolean, allowedBranchIds: string[]): any {
+function locPhamVi<Q extends PgFilterable>(q: Q, viewAll: boolean, allowedBranchIds: string[]): Q {
   if (viewAll) return q;
   const ids = toInt8s(allowedBranchIds);
   return ids.length === 0 ? q.eq('id', -1) : q.in('id_chi_nhanh', ids);
 }
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và lượt tải xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDgdvListQuery(q: any, query: DgdvListServerQuery): any {
+function applyDgdvListQuery<Q extends PgFilterable>(q: Q, query: DgdvListServerQuery): Q {
   let sel = locPhamVi(q, query.viewAll, query.allowedBranchIds);
   if (query.idChiNhanh.length > 0) sel = sel.in('id_chi_nhanh', toInt8s(query.idChiNhanh));
   if (query.trangThai.length > 0) sel = sel.in('trang_thai', query.trangThai);

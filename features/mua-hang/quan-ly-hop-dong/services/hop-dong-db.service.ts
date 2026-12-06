@@ -8,7 +8,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   HOP_DONG_SORTABLE_DB_COLUMNS,
   HOP_DONG_SORT_MAC_DINH,
@@ -271,8 +271,7 @@ const HOP_DONG_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyHopDongListQuery(q: any, query: HopDongListServerQuery): any {
+function applyHopDongListQuery<Q extends PgFilterable>(q: Q, query: HopDongListServerQuery): Q {
   let sel = q;
 
   if (query.trangThai.length > 0) sel = sel.in('trang_thai', query.trangThai);

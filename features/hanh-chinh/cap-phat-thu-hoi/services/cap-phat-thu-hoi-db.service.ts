@@ -29,6 +29,7 @@ import { getAssetStorageLocations } from '../../thiet-lap-tai-san/services/noi-l
 import { getEmployeesRef } from '@/features/he-thong/nhan-vien/services/nhan-vien-service';
 import type { ImportErrorRow } from '@/lib/import-types';
 import { parseImportDate } from '@/lib/import-common';
+import type { PgFilterable } from '../../../../lib/postgrest-search';
 
 const TABLE = 'fp_ts_phieu_cap_phat_thu_hoi';
 const TABLE_CT = 'fp_ts_phieu_cap_phat_thu_hoi_ct';
@@ -196,8 +197,7 @@ const CPTH_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyCpthListQuery(q: any, query: CapPhatThuHoiListServerQuery): any {
+function applyCpthListQuery<Q extends PgFilterable>(q: Q, query: CapPhatThuHoiListServerQuery): Q {
   let sel = q;
 
   if (query.loaiPhieu.length > 0) sel = sel.in('loai_phieu', query.loaiPhieu);

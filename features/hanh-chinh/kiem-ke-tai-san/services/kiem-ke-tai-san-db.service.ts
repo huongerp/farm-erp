@@ -4,7 +4,7 @@
  * Kết quả: Chưa kiểm | Khớp | Chênh nơi lưu | Chênh người giữ | Chênh trạng thái | Thiếu.
  */
 import { db, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import type {
   DotKiemKe,
   ChiTietKiemKe,
@@ -223,8 +223,7 @@ const DOT_KIEM_KE_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung — cùng điều kiện với `getDotKiemKeListDb`. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDotKiemKeListQuery(q: any, params: GetDotKiemKeListParams, idNguoiPhuTrachCuaToi: string | null): any {
+function applyDotKiemKeListQuery<Q extends PgFilterable>(q: Q, params: GetDotKiemKeListParams, idNguoiPhuTrachCuaToi: string | null): Q {
   let sel = q;
 
   if (idNguoiPhuTrachCuaToi) {

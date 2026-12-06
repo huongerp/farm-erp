@@ -5,7 +5,7 @@
  * xoá con, insert lại (lỗi chèn lại → khôi phục dòng cũ).
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, buildPostgrestSearchOr, dieuKienKyTheoNgay } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, buildPostgrestSearchOr, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { formatYmdToDisplay } from '../../../../lib/utils';
 import { chuanHoaDonVi } from '../core/constants';
@@ -154,8 +154,7 @@ function dmToModel(r: DmRow): DinhMucThuoc {
 }
 
 /** Phạm vi chi nhánh: người không xem tất cả chỉ thấy NSC được phân (rỗng → không thấy gì). */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function apPhamVi(sel: any, viewAll: boolean, allowedBranchIds: string[]): any {
+function apPhamVi<Q extends PgFilterable>(sel: Q, viewAll: boolean, allowedBranchIds: string[]): Q {
   if (viewAll) return sel;
   const ids = allowedBranchIds.map(Number).filter(Number.isFinite);
   return ids.length === 0 ? sel.eq('id', -1) : sel.in('id_chi_nhanh', ids);
@@ -183,8 +182,7 @@ async function idNhatKyTheoThuoc(tuKhoa: string): Promise<number[]> {
 }
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyNhatKyListQuery(q: any, query: NhatKyPhunCuiListServerQuery, idTheoThuoc: number[]): any {
+function applyNhatKyListQuery<Q extends PgFilterable>(q: Q, query: NhatKyPhunCuiListServerQuery, idTheoThuoc: number[]): Q {
   let sel = apPhamVi(q, query.viewAll, query.allowedBranchIds);
   if (query.idChiNhanh.length > 0) {
     sel = sel.in('id_chi_nhanh', query.idChiNhanh.map(Number).filter(Number.isFinite));
@@ -236,8 +234,7 @@ const CHI_TIET_COLUMNS =
   'nv:fp_var_nhan_vien!id_nhan_vien_phu_trach(ho_va_ten))';
 
 /** Lọc theo cột của phiếu cha (`nk`, embed !inner nên lọc luôn dòng con) + sắp xếp. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyNkpcChiTietQuery(q: any, query: NkpcChiTietListServerQuery): any {
+function applyNkpcChiTietQuery<Q extends PgFilterable>(q: Q, query: NkpcChiTietListServerQuery): Q {
   let sel = q;
   if (!query.viewAll) {
     const ids = query.allowedBranchIds.map(Number).filter(Number.isFinite);

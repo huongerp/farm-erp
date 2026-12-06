@@ -1,5 +1,5 @@
 import { db, fetchAllRows, fetchTablePage, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   HANG_HOA_SORTABLE_DB_COLUMNS,
   HANG_HOA_SORT_MAC_DINH,
@@ -147,8 +147,7 @@ const HANG_HOA_SEARCH_SPEC_AN_GIA = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyHangHoaListQuery(q: any, query: HangHoaListServerQuery): any {
+function applyHangHoaListQuery<Q extends PgFilterable>(q: Q, query: HangHoaListServerQuery): Q {
   let sel = q;
 
   if (query.status.length === 1) {

@@ -1,5 +1,5 @@
 import { db, fetchAllRows, fetchTablePage, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   DOI_TAC_SORTABLE_DB_COLUMNS,
   DOI_TAC_SORT_MAC_DINH,
@@ -266,8 +266,7 @@ const DOI_TAC_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDoiTacListQuery(q: any, query: DoiTacListServerQuery): any {
+function applyDoiTacListQuery<Q extends PgFilterable>(q: Q, query: DoiTacListServerQuery): Q {
   let sel = q;
 
   if (query.loai) sel = sel.eq('loai_doi_tac', query.loai);
@@ -293,10 +292,8 @@ function applyDoiTacListQuery(q: any, query: DoiTacListServerQuery): any {
 export async function getDoiTacPage(query: DoiTacListServerQuery): Promise<PaginatedTableResult<DoiTac>> {
   const [nhomList, tagList] = await Promise.all([getAllNhomDoiTac(), getAllTag()]);
   const result = await fetchTablePage<DoiTacRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyDoiTacListQuery(
-      db.from(TABLE_DOI_TAC).select(DOI_TAC_ROW_COLUMNS, { count: 'exact' }),
-      query
-    ).range(from, to);
+    const base = db.from(TABLE_DOI_TAC).select(DOI_TAC_ROW_COLUMNS, { count: 'exact' });
+    const res = await applyDoiTacListQuery(base, query).range(from, to);
     return { data: (res.data as unknown as DoiTacRow[] | null) ?? null, error: res.error, count: res.count };
   });
   return { ...result, data: enrichDoiTacList(result.data, nhomList, tagList) };
@@ -305,9 +302,10 @@ export async function getDoiTacPage(query: DoiTacListServerQuery): Promise<Pagin
 /** Toàn bộ bản ghi khớp bộ lọc — chỉ gọi khi mở hộp thoại Xuất file. */
 export async function fetchAllDoiTacForListQuery(query: DoiTacListServerQuery): Promise<DoiTac[]> {
   const [nhomList, tagList] = await Promise.all([getAllNhomDoiTac(), getAllTag()]);
-  const rows = await fetchAllRows<DoiTacRow>((from, to) =>
-    applyDoiTacListQuery(db.from(TABLE_DOI_TAC).select(DOI_TAC_ROW_COLUMNS), query).range(from, to)
-  );
+  const rows = await fetchAllRows<DoiTacRow>((from, to) => {
+    const base = db.from(TABLE_DOI_TAC).select(DOI_TAC_ROW_COLUMNS);
+    return applyDoiTacListQuery(base, query).range(from, to);
+  });
   return enrichDoiTacList(rows, nhomList, tagList);
 }
 

@@ -8,7 +8,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   THU_HOACH_SORTABLE_DB_COLUMNS,
   THU_HOACH_SORT_MAC_DINH,
@@ -161,8 +161,7 @@ const THU_HOACH_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyThuHoachListQuery(q: any, query: ThuHoachListServerQuery): any {
+function applyThuHoachListQuery<Q extends PgFilterable>(q: Q, query: ThuHoachListServerQuery): Q {
   let sel = q;
 
   if (!query.viewAll) {
