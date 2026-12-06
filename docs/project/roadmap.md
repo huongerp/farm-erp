@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 05/12/2026
+Cập nhật lần cuối: 06/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -55,7 +55,7 @@ Thông báo trong app + Web Push ([`THONG_BAO_PUSH.md`](../THONG_BAO_PUSH.md)) �
 |---|---|
 | Bản 1.0.0, runbook, hạn chế đã biết, ma trận phân quyền (04/10/2026) | ✅ |
 | Siết bảo mật đăng nhập, vá phân quyền DB, CI | ✅ |
-| Siết RLS dần theo module (sổ quỹ, phiếu kho trước) — [`HAN_CHE_DA_BIET.md`](../HAN_CHE_DA_BIET.md) #1 | ⏳ |
+| Siết RLS dần theo module — đợt 1 xong 06/12/2026 (kho Sơ chế + Phân thuốc, sổ quỹ, BCNC, thiết lập công lương: migration 124); còn fp_mh_*, fp_ts_*, phiếu hành chính, báo cáo sơ chế… — [`HAN_CHE_DA_BIET.md`](../HAN_CHE_DA_BIET.md) #1 | ⏳ |
 | Sao lưu tự động theo lịch, giám sát uptime — #7, #8 | ⏳ |
 | Môi trường thử (staging) — #6 | ⏳ |
 | Điền bảng bàn giao tài khoản dịch vụ ([`BAN_GIAO_TAI_KHOAN.md`](../BAN_GIAO_TAI_KHOAN.md)) | ⏳ cột đứng tên/trả phí còn trống |
