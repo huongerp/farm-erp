@@ -18,6 +18,8 @@ import DetailSection from '../../../../components/shared/DetailSection';
 import DetailField from '../../../../components/shared/DetailField';
 import DetailFieldGrid from '../../../../components/shared/DetailFieldGrid';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
+import { ReportCard } from '../../../../components/shared/ReportTable';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import ThuChiLienQuanSection from '../../../tai-chinh/thu-chi-quy/components/shared/ThuChiLienQuanSection';
 import PhieuNhapTheoDonSection from '../../../kho-van/phieu-kho/components/shared/PhieuNhapTheoDonSection';
 import { useDaNhapTheoDonDatHang } from '../../../kho-van/phieu-kho/hooks/use-phieu-kho';
@@ -71,8 +73,20 @@ const DaNhapCell: React.FC<{ r?: { da_thuc_hien: number; so_luong_nguon: number;
   </td>
 );
 
+/** Giá trị «Đã nhập / Đặt» cho thẻ mobile (cùng màu với DaNhapCell). */
+const DaNhapValue: React.FC<{ r?: { da_thuc_hien: number; so_luong_nguon: number; con_lai: number } }> = ({ r }) => (
+  <span
+    className={cn(
+      !r ? 'text-muted-foreground' : r.con_lai <= 0 ? 'text-emerald-600 dark:text-emerald-400' : r.da_thuc_hien > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
+    )}
+  >
+    {r ? `${formatNumberVN(r.da_thuc_hien)}/${formatNumberVN(r.so_luong_nguon)}` : '—'}
+  </span>
+);
+
 const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, onApprove, onChangeStatus, onNhanDu, onHoanTacNhanDu, onPrint, onCreatePhieuNhapKho, idChiNhanhKhoNhan, stackLevel = 0 }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const confirm = useConfirmStore((s) => s.confirm);
   const canApprove = data.trang_thai === TRANG_THAI_CHO_DUYET && !!onApprove;
   const [showApprovePopup, setShowApprovePopup] = useState(false);
@@ -297,8 +311,35 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
           emptyTitle={t('donDatHang.form.noItems')}
           emptyDescription={t('donDatHang.form.noItemsHint')}
           maxTableHeight="320px"
+          contentMode={isMobile ? 'raw' : 'table'}
         >
-          {data.chi_tiet && data.chi_tiet.length > 0 && (
+          {data.chi_tiet && data.chi_tiet.length > 0 && isMobile && (
+            <div className="rounded-xl border border-border overflow-hidden bg-card divide-y divide-border/50">
+              {data.chi_tiet.map((ct) => (
+                <ReportCard
+                  key={ct.id}
+                  title={ct.ten_hang ?? '—'}
+                  subtitle={ct.ma_hang ?? '—'}
+                  fields={[
+                    { label: t('donDatHang.chiTietTab.dmKeToanCol'), value: ct.ten_danh_muc_ke_toan || '—' },
+                    { label: t('donDatHang.chiTietTab.categoryLevel1Col'), value: ct.ten_danh_muc_cap1 ?? '—' },
+                    { label: t('donDatHang.chiTietTab.categoryLevel2Col'), value: ct.ten_danh_muc_cap2 ?? '—' },
+                    { label: t('donDatHang.chiTietTab.classificationCol'), value: ct.phan_loai ?? '—' },
+                    { label: t('donDatHang.form.unit'), value: ct.don_vi_tinh ?? '—' },
+                    { label: t('donDatHang.form.quantity'), value: ct.so_luong },
+                    ...(conLaiTheoHang
+                      ? [{ label: t('common.tungPhan.daNhap'), value: <DaNhapValue r={conLaiTheoHang.get(String(ct.id_hang_hoa))} /> }]
+                      : []),
+                    { label: t('donDatHang.form.unitPrice'), value: ct.don_gia != null ? ct.don_gia.toLocaleString('vi-VN') : '—' },
+                    { label: 'Thành tiền', value: ct.thanh_tien != null ? ct.thanh_tien.toLocaleString('vi-VN') : '—' },
+                    { label: t('donDatHang.chiTietTab.purposeOfUseCol'), value: ct.muc_dich_su_dung?.trim() || '—', full: true },
+                    { label: t('donDatHang.form.note'), value: ct.ghi_chu ?? '—', full: true },
+                  ]}
+                />
+              ))}
+            </div>
+          )}
+          {data.chi_tiet && data.chi_tiet.length > 0 && !isMobile && (
             <>
               <thead className="sticky top-0 z-[1] bg-muted border-b border-border">
                 <tr>

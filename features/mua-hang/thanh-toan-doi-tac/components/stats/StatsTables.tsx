@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tag, Building2, Building, Folder } from 'lucide-react';
+import { ReportTable, type ReportColumn } from '../../../../../components/shared/ReportTable';
 import type { ThanhToanDoiTacStatsByTrangThai } from './useThanhToanDoiTacStats';
 import type { StatsChartItemAmount } from './useThanhToanDoiTacStats';
 
@@ -22,6 +23,37 @@ function TableBlock({
   showAmount?: boolean;
 }) {
   const { t } = useTranslation();
+  type Row = { name: string; value: number; amount?: number };
+  const columns: ReportColumn<Row>[] = [
+    {
+      id: 'stt',
+      header: '#',
+      cell: (_r, idx) => idx + 1,
+      headerClassName: 'w-8',
+      className: 'text-muted-foreground tabular-nums',
+      hideOnMobile: true,
+    },
+    {
+      id: 'name',
+      header: t('thanhToanDoiTac.stats.nameCol'),
+      cell: (r) => <span title={r.name}>{r.name}</span>,
+      className: 'text-foreground font-medium truncate max-w-[180px]',
+    },
+    {
+      id: 'count',
+      header: t('thanhToanDoiTac.stats.countCol'),
+      cell: (r) => r.value,
+      align: 'right',
+      className: 'font-semibold tabular-nums',
+    },
+    {
+      id: 'amount',
+      header: t('thanhToanDoiTac.stats.amountCol'),
+      cell: (r) => (r.amount != null ? formatVnd(r.amount) : null),
+      align: 'right',
+      className: 'font-medium tabular-nums text-muted-foreground',
+    },
+  ];
   return (
     <div className="bg-card rounded-xl border border-border overflow-hidden">
       <div className="px-4 py-2.5 border-b border-border bg-muted/20">
@@ -30,42 +62,16 @@ function TableBlock({
           <h3 className="text-xs font-semibold text-foreground">{t(titleKey)}</h3>
         </div>
       </div>
-      <div className="overflow-x-auto max-h-[260px] overflow-y-auto">
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-muted/95 z-[1]">
-            <tr className="border-b border-border">
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground">{t('thanhToanDoiTac.stats.nameCol')}</th>
-              <th className="text-right px-4 py-2 font-medium text-muted-foreground">{t('thanhToanDoiTac.stats.countCol')}</th>
-              {showAmount && (
-                <th className="text-right px-4 py-2 font-medium text-muted-foreground">{t('thanhToanDoiTac.stats.amountCol')}</th>
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/50">
-            {data.length === 0 ? (
-              <tr>
-                <td colSpan={showAmount ? 4 : 3} className="px-4 py-6 text-center text-muted-foreground text-sm">
-                  {t(emptyMessageKey)}
-                </td>
-              </tr>
-            ) : (
-              data.map((row, idx) => (
-                <tr key={`${row.name}-${idx}`} className="hover:bg-muted/20">
-                  <td className="px-4 py-2 text-muted-foreground tabular-nums">{idx + 1}</td>
-                  <td className="px-4 py-2 text-foreground font-medium truncate max-w-[180px]" title={row.name}>
-                    {row.name}
-                  </td>
-                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{row.value}</td>
-                  {showAmount && row.amount != null && (
-                    <td className="px-4 py-2 text-right font-medium tabular-nums text-muted-foreground">{formatVnd(row.amount)}</td>
-                  )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ReportTable
+        columns={showAmount ? columns : columns.filter((c) => c.id !== 'amount')}
+        rows={data}
+        getRowKey={(row, idx) => `${row.name}-${idx}`}
+        empty={<span className="text-sm">{t(emptyMessageKey)}</span>}
+        mobileMode={showAmount ? 'cards' : 'scroll'}
+        scrollClassName="max-h-[260px] overflow-y-auto"
+        theadClassName="sticky top-0 bg-muted/95 z-[1]"
+        headerRowClassName="bg-transparent"
+      />
     </div>
   );
 }
@@ -93,34 +99,36 @@ const StatsTables: React.FC<Props> = ({ byTrangThai, byDoiTac, byDonVi, byNhom }
             <h3 className="text-xs font-semibold text-foreground">{t('thanhToanDoiTac.stats.byStatus')}</h3>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="bg-muted/30 border-b border-border">
-                <th className="text-left px-4 py-2 font-medium text-muted-foreground">{t('thanhToanDoiTac.stats.nameCol')}</th>
-                <th className="text-right px-3 py-2 font-medium text-muted-foreground">{t('thanhToanDoiTac.stats.countCol')}</th>
-                <th className="text-right px-3 py-2 font-medium text-muted-foreground">{t('thanhToanDoiTac.stats.amountCol')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50">
-              {byTrangThai.length === 0 ? (
-                <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-muted-foreground">
-                    {t('thanhToanDoiTac.stats.noData')}
-                  </td>
-                </tr>
-              ) : (
-                byTrangThai.map((row) => (
-                  <tr key={row.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-2 text-foreground">{row.ten}</td>
-                    <td className="px-3 py-2 text-right font-semibold tabular-nums">{row.count}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{formatVnd(row.amount)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <ReportTable
+          columns={[
+            {
+              id: 'ten',
+              header: t('thanhToanDoiTac.stats.nameCol'),
+              cell: (row: ThanhToanDoiTacStatsByTrangThai) => row.ten,
+              className: 'text-foreground',
+            },
+            {
+              id: 'count',
+              header: t('thanhToanDoiTac.stats.countCol'),
+              cell: (row: ThanhToanDoiTacStatsByTrangThai) => row.count,
+              align: 'right',
+              headerClassName: 'px-3',
+              className: 'px-3 font-semibold tabular-nums',
+            },
+            {
+              id: 'amount',
+              header: t('thanhToanDoiTac.stats.amountCol'),
+              cell: (row: ThanhToanDoiTacStatsByTrangThai) => formatVnd(row.amount),
+              align: 'right',
+              headerClassName: 'px-3',
+              className: 'px-3 tabular-nums text-muted-foreground',
+            },
+          ]}
+          rows={byTrangThai}
+          getRowKey={(row) => row.id}
+          empty={t('thanhToanDoiTac.stats.noData')}
+          mobileMode="cards"
+        />
       </div>
       <TableBlock titleKey="thanhToanDoiTac.stats.byNhomDoiTac" icon={Folder} data={nhomTableData} emptyMessageKey="thanhToanDoiTac.stats.noData" showAmount />
       <TableBlock titleKey="thanhToanDoiTac.stats.byDoiTac" icon={Building2} data={doiTacTableData} emptyMessageKey="thanhToanDoiTac.stats.noData" showAmount />

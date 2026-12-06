@@ -15,6 +15,11 @@ import Button from '../../../../components/ui/Button';
 import GenericDrawer, { DRAWER_WIDTH_DETAIL } from '../../../../components/shared/GenericDrawer';
 import { BTN_CLOSE } from '../../../../lib/button-labels';
 import { cn, formatYmdToDisplay } from '../../../../lib/utils';
+import { ReportTable } from '../../../../components/shared/ReportTable';
+
+const TH = 'font-semibold text-foreground/90 whitespace-nowrap';
+const ROW_CLS = () => 'border-b border-border/60 hover:bg-muted/40 transition-colors';
+type ChiTietHangRow = NonNullable<NonNullable<ReturnType<typeof usePhieuDeXuatVatTuById>['data']>['chi_tiet']>[number];
 
 
 /** Màu chart: dễ nhìn, rõ ràng */
@@ -101,28 +106,23 @@ function PhieuDetailDrawer({ phieuId, onClose }: { phieuId: string; onClose: () 
             <div>
               <p className="text-xs font-medium text-muted-foreground mb-2">{t('baoCaodeXuatVatTu.chiTiet.danhSachHang')}</p>
               <div className="rounded-lg border border-border overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="bg-muted/50 border-b border-border">
-                        <th className="px-3 py-2 text-left font-medium text-muted-foreground">{t('baoCaodeXuatVatTu.chiTiet.maHang')}</th>
-                        <th className="px-3 py-2 text-left font-medium text-muted-foreground">{t('baoCaodeXuatVatTu.chiTiet.tenHang')}</th>
-                        <th className="px-3 py-2 text-right font-medium text-muted-foreground">{t('baoCaodeXuatVatTu.chiTiet.soLuong')}</th>
-                        <th className="px-3 py-2 text-center font-medium text-muted-foreground">{t('baoCaodeXuatVatTu.chiTiet.dvt')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {phieu.chi_tiet.map((ct) => (
-                        <tr key={ct.id} className="border-b border-border/60">
-                          <td className="px-3 py-2 font-mono">{ct.ma_hang ?? '—'}</td>
-                          <td className="px-3 py-2">{ct.ten_hang ?? '—'}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{ct.so_luong}</td>
-                          <td className="px-3 py-2 text-center text-muted-foreground">{ct.don_vi_tinh ?? '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ReportTable
+                  columns={[
+                    { id: 'ma', header: t('baoCaodeXuatVatTu.chiTiet.maHang'), className: 'font-mono', cell: (ct: ChiTietHangRow) => ct.ma_hang ?? '—', hideInCard: true },
+                    { id: 'ten', header: t('baoCaodeXuatVatTu.chiTiet.tenHang'), cell: (ct: ChiTietHangRow) => ct.ten_hang ?? '—', hideInCard: true },
+                    { id: 'sl', header: t('baoCaodeXuatVatTu.chiTiet.soLuong'), align: 'right', className: 'tabular-nums', cell: (ct: ChiTietHangRow) => ct.so_luong },
+                    { id: 'dvt', header: t('baoCaodeXuatVatTu.chiTiet.dvt'), align: 'center', className: 'text-muted-foreground', cell: (ct: ChiTietHangRow) => ct.don_vi_tinh ?? '—' },
+                  ]}
+                  rows={phieu.chi_tiet}
+                  getRowKey={(ct) => ct.id}
+                  mobileMode="cards"
+                  cardTitle={(ct) => ct.ten_hang ?? '—'}
+                  cardSubtitle={(ct) => ct.ma_hang}
+                  cellPadding="px-3 py-2"
+                  headerRowClassName="bg-muted/50"
+                  tbodyClassName="divide-y-0"
+                  rowClassName={() => 'border-b border-border/60 hover:bg-transparent'}
+                />
               </div>
             </div>
           )}
@@ -377,92 +377,64 @@ const TongHopDayDuTab: React.FC<TongHopDayDuTabProps> = ({ filters, onClearFilte
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <FormSection title={t('baoCaodeXuatVatTu.tongHop.byStatus')} icon={<FileText size={16} />} variant="muted">
               <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-muted/50 border-b border-border">
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.tongHop.statusCol')}</th>
-                        <th className="px-4 py-3 text-right font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.tongHop.countCol')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {byTrangThai.length === 0 ? (
-                        <tr>
-                          <td colSpan={2} className="px-4 py-6 text-center text-muted-foreground text-sm">
-                            —
-                          </td>
-                        </tr>
-                      ) : (
-                        byTrangThai.map((row) => (
-                          <tr key={row.trang_thai} className="border-b border-border/60 hover:bg-muted/40 transition-colors">
-                            <td className="px-4 py-3 font-medium">{getTrangThaiLabel(row.trang_thai, t)}</td>
-                            <td className="px-4 py-3 text-right tabular-nums font-semibold">{row.count}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                <ReportTable
+                  columns={[
+                    { id: 'tt', header: t('baoCaodeXuatVatTu.tongHop.statusCol'), headerClassName: TH, className: 'font-medium', cell: (row: (typeof byTrangThai)[number]) => getTrangThaiLabel(row.trang_thai, t) },
+                    { id: 'count', header: t('baoCaodeXuatVatTu.tongHop.countCol'), align: 'right', headerClassName: TH, className: 'tabular-nums font-semibold', cell: (row: (typeof byTrangThai)[number]) => row.count },
+                  ]}
+                  rows={byTrangThai}
+                  getRowKey={(row) => row.trang_thai}
+                  empty={<span className="text-sm">—</span>}
+                  className="w-full text-sm"
+                  cellPadding="px-4 py-3"
+                  headerRowClassName="bg-muted/50"
+                  tbodyClassName="divide-y-0"
+                  rowClassName={ROW_CLS}
+                />
               </div>
             </FormSection>
 
             <FormSection title={t('baoCaodeXuatVatTu.tongHop.byNoiDeXuat')} icon={<FileText size={16} />} variant="muted">
               <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm max-h-[320px] overflow-y-auto overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-[1] bg-muted/95 backdrop-blur">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">#</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.noiDeXuat')}</th>
-                      <th className="px-4 py-3 text-right font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.tongHop.countCol')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {byNoiDeXuat.length === 0 ? (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-6 text-center text-muted-foreground text-sm">
-                          —
-                        </td>
-                      </tr>
-                    ) : (
-                      byNoiDeXuat.map((row, idx) => (
-                        <tr key={row.id_noi_de_xuat} className="border-b border-border/60 hover:bg-muted/40 transition-colors">
-                          <td className="px-4 py-3 text-muted-foreground tabular-nums">{idx + 1}</td>
-                          <td className="px-4 py-3 font-medium">{row.ten_noi_de_xuat ?? row.id_noi_de_xuat}</td>
-                          <td className="px-4 py-3 text-right tabular-nums font-semibold">{row.count}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                <ReportTable
+                  columns={[
+                    { id: 'stt', header: '#', headerClassName: TH, className: 'text-muted-foreground tabular-nums', cell: (_r: (typeof byNoiDeXuat)[number], idx: number) => idx + 1, hideOnMobile: true },
+                    { id: 'ten', header: t('baoCaodeXuatVatTu.chiTiet.noiDeXuat'), headerClassName: TH, className: 'font-medium', cell: (row: (typeof byNoiDeXuat)[number]) => row.ten_noi_de_xuat ?? row.id_noi_de_xuat },
+                    { id: 'count', header: t('baoCaodeXuatVatTu.tongHop.countCol'), align: 'right', headerClassName: TH, className: 'tabular-nums font-semibold', cell: (row: (typeof byNoiDeXuat)[number]) => row.count },
+                  ]}
+                  rows={byNoiDeXuat}
+                  getRowKey={(row) => row.id_noi_de_xuat}
+                  empty={<span className="text-sm">—</span>}
+                  className="w-full text-sm"
+                  scrollClassName="overflow-visible"
+                  cellPadding="px-4 py-3"
+                  theadClassName="sticky top-0 z-[1] bg-muted/95 backdrop-blur"
+                  headerRowClassName="bg-transparent border-b-0"
+                  tbodyClassName="divide-y-0"
+                  rowClassName={ROW_CLS}
+                />
               </div>
             </FormSection>
 
             <FormSection title={t('baoCaodeXuatVatTu.tongHop.byNguoiDeXuat')} icon={<User size={16} />} variant="muted">
               <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm max-h-[320px] overflow-y-auto overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 z-[1] bg-muted/95 backdrop-blur">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">#</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.nguoiDeXuat')}</th>
-                      <th className="px-4 py-3 text-right font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.tongHop.countCol')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {byNguoiDeXuat.length === 0 ? (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-6 text-center text-muted-foreground text-sm">—</td>
-                      </tr>
-                    ) : (
-                      byNguoiDeXuat.map((row, idx) => (
-                        <tr key={row.id} className="border-b border-border/60 hover:bg-muted/40 transition-colors">
-                          <td className="px-4 py-3 text-muted-foreground tabular-nums">{idx + 1}</td>
-                          <td className="px-4 py-3 font-medium">{row.ten || '—'}</td>
-                          <td className="px-4 py-3 text-right tabular-nums font-semibold">{row.count}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                <ReportTable
+                  columns={[
+                    { id: 'stt', header: '#', headerClassName: TH, className: 'text-muted-foreground tabular-nums', cell: (_r: (typeof byNguoiDeXuat)[number], idx: number) => idx + 1, hideOnMobile: true },
+                    { id: 'ten', header: t('baoCaodeXuatVatTu.chiTiet.nguoiDeXuat'), headerClassName: TH, className: 'font-medium', cell: (row: (typeof byNguoiDeXuat)[number]) => row.ten || '—' },
+                    { id: 'count', header: t('baoCaodeXuatVatTu.tongHop.countCol'), align: 'right', headerClassName: TH, className: 'tabular-nums font-semibold', cell: (row: (typeof byNguoiDeXuat)[number]) => row.count },
+                  ]}
+                  rows={byNguoiDeXuat}
+                  getRowKey={(row) => row.id}
+                  empty={<span className="text-sm">—</span>}
+                  className="w-full text-sm"
+                  scrollClassName="overflow-visible"
+                  cellPadding="px-4 py-3"
+                  theadClassName="sticky top-0 z-[1] bg-muted/95 backdrop-blur"
+                  headerRowClassName="bg-transparent border-b-0"
+                  tbodyClassName="divide-y-0"
+                  rowClassName={ROW_CLS}
+                />
               </div>
             </FormSection>
           </div>
@@ -470,50 +442,29 @@ const TongHopDayDuTab: React.FC<TongHopDayDuTabProps> = ({ filters, onClearFilte
           {/* Chi tiết phiếu */}
           <FormSection title={t('baoCaodeXuatVatTu.tabs.chiTietPhieu')} icon={<FileText size={16} />} variant="primary">
             <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-muted/50 border-b border-border">
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">#</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.soPhieu')}</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.ngay')}</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.ngayCan')}</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.noiDeXuat')}</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.nguoiDeXuat')}</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.nguoiDuyet')}</th>
-                      <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.trangThai')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {phieuList.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground text-sm">
-                          {t('baoCaodeXuatVatTu.empty')}
-                        </td>
-                      </tr>
-                    ) : (
-                      phieuList.map((row: ChiTietPhieuRow, idx: number) => (
-                        <tr
-                          key={row.id}
-                          className="border-b border-border/60 hover:bg-muted/40 transition-colors cursor-pointer"
-                          onClick={() => setSelectedPhieuId(row.id)}
-                        >
-                          <td className="px-4 py-3 text-muted-foreground tabular-nums">{idx + 1}</td>
-                          <td className="px-4 py-3 font-medium">{row.so_phieu}</td>
-                          <td className="px-4 py-3">{row.ngay}</td>
-                          <td className="px-4 py-3">{row.ngay_can}</td>
-                          <td className="px-4 py-3">{row.ten_noi_de_xuat ?? '—'}</td>
-                          <td className="px-4 py-3">{row.ten_nguoi_de_xuat ?? '—'}</td>
-                          <td className="px-4 py-3">{row.ten_nguoi_duyet ?? '—'}</td>
-                          <td className="px-4 py-3">
-                            <TrangThaiBadge status={row.trang_thai} />
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <ReportTable
+                columns={[
+                  { id: 'stt', header: '#', headerClassName: TH, className: 'text-muted-foreground tabular-nums', cell: (_r: ChiTietPhieuRow, idx: number) => idx + 1, hideOnMobile: true },
+                  { id: 'so', header: t('baoCaodeXuatVatTu.chiTiet.soPhieu'), headerClassName: TH, className: 'font-medium', cell: (row: ChiTietPhieuRow) => row.so_phieu, hideInCard: true },
+                  { id: 'ngay', header: t('baoCaodeXuatVatTu.chiTiet.ngay'), headerClassName: TH, cell: (row: ChiTietPhieuRow) => row.ngay },
+                  { id: 'ngayCan', header: t('baoCaodeXuatVatTu.chiTiet.ngayCan'), headerClassName: TH, cell: (row: ChiTietPhieuRow) => row.ngay_can },
+                  { id: 'noi', header: t('baoCaodeXuatVatTu.chiTiet.noiDeXuat'), headerClassName: TH, cell: (row: ChiTietPhieuRow) => row.ten_noi_de_xuat ?? '—' },
+                  { id: 'nguoi', header: t('baoCaodeXuatVatTu.chiTiet.nguoiDeXuat'), headerClassName: TH, cell: (row: ChiTietPhieuRow) => row.ten_nguoi_de_xuat ?? '—' },
+                  { id: 'duyet', header: t('baoCaodeXuatVatTu.chiTiet.nguoiDuyet'), headerClassName: TH, cell: (row: ChiTietPhieuRow) => row.ten_nguoi_duyet ?? '—' },
+                  { id: 'tt', header: t('baoCaodeXuatVatTu.chiTiet.trangThai'), headerClassName: TH, cell: (row: ChiTietPhieuRow) => <TrangThaiBadge status={row.trang_thai} /> },
+                ]}
+                rows={phieuList}
+                getRowKey={(row) => row.id}
+                empty={<span className="block py-2 text-sm">{t('baoCaodeXuatVatTu.empty')}</span>}
+                mobileMode="cards"
+                cardTitle={(row) => row.so_phieu}
+                onRowClick={(row) => setSelectedPhieuId(row.id)}
+                className="w-full text-sm"
+                cellPadding="px-4 py-3"
+                headerRowClassName="bg-muted/50"
+                tbodyClassName="divide-y-0"
+                rowClassName={ROW_CLS}
+              />
             </div>
           </FormSection>
 
@@ -538,52 +489,38 @@ const TongHopDayDuTab: React.FC<TongHopDayDuTabProps> = ({ filters, onClearFilte
                 ))}
               </div>
               <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-muted/50 border-b border-border">
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">#</th>
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.lienKet.soPhieu')}</th>
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.ngay')}</th>
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.noiDeXuat')}</th>
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.nguoiDeXuat')}</th>
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.chiTiet.trangThai')}</th>
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.lienKet.daChuyenDon')}</th>
-                        <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaodeXuatVatTu.lienKet.soDonHang')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredLienKet.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground text-sm">
-                            {t('baoCaodeXuatVatTu.empty')}
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredLienKet.map((row: LienKetDonHangRow, idx: number) => (
-                          <tr key={row.id_phieu} className="border-b border-border/60 hover:bg-muted/40 transition-colors">
-                            <td className="px-4 py-3 text-muted-foreground tabular-nums">{idx + 1}</td>
-                            <td className="px-4 py-3 font-medium">{row.so_phieu}</td>
-                            <td className="px-4 py-3">{row.ngay}</td>
-                            <td className="px-4 py-3">{row.ten_noi_de_xuat ?? '—'}</td>
-                            <td className="px-4 py-3">{row.ten_nguoi_de_xuat ?? '—'}</td>
-                            <td className="px-4 py-3">
-                              <TrangThaiBadge status={row.trang_thai} />
-                            </td>
-                            <td className="px-4 py-3">
-                              {row.da_chuyen_don ? (
-                                <span className="text-emerald-600 dark:text-emerald-400 font-medium">{t('baoCaodeXuatVatTu.lienKet.daChuyen')}</span>
-                              ) : (
-                                <span className="text-muted-foreground">{t('baoCaodeXuatVatTu.lienKet.chuaChuyen')}</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3 font-medium">{row.so_phieu_don ?? '—'}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                <ReportTable
+                  columns={[
+                    { id: 'stt', header: '#', headerClassName: TH, className: 'text-muted-foreground tabular-nums', cell: (_r: LienKetDonHangRow, idx: number) => idx + 1, hideOnMobile: true },
+                    { id: 'so', header: t('baoCaodeXuatVatTu.lienKet.soPhieu'), headerClassName: TH, className: 'font-medium', cell: (row: LienKetDonHangRow) => row.so_phieu, hideInCard: true },
+                    { id: 'ngay', header: t('baoCaodeXuatVatTu.chiTiet.ngay'), headerClassName: TH, cell: (row: LienKetDonHangRow) => row.ngay },
+                    { id: 'noi', header: t('baoCaodeXuatVatTu.chiTiet.noiDeXuat'), headerClassName: TH, cell: (row: LienKetDonHangRow) => row.ten_noi_de_xuat ?? '—' },
+                    { id: 'nguoi', header: t('baoCaodeXuatVatTu.chiTiet.nguoiDeXuat'), headerClassName: TH, cell: (row: LienKetDonHangRow) => row.ten_nguoi_de_xuat ?? '—' },
+                    { id: 'tt', header: t('baoCaodeXuatVatTu.chiTiet.trangThai'), headerClassName: TH, cell: (row: LienKetDonHangRow) => <TrangThaiBadge status={row.trang_thai} /> },
+                    {
+                      id: 'chuyen',
+                      header: t('baoCaodeXuatVatTu.lienKet.daChuyenDon'),
+                      headerClassName: TH,
+                      cell: (row: LienKetDonHangRow) =>
+                        row.da_chuyen_don ? (
+                          <span className="text-emerald-600 dark:text-emerald-400 font-medium">{t('baoCaodeXuatVatTu.lienKet.daChuyen')}</span>
+                        ) : (
+                          <span className="text-muted-foreground">{t('baoCaodeXuatVatTu.lienKet.chuaChuyen')}</span>
+                        ),
+                    },
+                    { id: 'don', header: t('baoCaodeXuatVatTu.lienKet.soDonHang'), headerClassName: TH, className: 'font-medium', cell: (row: LienKetDonHangRow) => row.so_phieu_don ?? '—' },
+                  ]}
+                  rows={filteredLienKet}
+                  getRowKey={(row) => row.id_phieu}
+                  empty={<span className="block py-2 text-sm">{t('baoCaodeXuatVatTu.empty')}</span>}
+                  mobileMode="cards"
+                  cardTitle={(row) => row.so_phieu}
+                  className="w-full text-sm"
+                    cellPadding="px-4 py-3"
+                    headerRowClassName="bg-muted/50"
+                    tbodyClassName="divide-y-0"
+                    rowClassName={ROW_CLS}
+                />
               </div>
             </div>
           </FormSection>

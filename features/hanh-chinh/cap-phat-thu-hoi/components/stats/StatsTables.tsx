@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Package, User } from 'lucide-react';
+import { ReportTable, type ReportColumn } from '../../../../../components/shared/ReportTable';
 import type { StatsByType, StatsByGroup } from './usePhieuStats';
 
 interface Props {
@@ -18,6 +19,22 @@ const StatsTables: React.FC<Props> = ({ byType, byNguoiThucHien }) => {
     emptyKey: string
   ) => {
     const rows = data.filter((r) => r.count > 0);
+    const columns: ReportColumn<{ id: string; ten: string; count: number }>[] = [
+      {
+        id: 'ten',
+        header: t('danhSachTaiSan.stats.nameCol'),
+        cell: (row) => row.ten,
+        className: 'text-foreground',
+      },
+      {
+        id: 'count',
+        header: t('danhSachTaiSan.stats.countCol'),
+        cell: (row) => row.count,
+        align: 'right',
+        headerClassName: 'px-3',
+        className: 'px-3 font-semibold tabular-nums',
+      },
+    ];
     return (
       <div className="bg-card rounded-xl border border-border overflow-hidden">
         <div className="px-4 py-2.5 border-b border-border">
@@ -26,38 +43,13 @@ const StatsTables: React.FC<Props> = ({ byType, byNguoiThucHien }) => {
             <h3 className="text-xs font-semibold text-foreground">{title}</h3>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="bg-muted/30 border-b border-border">
-                <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                  {t('danhSachTaiSan.stats.nameCol')}
-                </th>
-                <th className="text-right px-3 py-2 font-medium text-muted-foreground">
-                  {t('danhSachTaiSan.stats.countCol')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50">
-              {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={2} className="px-4 py-6 text-center text-muted-foreground">
-                    {t(emptyKey)}
-                  </td>
-                </tr>
-              ) : (
-                rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-muted/20">
-                    <td className="px-4 py-2 text-foreground">{row.ten}</td>
-                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                      {row.count}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <ReportTable
+          columns={columns}
+          rows={rows}
+          getRowKey={(row) => row.id}
+          empty={t(emptyKey)}
+          tbodyClassName="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50"
+        />
       </div>
     );
   };

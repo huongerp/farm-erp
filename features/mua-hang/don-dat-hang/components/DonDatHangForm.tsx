@@ -44,6 +44,8 @@ import FormSection from '../../../../components/shared/FormSection';
 import FormGrid from '../../../../components/shared/FormGrid';
 import FormDrawerFooter from '../../../../components/shared/FormDrawerFooter';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
+import { ReportCard } from '../../../../components/shared/ReportTable';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 
 interface ChiTietLineDrawerProps {
   open: boolean;
@@ -320,6 +322,7 @@ const DonDatHangForm: React.FC<Props> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const queryClient = useQueryClient();
   const isEdit = !!initialData;
   /** Đơn gắn Đề xuất mua hàng NSC: số phiếu truyền vào (tạo mới) hoặc đọc từ đơn đang sửa. */
@@ -877,7 +880,106 @@ const DonDatHangForm: React.FC<Props> = ({
           emptyTitle={t('donDatHang.form.noItems')}
           emptyDescription={t('donDatHang.form.noItemsHint')}
           maxTableHeight="320px"
+          contentMode={isMobile ? 'raw' : 'table'}
         >
+          {isMobile ? (
+            <div className="rounded-xl border border-border overflow-hidden bg-card divide-y divide-border/50">
+              {fields.length === 0 ? (
+                <p className="px-4 py-6 text-center text-muted-foreground text-xs">{t('donDatHang.form.noItems')}</p>
+              ) : (
+                fields.map((field, index) => {
+                  const idHangHoa = chiTietValues[index]?.id_hang_hoa ?? '';
+                  const h = idHangHoa ? hangHoaMap[idHangHoa] : null;
+                  const donVi = h ? (h.dvt ?? h.don_vi_tinh ?? '—') : '—';
+                  const maHang = h ? (h.ma_hang ?? h.ma_hang_hoa ?? '—') : '—';
+                  const tenHang = h ? (h.ten_hang ?? h.ten_hang_hoa ?? '—') : '—';
+                  const soLuong = Number(chiTietValues[index]?.so_luong) || 0;
+                  const donGia = Number(chiTietValues[index]?.don_gia) || 0;
+                  const thanhTien = soLuong * donGia;
+                  const idDmLuu = chiTietValues[index]?.id_danh_muc_ke_toan || null;
+                  const phanLoaiLuu = chiTietValues[index]?.phan_loai?.trim() || null;
+                  const macDinh = dienMacDinhDong({ id_danh_muc_ke_toan: idDmLuu, phan_loai: phanLoaiLuu }, h, dmKeToanTheoId);
+                  const tenDmKt = macDinh.id_danh_muc_ke_toan ? dmKeToanTheoId[macDinh.id_danh_muc_ke_toan]?.ten : null;
+                  return (
+                    <ReportCard
+                      key={field.id}
+                      title={tenHang}
+                      subtitle={maHang}
+                      actions={
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleEditLine(index)}
+                            className="p-1.5 text-primary hover:bg-primary/10 rounded-md"
+                            title={t('common.edit')}
+                          >
+                            <Edit size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => remove(index)}
+                            className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md"
+                            title={t('common.delete')}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </>
+                      }
+                      fields={[
+                        { label: t('donDatHang.chiTietTab.dmKeToanCol'), value: tenDmKt || '—' },
+                        { label: t('donDatHang.chiTietTab.categoryLevel1Col'), value: h?.ten_danh_muc_cap1 ?? '—' },
+                        { label: t('donDatHang.chiTietTab.categoryLevel2Col'), value: h?.ten_danh_muc_cap2 ?? '—' },
+                        { label: t('donDatHang.chiTietTab.classificationCol'), value: macDinh.phan_loai || '—' },
+                        { label: t('donDatHang.form.quantity'), value: formatNumberVN(soLuong) },
+                        { label: t('donDatHang.form.unit'), value: donVi },
+                        { label: t('donDatHang.form.unitPrice'), value: formatNumberVN(donGia) },
+                        { label: t('donDatHang.form.amount'), value: formatNumberVN(thanhTien) },
+                        { label: t('donDatHang.chiTietTab.purposeOfUseCol'), value: chiTietValues[index]?.muc_dich_su_dung?.trim() || '—', full: true },
+                        { label: t('donDatHang.form.note'), value: chiTietValues[index]?.ghi_chu || '—', full: true },
+                      ]}
+                    />
+                  );
+                })
+              )}
+              {fields.length > 0 && (() => {
+                const tongSoLuong = chiTietValues.reduce((s, r) => s + (Number(r?.so_luong) || 0), 0);
+                const tongTien = chiTietValues.reduce((s, r) => {
+                  const sl = Number(r?.so_luong) || 0;
+                  const dg = Number(r?.don_gia) || 0;
+                  return s + sl * dg;
+                }, 0);
+                const { tienVat, tongSauVat } = tinhVatDon(tongTien, vatPhanTram);
+                const hienVat = coVat(vatPhanTram);
+                return (
+                  <>
+                    <ReportCard
+                      highlight
+                      title={t('donDatHang.stats.totalRow')}
+                      fields={[
+                        { label: t('donDatHang.form.quantity'), value: formatNumberVN(tongSoLuong) },
+                        { label: t('donDatHang.form.amount'), value: formatNumberVN(tongTien) },
+                      ]}
+                    />
+                    {hienVat && (
+                      <>
+                        <ReportCard
+                          highlight
+                          title={t('donDatHang.vat.dongVat', { phanTram: nhanPhanTramVat(vatPhanTram) })}
+                          fields={[{ label: t('donDatHang.form.amount'), value: formatNumberVN(tienVat) }]}
+                        />
+                        <ReportCard
+                          highlight
+                          title={t('donDatHang.vat.tongSauVat')}
+                          fields={[{ label: t('donDatHang.form.amount'), value: formatNumberVN(tongSauVat) }]}
+                        />
+                      </>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          ) : (
+          <>
           <thead className="sticky top-0 z-[1] bg-muted border-b border-border">
             <tr>
               <th className="px-4 py-2 font-semibold text-foreground/80 text-xs whitespace-nowrap w-10">#</th>
@@ -1005,6 +1107,8 @@ const DonDatHangForm: React.FC<Props> = ({
               );
             })()}
           </tbody>
+          </>
+          )}
         </GenericSubTableSection>
       </form>
       </GenericDrawer>

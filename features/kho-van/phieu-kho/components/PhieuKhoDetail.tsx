@@ -23,6 +23,8 @@ import DetailSection from '../../../../components/shared/DetailSection';
 import DetailField from '../../../../components/shared/DetailField';
 import DetailFieldGrid from '../../../../components/shared/DetailFieldGrid';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
+import { ReportCard } from '../../../../components/shared/ReportTable';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { BTN_CLOSE, CONFIRM_YES } from '../../../../lib/button-labels';
 import { useUpdatePhieuKhoTrangThai, useXacNhanNhanPhieuKho, useSuaTraoDoiPhieuKho } from '../hooks/use-phieu-kho';
 import { useAuthStore } from '../../../../store/useStore';
@@ -50,6 +52,7 @@ interface Props {
 
 const PhieuKhoDetail: React.FC<Props> = ({ data, loai, onClose, onEdit, onDelete, onCopy, canApprove = true, stackLevel = 0 }) => {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
   const xemGia = useXemGiaNhap();
   const user = useAuthStore((s) => s.user);
   const confirm = useConfirmStore((s) => s.confirm);
@@ -307,8 +310,33 @@ const PhieuKhoDetail: React.FC<Props> = ({ data, loai, onClose, onEdit, onDelete
           emptyDescription={t('phieuKho.form.noItemsHint')}
           maxTableHeight="360px"
           tableClassName="min-w-max"
+          contentMode={isMobile ? 'raw' : 'table'}
         >
-          {data.chi_tiet && data.chi_tiet.length > 0 && (
+          {data.chi_tiet && data.chi_tiet.length > 0 && isMobile && (
+            <div className="rounded-xl border border-border overflow-hidden bg-card divide-y divide-border/50">
+              {data.chi_tiet.map((ct) => (
+                <ReportCard
+                  key={ct.id}
+                  title={ct.ten_hang ?? '—'}
+                  subtitle={ct.ma_hang ?? '—'}
+                  fields={[
+                    { label: t('phieuKho.form.phamCap'), value: ct.pham_cap ?? '—' },
+                    { label: t('phieuKho.form.unit'), value: ct.don_vi_tinh ?? '—' },
+                    { label: t('phieuKho.form.quantity'), value: formatNumberVN(ct.so_luong) },
+                    ...(xemGia
+                      ? [
+                          { label: t('phieuKho.form.unitPrice'), value: formatNumberVN(ct.don_gia) },
+                          { label: t('phieuKho.form.amount'), value: formatNumberVN(ct.thanh_tien) },
+                        ]
+                      : []),
+                    { label: t('phieuKho.preview.soLot'), value: ct.so_lot ?? '—' },
+                    { label: t('phieuKho.form.note'), value: ct.ghi_chu ?? '—', full: true },
+                  ]}
+                />
+              ))}
+            </div>
+          )}
+          {data.chi_tiet && data.chi_tiet.length > 0 && !isMobile && (
             <>
               <thead className="sticky top-0 z-[1] bg-muted border-b border-border">
                 <tr>

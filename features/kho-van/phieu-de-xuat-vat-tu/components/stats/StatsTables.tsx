@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tag, Warehouse, User, UserCheck } from 'lucide-react';
+import { ReportTable, type ReportColumn } from '../../../../../components/shared/ReportTable';
 import type { PhieuDeXuatVatTuStatsByTrangThai } from './usePhieuDeXuatVatTuStats';
 import type { StatsChartItem } from './usePhieuDeXuatVatTuStats';
 
@@ -23,6 +24,30 @@ function TableBlock({
   emptyMessageKey: string;
 }) {
   const { t } = useTranslation();
+  type Row = { name: string; value: number };
+  const columns: ReportColumn<Row>[] = [
+    {
+      id: 'stt',
+      header: '#',
+      cell: (_r, idx) => idx + 1,
+      headerClassName: 'w-8',
+      className: 'text-muted-foreground tabular-nums',
+      hideOnMobile: true,
+    },
+    {
+      id: 'name',
+      header: t('phieuDeXuatVatTu.stats.itemNameCol'),
+      cell: (r) => <span title={r.name}>{r.name}</span>,
+      className: 'text-foreground font-medium truncate max-w-[180px]',
+    },
+    {
+      id: 'count',
+      header: t('phieuDeXuatVatTu.stats.countCol'),
+      cell: (r) => r.value,
+      align: 'right',
+      className: 'font-semibold tabular-nums',
+    },
+  ];
   return (
     <div className="bg-card rounded-xl border border-border overflow-hidden">
       <div className="px-4 py-2.5 border-b border-border bg-muted/20">
@@ -31,40 +56,16 @@ function TableBlock({
           <h3 className="text-xs font-semibold text-foreground">{t(titleKey)}</h3>
         </div>
       </div>
-      <div className="overflow-x-auto max-h-[260px] overflow-y-auto">
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-muted/95 z-[1]">
-            <tr className="border-b border-border">
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground w-8">#</th>
-              <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                {t('phieuDeXuatVatTu.stats.itemNameCol')}
-              </th>
-              <th className="text-right px-4 py-2 font-medium text-muted-foreground">
-                {t('phieuDeXuatVatTu.stats.countCol')}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50">
-            {data.length === 0 ? (
-              <tr>
-                <td colSpan={3} className="px-4 py-6 text-center text-muted-foreground text-sm">
-                  {t(emptyMessageKey)}
-                </td>
-              </tr>
-            ) : (
-              data.map((row, idx) => (
-                <tr key={`${row.name}-${idx}`} className="hover:bg-muted/20">
-                  <td className="px-4 py-2 text-muted-foreground tabular-nums">{idx + 1}</td>
-                  <td className="px-4 py-2 text-foreground font-medium truncate max-w-[180px]" title={row.name}>
-                    {row.name}
-                  </td>
-                  <td className="px-4 py-2 text-right font-semibold tabular-nums">{row.value}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ReportTable
+        columns={columns}
+        rows={data}
+        getRowKey={(row, idx) => `${row.name}-${idx}`}
+        empty={<span className="text-sm">{t(emptyMessageKey)}</span>}
+        scrollClassName="max-h-[260px] overflow-y-auto"
+        theadClassName="sticky top-0 bg-muted/95 z-[1]"
+        headerRowClassName="bg-transparent"
+        tbodyClassName="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50"
+      />
     </div>
   );
 }
@@ -84,40 +85,28 @@ const StatsTables: React.FC<Props> = ({ byTrangThai, byNoiDeXuat, byNguoiDeXuat,
               </h3>
             </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-muted/30 border-b border-border">
-                  <th className="text-left px-4 py-2 font-medium text-muted-foreground">
-                    {t('phieuDeXuatVatTu.stats.nameCol')}
-                  </th>
-                  <th className="text-right px-3 py-2 font-medium text-muted-foreground">
-                    {t('phieuDeXuatVatTu.stats.countCol')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50">
-                {byTrangThai.length === 0 ? (
-                  <tr>
-                    <td colSpan={2} className="px-4 py-6 text-center text-muted-foreground">
-                      {t('phieuDeXuatVatTu.stats.noData')}
-                    </td>
-                  </tr>
-                ) : (
-                  byTrangThai.map((row) => (
-                    <tr key={row.id} className="hover:bg-muted/20">
-                      <td className="px-4 py-2 text-foreground">
-                        {t(`phieuDeXuatVatTu.${row.ten}`)}
-                      </td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                        {row.count}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <ReportTable
+            columns={[
+              {
+                id: 'ten',
+                header: t('phieuDeXuatVatTu.stats.nameCol'),
+                cell: (row: PhieuDeXuatVatTuStatsByTrangThai) => t(`phieuDeXuatVatTu.${row.ten}`),
+                className: 'text-foreground',
+              },
+              {
+                id: 'count',
+                header: t('phieuDeXuatVatTu.stats.countCol'),
+                cell: (row: PhieuDeXuatVatTuStatsByTrangThai) => row.count,
+                align: 'right',
+                headerClassName: 'px-3',
+                className: 'px-3 font-semibold tabular-nums',
+              },
+            ]}
+            rows={byTrangThai}
+            getRowKey={(row) => row.id}
+            empty={t('phieuDeXuatVatTu.stats.noData')}
+            tbodyClassName="divide-y divide-border/50 [&>tr:last-child>td]:border-b [&>tr:last-child>td]:border-border/50"
+          />
         </div>
 
         <TableBlock

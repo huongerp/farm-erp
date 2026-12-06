@@ -12,6 +12,12 @@ import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinner
 import EmptyState from '../../../../components/shared/EmptyState';
 import { BTN_CLOSE } from '../../../../lib/button-labels';
 import { cn } from '../../../../lib/utils';
+import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
+import { ReportTable } from '../../../../components/shared/ReportTable';
+
+type PhieuRow = NonNullable<ReturnType<typeof usePhieuInPeriod>['data']>[number];
+const TH = 'font-semibold text-foreground/90 whitespace-nowrap';
+type ChiTietRow = NonNullable<NonNullable<ReturnType<typeof usePhieuKhoById>['data']>['chi_tiet']>[number];
 
 function LoaiBadge({ loai }: { loai: LoaiPhieuKho }) {
   const { t } = useTranslation();
@@ -114,28 +120,24 @@ function PhieuDetailDrawer({
                 <Package size={14} />
                 <span className="text-sm font-medium">{t('baoCaonhapXuatTon.chiTiet.bangHangHoa')}</span>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="bg-muted/30 border-b border-border">
-                      <th className="px-3 py-2 text-left font-semibold text-xs">{t('baoCaonhapXuatTon.byProduct.maHang')}</th>
-                      <th className="px-3 py-2 text-left font-semibold text-xs">{t('baoCaonhapXuatTon.byProduct.tenHang')}</th>
-                      <th className="px-3 py-2 text-right font-semibold text-xs">{t('baoCaonhapXuatTon.tonThoiDiem.soLuong')}</th>
-                      <th className="px-3 py-2 text-left font-semibold text-xs">{t('baoCaonhapXuatTon.byProduct.donViTinh')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {phieu.chi_tiet!.map((ct) => (
-                      <tr key={ct.id} className="border-b border-border/60">
-                        <td className="px-3 py-2 font-mono text-xs">{ct.ma_hang ?? '—'}</td>
-                        <td className="px-3 py-2">{ct.ten_hang ?? '—'}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">{ct.so_luong.toLocaleString('vi-VN')}</td>
-                        <td className="px-3 py-2 text-muted-foreground">{ct.don_vi_tinh ?? '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ReportTable
+                columns={[
+                  { id: 'ma', header: t('baoCaonhapXuatTon.byProduct.maHang'), headerClassName: 'font-semibold text-xs', className: 'font-mono text-xs', cell: (ct: ChiTietRow) => ct.ma_hang ?? '—', hideInCard: true },
+                  { id: 'ten', header: t('baoCaonhapXuatTon.byProduct.tenHang'), headerClassName: 'font-semibold text-xs', cell: (ct: ChiTietRow) => ct.ten_hang ?? '—', hideInCard: true },
+                  { id: 'sl', header: t('baoCaonhapXuatTon.tonThoiDiem.soLuong'), align: 'right', headerClassName: 'font-semibold text-xs', className: 'tabular-nums', cell: (ct: ChiTietRow) => ct.so_luong.toLocaleString('vi-VN') },
+                  { id: 'dvt', header: t('baoCaonhapXuatTon.byProduct.donViTinh'), headerClassName: 'font-semibold text-xs', className: 'text-muted-foreground', cell: (ct: ChiTietRow) => ct.don_vi_tinh ?? '—' },
+                ]}
+                rows={phieu.chi_tiet!}
+                getRowKey={(ct) => ct.id}
+                mobileMode="cards"
+                cardTitle={(ct) => ct.ten_hang ?? '—'}
+                cardSubtitle={(ct) => ct.ma_hang}
+                className="w-full text-sm"
+                cellPadding="px-3 py-2"
+                headerRowClassName="text-foreground"
+                tbodyClassName="divide-y-0"
+                rowClassName={() => 'border-b border-border/60 hover:bg-transparent'}
+              />
             </div>
           )}
         </div>
@@ -152,6 +154,7 @@ const ChiTietPhieuTab: React.FC<ChiTietPhieuTabProps> = ({ filters }) => {
   const { t } = useTranslation();
   const [viewingId, setViewingId] = useState<string | null>(null);
   const { data: phieuList = [], isLoading, isError } = usePhieuInPeriod(filters);
+  const isMobile = useIsMobile();
 
   if (isError) {
     return (
@@ -200,48 +203,42 @@ const ChiTietPhieuTab: React.FC<ChiTietPhieuTabProps> = ({ filters }) => {
             {t('baoCaonhapXuatTon.summary.soPhieu')}: <span className="font-semibold text-foreground">{phieuList.length}</span>
           </p>
           <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-muted/50 border-b border-border">
-                  <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaonhapXuatTon.chiTiet.soPhieu')}</th>
-                  <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaonhapXuatTon.chiTiet.ngay')}</th>
-                  <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaonhapXuatTon.chiTiet.loai')}</th>
-                  <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaonhapXuatTon.chiTiet.kho')}</th>
-                  <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaonhapXuatTon.chiTiet.khoDen')}</th>
-                  <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaonhapXuatTon.chiTiet.trangThai')}</th>
-                  <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaonhapXuatTon.chiTiet.moTa')}</th>
-                  <th className="px-4 py-3 text-left font-semibold text-foreground/90 whitespace-nowrap">{t('baoCaonhapXuatTon.viewDetail')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {phieuList.map((p) => (
-                  <tr key={p.id} className="border-b border-border/60 hover:bg-muted/40 transition-colors">
-                    <td className="px-4 py-3 font-mono text-xs">{p.so_phieu}</td>
-                    <td className="px-4 py-3">{p.ngay}</td>
-                    <td className="px-4 py-3">
-                      <LoaiBadge loai={p.loai} />
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{p.ten_kho ?? '—'}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{p.loai === 'chuyển' ? (p.ten_kho_den ?? '—') : '—'}</td>
-                    <td className="px-4 py-3">
-                      <TrangThaiBadge status={p.trang_thai} />
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground max-w-[180px] truncate">{p.mo_ta ?? '—'}</td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => setViewingId(p.id)}
-                        className="text-primary hover:underline text-xs font-medium"
-                      >
-                        {t('baoCaonhapXuatTon.viewDetail')}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ReportTable
+            columns={[
+              { id: 'so', header: t('baoCaonhapXuatTon.chiTiet.soPhieu'), headerClassName: TH, className: 'font-mono text-xs', cell: (p: PhieuRow) => p.so_phieu, hideInCard: true },
+              { id: 'ngay', header: t('baoCaonhapXuatTon.chiTiet.ngay'), headerClassName: TH, cell: (p: PhieuRow) => p.ngay },
+              { id: 'loai', header: t('baoCaonhapXuatTon.chiTiet.loai'), headerClassName: TH, cell: (p: PhieuRow) => <LoaiBadge loai={p.loai} /> },
+              { id: 'kho', header: t('baoCaonhapXuatTon.chiTiet.kho'), headerClassName: TH, className: 'text-muted-foreground', cell: (p: PhieuRow) => p.ten_kho ?? '—' },
+              { id: 'khoDen', header: t('baoCaonhapXuatTon.chiTiet.khoDen'), headerClassName: TH, className: 'text-muted-foreground', cell: (p: PhieuRow) => (p.loai === 'chuyển' ? (p.ten_kho_den ?? '—') : '—') },
+              { id: 'tt', header: t('baoCaonhapXuatTon.chiTiet.trangThai'), headerClassName: TH, cell: (p: PhieuRow) => <TrangThaiBadge status={p.trang_thai} /> },
+              { id: 'moTa', header: t('baoCaonhapXuatTon.chiTiet.moTa'), headerClassName: TH, className: 'text-muted-foreground max-w-[180px] truncate', cell: (p: PhieuRow) => p.mo_ta ?? '—' },
+              {
+                id: 'xem',
+                header: t('baoCaonhapXuatTon.viewDetail'),
+                headerClassName: TH,
+                hideInCard: true,
+                cell: (p: PhieuRow) => (
+                  <button
+                    type="button"
+                    onClick={() => setViewingId(p.id)}
+                    className="text-primary hover:underline text-xs font-medium"
+                  >
+                    {t('baoCaonhapXuatTon.viewDetail')}
+                  </button>
+                ),
+              },
+            ]}
+            rows={phieuList}
+            getRowKey={(p) => p.id}
+            mobileMode="cards"
+            cardTitle={(p) => <span className="font-mono">{p.so_phieu}</span>}
+            onRowClick={isMobile ? (p) => setViewingId(p.id) : undefined}
+            className="w-full text-sm"
+            cellPadding="px-4 py-3"
+            headerRowClassName="bg-muted/50"
+            tbodyClassName="divide-y-0"
+            rowClassName={() => 'border-b border-border/60 hover:bg-muted/40 transition-colors'}
+          />
           </div>
         </div>
       </div>
