@@ -26,6 +26,7 @@ import { generateAssetBarcode } from '../utils/barcode';
 import BarcodeQRDisplay from './BarcodeQRDisplay';
 import CurrencyInput from '../../../../components/ui/CurrencyInput';
 import i18n from '../../../../lib/i18n';
+import { getTodayISO } from '../../../../lib/utils';
 const DEFAULT_VALUES: TaiSanFormValues = {
   ma_tai_san: '',
   ten_tai_san: '',
@@ -40,7 +41,7 @@ const DEFAULT_VALUES: TaiSanFormValues = {
   ma_barcode: '',
   id_nha_cung_cap: '',
   ten_nha_cung_cap: '',
-  ngay_nhap: new Date().toISOString().slice(0, 10),
+  ngay_nhap: getTodayISO(),
   nguyen_gia: undefined,
   ngay_bat_dau_trich_khau_hao: '',
   hinh_anh: '',
@@ -194,7 +195,7 @@ const TaiSanForm: React.FC<Props> = ({ initialData, onClose }) => {
         ghi_chu: initialData.ghi_chu ?? '',
       });
     } else {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getTodayISO();
       reset({ ...DEFAULT_VALUES, ngay_nhap: today, ngay_bat_dau_trich_khau_hao: today });
     }
   }, [initialData, reset]);

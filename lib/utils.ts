@@ -50,9 +50,19 @@ export function getLanguage(): string {
   return 'vi'
 }
 
-/** Tạo dayjs instance đã áp timezone từ cài đặt */
+const NGAY_THUAN = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Tạo dayjs instance đã áp timezone từ cài đặt.
+ *
+ * Ngày thuần `YYYY-MM-DD` (cột `date` của Postgres) hiểu là ngày đó THEO MÚI GIỜ CÀI ĐẶT:
+ * `dayjs('2026-01-01')` parse theo múi giờ TRÌNH DUYỆT rồi mới đổi sang múi cài đặt — máy
+ * để múi giờ khác VN (đi công tác, Windows cài sai) là hiện lệch sang ngày hôm trước.
+ */
 function toTz(value: string | Date | dayjs.Dayjs): dayjs.Dayjs {
-  return dayjs(value).tz(getTimezone())
+  const tz = getTimezone()
+  if (typeof value === 'string' && NGAY_THUAN.test(value)) return dayjs.tz(value, tz)
+  return dayjs(value).tz(tz)
 }
 
 /** dayjs "bây giờ" theo timezone từ cài đặt */

@@ -22,13 +22,13 @@ import { TRANG_THAI, TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { TRANG_THAI_OPTIONS, getHangMucLabel } from '../core/constants';
 import { thongTinDuyet } from '../core/duyet';
 import { chuanHoaSoKm, chuanHoaSoLit, donGiaMoiLit, laLoaiNhienLieu } from '../core/nhien-lieu';
-import { formatCurrency } from '../../../../lib/utils';
+import { formatCurrency, getTodayISO } from '../../../../lib/utils';
 import type { PhieuBaoTriSuaChua } from '../core/types';
 import type { LoaiChiPhi } from '../../thiet-lap-tai-san/core/types';
 import type { TFunction } from 'i18next';
 
 const DEFAULT_VALUES: PhieuBaoTriSuaChuaFormValues = {
-  ngay: new Date().toISOString().slice(0, 10),
+  ngay: getTodayISO(),
   id_chi_nhanh: '',
   id_tai_san: '',
   id_hang_muc: '',

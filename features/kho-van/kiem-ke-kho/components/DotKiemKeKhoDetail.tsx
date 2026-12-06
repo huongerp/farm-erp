@@ -1,7 +1,6 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ClipboardCheck, List, CheckCircle, Printer, Power, RefreshCw, FileText, X, Calendar, User, Warehouse, BarChart3, CalendarClock } from 'lucide-react';
+import { ClipboardCheck, List, CheckCircle, Printer, Power, RefreshCw, FileText, Calendar, User, Warehouse, BarChart3, CalendarClock } from 'lucide-react';
 import GenericDrawer, { DRAWER_WIDTH_KIEM_KE_KHO } from '../../../../components/shared/GenericDrawer';
 import DetailSection from '../../../../components/shared/DetailSection';
 import DetailField from '../../../../components/shared/DetailField';
@@ -14,6 +13,7 @@ import Button from '../../../../components/ui/Button';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
 import { formatDate, formatDateTimeShort, cn } from '../../../../lib/utils';
+import Modal from '../../../../components/shared/Modal';
 import { getStatusBadgeClass } from '../../../../lib/status-badge';
 import { useAuthStore } from '../../../../store/useStore';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
@@ -518,62 +518,31 @@ const DotKiemKeKhoDetail: React.FC<Props> = ({
         chiTiet={chiTiet}
       />
 
-      <AnimatePresence>
-        {ghiChuOpen && (
+      <Modal
+        open={ghiChuOpen}
+        onClose={() => setGhiChuOpen(false)}
+        closeDisabled={updateDotMutation.isPending}
+        title={t('kiemKeKho.detail.ghiChuDialogTitle')}
+        footer={
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => !updateDotMutation.isPending && setGhiChuOpen(false)}
-              className="fixed inset-0 z-[60] bg-black/20 backdrop-blur-md"
-            />
-            <div className="fixed inset-0 z-[61] flex items-center justify-center p-4 pointer-events-none">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                onClick={(e) => e.stopPropagation()}
-                className={cn(
-                  'w-full min-w-[min(100%,28rem)] max-w-lg bg-card rounded-2xl shadow-2xl border border-border pointer-events-auto flex flex-col'
-                )}
-              >
-                <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-                  <h3 className="text-sm font-semibold text-foreground">
-                    {t('kiemKeKho.detail.ghiChuDialogTitle')}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => !updateDotMutation.isPending && setGhiChuOpen(false)}
-                    disabled={updateDotMutation.isPending}
-                    className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-50"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-                <div className="p-5">
-                  <Textarea
-                    label=""
-                    value={ghiChuValue}
-                    onChange={(e) => setGhiChuValue(e.target.value)}
-                    placeholder={t('kiemKeKho.form.ghiChuPlaceholder')}
-                    rows={4}
-                    className="resize-none"
-                  />
-                </div>
-                <div className="flex justify-end gap-3 px-5 py-4 border-t border-border">
-                  <Button variant="outline" onClick={() => setGhiChuOpen(false)} disabled={updateDotMutation.isPending}>
-                    {t('common.cancel')}
-                  </Button>
-                  <Button onClick={handleSaveGhiChu} isLoading={updateDotMutation.isPending}>
-                    {t('common.save')}
-                  </Button>
-                </div>
-              </motion.div>
-            </div>
+            <Button variant="outline" onClick={() => setGhiChuOpen(false)} disabled={updateDotMutation.isPending}>
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={handleSaveGhiChu} isLoading={updateDotMutation.isPending}>
+              {t('common.save')}
+            </Button>
           </>
-        )}
-      </AnimatePresence>
+        }
+      >
+        <Textarea
+          label=""
+          value={ghiChuValue}
+          onChange={(e) => setGhiChuValue(e.target.value)}
+          placeholder={t('kiemKeKho.form.ghiChuPlaceholder')}
+          rows={4}
+          className="resize-none"
+        />
+      </Modal>
     </GenericDrawer>
   );
 };

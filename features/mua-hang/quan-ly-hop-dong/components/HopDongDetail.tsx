@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FileText, Edit, Trash2, RefreshCw, X, Wallet, Images, ZoomIn, ChevronLeft, ChevronRight } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
 import Combobox from '../../../../components/ui/Combobox';
@@ -407,75 +408,48 @@ const HopDongDetail: React.FC<Props> = ({
         </div>
       </GenericDrawer>
 
-      <AnimatePresence>
-        {showStatusPopup && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-            onClick={() => setShowStatusPopup(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
+      <Modal
+        open={showStatusPopup}
+        onClose={() => setShowStatusPopup(false)}
+        closeDisabled={statusMutation.isPending}
+        size="COMPACT"
+        title={t('hopDong.detail.statusDialogTitle')}
+        subtitle={data.ma_hop_dong}
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => setShowStatusPopup(false)}
+              className="border border-border text-muted-foreground"
             >
-              <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-lg font-semibold text-foreground">{t('hopDong.detail.statusDialogTitle')}</h3>
-                  <button
-                    type="button"
-                    onClick={() => setShowStatusPopup(false)}
-                    className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                    aria-label={t('common.close')}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">{data.ma_hop_dong}</p>
-              </div>
-              <div className="px-6 py-4 space-y-4">
-                <Combobox
-                  label={t('hopDong.form.trangThai')}
-                  options={trangThaiOptions}
-                  value={statusDraft}
-                  onChange={(v) => setStatusDraft(v as typeof statusDraft)}
-                  required
-                />
-                <Textarea
-                  label={t('hopDong.detail.statusDialogGhiChu')}
-                  placeholder={t('hopDong.detail.statusDialogGhiChuPlaceholder')}
-                  value={ghiChuDraft}
-                  onChange={(e) => setGhiChuDraft(e.target.value)}
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
-              <div className="px-6 pb-6 flex justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => setShowStatusPopup(false)}
-                  className="border border-border text-muted-foreground"
-                >
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  onClick={submitStatus}
-                  disabled={statusMutation.isPending}
-                  className="bg-primary text-white"
-                >
-                  {t('hopDong.detail.statusDialogSave')}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              onClick={submitStatus}
+              disabled={statusMutation.isPending}
+              className="bg-primary text-white"
+            >
+              {t('hopDong.detail.statusDialogSave')}
+            </Button>
+          </>
+        }
+      >
+        <Combobox
+          label={t('hopDong.form.trangThai')}
+          options={trangThaiOptions}
+          value={statusDraft}
+          onChange={(v) => setStatusDraft(v as typeof statusDraft)}
+          required
+        />
+        <Textarea
+          label={t('hopDong.detail.statusDialogGhiChu')}
+          placeholder={t('hopDong.detail.statusDialogGhiChuPlaceholder')}
+          value={ghiChuDraft}
+          onChange={(e) => setGhiChuDraft(e.target.value)}
+          rows={3}
+          className="resize-none"
+        />
+      </Modal>
 
       <HopDongChiTietModal
         open={ctModalOpen}

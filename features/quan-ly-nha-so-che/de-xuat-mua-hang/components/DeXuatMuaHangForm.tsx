@@ -35,7 +35,7 @@ import FormDrawerFooter from '../../../../components/shared/FormDrawerFooter';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
 import SubTable, { type SubTableColumn } from '../../../../components/shared/sub-table/SubTable';
 import SubTableActionButton from '../../../../components/shared/sub-table/SubTableActionButton';
-import { cn, formatNumberVN } from '../../../../lib/utils';
+import { cn, formatNumberVN, getTodayISO } from '../../../../lib/utils';
 import { dongDeXuatDoDang } from '../../../../lib/de-xuat-chi-tiet';
 import { useKhoBienThe } from '../../kho-bien-the/KhoBienTheProvider';
 import { useFarmTonKhoPTTheoKho } from '../../ton-kho-phan-thuoc/hooks/use-farm-ton-kho-pt';
@@ -223,7 +223,7 @@ const DeXuatMuaHangForm: React.FC<Props> = ({ khoList, employees, initialData, o
         })),
       });
     } else if (isCopy) {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getTodayISO();
       reset({
         so_phieu: '',
         ngay: todayStr,
@@ -245,7 +245,7 @@ const DeXuatMuaHangForm: React.FC<Props> = ({ khoList, employees, initialData, o
       });
       // Không gọi RPC khi mở form (tránh tốn số). Mã phiếu sinh khi bấm Lưu.
     } else {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getTodayISO();
       reset({
         ...DEFAULT_FORM_VALUES,
         so_phieu: '',

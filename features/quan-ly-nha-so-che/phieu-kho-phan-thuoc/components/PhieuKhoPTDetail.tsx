@@ -23,6 +23,7 @@ import { toast } from 'sonner';
 import Button from '../../../../components/ui/Button';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
+import Modal from '../../../../components/shared/Modal';
 import { cn } from '../../../../lib/utils';
 import type { PhieuKhoPT, LoaiPhieuKhoPT, TrangThaiPhieuKhoPT } from '../core/types';
 
@@ -540,108 +541,104 @@ const PhieuKhoPTDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
         />
       )}
 
-      {showDuyetPopup && (
-        <div role="presentation" className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50" onClick={() => setShowDuyetPopup(false)}>
-          <div
-            role="presentation"
-            className="bg-card border border-border rounded-xl shadow-xl max-w-md w-full p-5 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-semibold text-foreground">{t('phieuKhoPhanThuoc.approveDialog.title')}</h3>
-
-            {isDaQuyetDinh && (
-              <div className="flex gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-200">
-                <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                <p>{t('phieuKhoPhanThuoc.approveDialog.redecideWarning', { status: statusLabel })}</p>
-              </div>
-            )}
-
-            <div
-              className={cn(
-                'grid gap-2.5',
-                luaChonDuyetPT(data.trang_thai).length > 2 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
-              )}
+      <Modal
+        open={showDuyetPopup}
+        onClose={() => setShowDuyetPopup(false)}
+        size="COMPACT"
+        title={t('phieuKhoPhanThuoc.approveDialog.title')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setShowDuyetPopup(false)} className="border border-border">
+              {BTN_CLOSE()}
+            </Button>
+            <Button
+              onClick={submitDuyet}
+              disabled={updateTrangThaiMutation.isPending || duyetOption === data.trang_thai}
+              className="bg-primary text-white shadow-lg hover:bg-primary/90"
             >
-              {luaChonDuyetPT(data.trang_thai).map((value) => {
-                const selected = duyetOption === value;
-                const color = value === 'Đã duyệt' ? 'emerald' : value === 'Không duyệt' ? 'rose' : 'amber';
-                const icon =
-                  value === 'Đã duyệt' ? (
-                    <CheckCircle size={15} />
-                  ) : value === 'Không duyệt' ? (
-                    <XCircle size={15} />
-                  ) : (
-                    <RotateCcw size={15} />
-                  );
-                const label =
-                  value === 'Đã duyệt'
-                    ? t('phieuKhoPhanThuoc.approveDialog.approveButton')
-                    : value === 'Không duyệt'
-                      ? t('phieuKhoPhanThuoc.approveDialog.rejectButton')
-                      : t('phieuKhoPhanThuoc.approveDialog.pendingButton');
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setDuyetOption(value)}
-                    className={cn(
-                      'flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-all duration-150 cursor-pointer',
-                      selected &&
-                        color === 'emerald' &&
-                        'border-emerald-500/60 bg-emerald-50 text-emerald-700 shadow-sm dark:bg-emerald-950/25 dark:text-emerald-400 dark:border-emerald-700/50',
-                      selected &&
-                        color === 'rose' &&
-                        'border-rose-500/60 bg-rose-50 text-rose-700 shadow-sm dark:bg-rose-950/25 dark:text-rose-400 dark:border-rose-700/50',
-                      selected &&
-                        color === 'amber' &&
-                        'border-amber-500/60 bg-amber-50 text-amber-700 shadow-sm dark:bg-amber-950/25 dark:text-amber-400 dark:border-amber-700/50',
-                      !selected && 'border-border bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'shrink-0',
-                        selected && color === 'emerald' && 'text-emerald-600 dark:text-emerald-400',
-                        selected && color === 'rose' && 'text-rose-600 dark:text-rose-400',
-                        selected && color === 'amber' && 'text-amber-600 dark:text-amber-400',
-                        !selected && 'text-muted-foreground/60'
-                      )}
-                    >
-                      {icon}
-                    </span>
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <Textarea
-              label={t('phieuKhoPhanThuoc.approveDialog.note')}
-              placeholder={
-                isDaQuyetDinh
-                  ? t('phieuKhoPhanThuoc.approveDialog.notePlaceholderRequired')
-                  : t('phieuKhoPhanThuoc.approveDialog.notePlaceholder')
-              }
-              value={duyetGhiChu}
-              onChange={(e) => setDuyetGhiChu(e.target.value)}
-              rows={3}
-            />
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <Button variant="ghost" onClick={() => setShowDuyetPopup(false)} className="border border-border">
-                {BTN_CLOSE()}
-              </Button>
-              <Button
-                onClick={submitDuyet}
-                disabled={updateTrangThaiMutation.isPending || duyetOption === data.trang_thai}
-                className="bg-primary text-white shadow-lg hover:bg-primary/90"
-              >
-                {updateTrangThaiMutation.isPending ? '...' : t('phieuKhoPhanThuoc.approveDialog.submit')}
-              </Button>
-            </div>
+              {updateTrangThaiMutation.isPending ? '...' : t('phieuKhoPhanThuoc.approveDialog.submit')}
+            </Button>
+          </>
+        }
+      >
+        {isDaQuyetDinh && (
+          <div className="flex gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-200">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p>{t('phieuKhoPhanThuoc.approveDialog.redecideWarning', { status: statusLabel })}</p>
           </div>
+        )}
+
+        <div
+          className={cn(
+            'grid gap-2.5',
+            luaChonDuyetPT(data.trang_thai).length > 2 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
+          )}
+        >
+          {luaChonDuyetPT(data.trang_thai).map((value) => {
+            const selected = duyetOption === value;
+            const color = value === 'Đã duyệt' ? 'emerald' : value === 'Không duyệt' ? 'rose' : 'amber';
+            const icon =
+              value === 'Đã duyệt' ? (
+                <CheckCircle size={15} />
+              ) : value === 'Không duyệt' ? (
+                <XCircle size={15} />
+              ) : (
+                <RotateCcw size={15} />
+              );
+            const label =
+              value === 'Đã duyệt'
+                ? t('phieuKhoPhanThuoc.approveDialog.approveButton')
+                : value === 'Không duyệt'
+                  ? t('phieuKhoPhanThuoc.approveDialog.rejectButton')
+                  : t('phieuKhoPhanThuoc.approveDialog.pendingButton');
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setDuyetOption(value)}
+                className={cn(
+                  'flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-all duration-150 cursor-pointer',
+                  selected &&
+                    color === 'emerald' &&
+                    'border-emerald-500/60 bg-emerald-50 text-emerald-700 shadow-sm dark:bg-emerald-950/25 dark:text-emerald-400 dark:border-emerald-700/50',
+                  selected &&
+                    color === 'rose' &&
+                    'border-rose-500/60 bg-rose-50 text-rose-700 shadow-sm dark:bg-rose-950/25 dark:text-rose-400 dark:border-rose-700/50',
+                  selected &&
+                    color === 'amber' &&
+                    'border-amber-500/60 bg-amber-50 text-amber-700 shadow-sm dark:bg-amber-950/25 dark:text-amber-400 dark:border-amber-700/50',
+                  !selected && 'border-border bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                )}
+              >
+                <span
+                  className={cn(
+                    'shrink-0',
+                    selected && color === 'emerald' && 'text-emerald-600 dark:text-emerald-400',
+                    selected && color === 'rose' && 'text-rose-600 dark:text-rose-400',
+                    selected && color === 'amber' && 'text-amber-600 dark:text-amber-400',
+                    !selected && 'text-muted-foreground/60'
+                  )}
+                >
+                  {icon}
+                </span>
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
+
+        <Textarea
+          label={t('phieuKhoPhanThuoc.approveDialog.note')}
+          placeholder={
+            isDaQuyetDinh
+              ? t('phieuKhoPhanThuoc.approveDialog.notePlaceholderRequired')
+              : t('phieuKhoPhanThuoc.approveDialog.notePlaceholder')
+          }
+          value={duyetGhiChu}
+          onChange={(e) => setDuyetGhiChu(e.target.value)}
+          rows={3}
+        />
+      </Modal>
       {showTraoDoi && (
         <TraoDoiDialog
           tenDong={data.so_phieu}

@@ -1,7 +1,7 @@
 /** Xuất danh sách đăng ký nhận hàng: map phẳng + định nghĩa cột (cùng khuôn thu-hoach). */
 import type { TFunction } from 'i18next';
 import type { ExportColumn } from '../../../../components/shared/LazyExportDialog';
-import { formatDateTimeShort, formatYmdToDisplay } from '../../../../lib/utils';
+import { formatDateTimeShort, formatYmdToDisplay, getTodayISO } from '../../../../lib/utils';
 import type { DangKyNhanHang } from '../core/types';
 import { soPhutRaQuaGio, soPhutTrongFarm, soPhutVaoTre } from '../core/thoi-gian';
 import i18n from '../../../../lib/i18n';
@@ -67,4 +67,4 @@ export function getExportColumnsDangKyNhanHang(t: TFunction): ExportColumn[] {
 }
 
 export const exportFileNameDangKyNhanHang = () =>
-  `dang-ky-nhan-hang-${new Date().toISOString().slice(0, 10)}`;
+  `dang-ky-nhan-hang-${getTodayISO()}`;

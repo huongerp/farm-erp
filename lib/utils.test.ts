@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   parseFormattedNumber,
   formatNumberVN,
@@ -8,6 +8,9 @@ import {
   formatDateShort,
   formatYmdToDisplay,
   formatDateVietnameseLong,
+  formatDateTime,
+  formatDateForInput,
+  getTodayISO,
 } from './utils';
 
 describe('parseFormattedNumber', () => {
@@ -91,6 +94,40 @@ describe('formatDate / formatDateShort', () => {
     // 2024-06-15T10:00:00Z = 2024-06-15 17:00 giờ VN — cùng ngày, tránh lệch múi giờ ở biên ngày.
     expect(formatDate('2024-06-15T10:00:00Z')).toBe('15/06/2024');
     expect(formatDateShort('2024-06-15T10:00:00Z')).toBe('15/06');
+  });
+
+  it('mốc UTC lúc tối muộn đã sang ngày hôm sau theo giờ VN', () => {
+    // 2026-12-05T20:30Z = 03:30 sáng 06/12 giờ VN — toLocaleDateString/ toISOString sẽ ra 05/12.
+    expect(formatDate('2026-12-05T20:30:00Z')).toBe('06/12/2026');
+    expect(formatDateTime('2026-12-05T20:30:00Z')).toBe('06/12/2026 03:30');
+  });
+
+  describe('ngày thuần YYYY-MM-DD không lệch khi máy để múi giờ khác', () => {
+    const tzGoc = process.env.TZ;
+    afterEach(() => {
+      process.env.TZ = tzGoc;
+    });
+
+    it.each(['America/New_York', 'Pacific/Kiritimati', 'UTC'])('máy ở %s', (tz) => {
+      process.env.TZ = tz;
+      expect(formatDate('2026-01-01')).toBe('01/01/2026');
+      expect(formatDate('2026-12-31')).toBe('31/12/2026');
+      expect(formatDateForInput('2026-03-01')).toBe('2026-03-01');
+    });
+  });
+});
+
+describe('getTodayISO', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('lấy ngày theo giờ VN chứ không theo UTC (new Date().toISOString() sai từ 0h–7h)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-05T18:00:00Z')); // 01:00 sáng 06/12 giờ VN
+    expect(getTodayISO()).toBe('2026-12-06');
+    vi.setSystemTime(new Date('2026-12-05T16:59:00Z')); // 23:59 tối 05/12 giờ VN
+    expect(getTodayISO()).toBe('2026-12-05');
   });
 });
 

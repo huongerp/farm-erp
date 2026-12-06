@@ -14,7 +14,16 @@ export const DIALOG_SIZE = {
   MEDIUM: 'max-w-lg',
   /** Nội dung nhiều: import, upload, phê duyệt (comment, lịch sử) */
   LARGE: 'max-w-2xl',
+  /** Bảng chọn nhiều dòng (tạo danh sách kiểm kê…) */
+  XLARGE: 'max-w-3xl',
 } as const;
+
+/**
+ * Z-index của Modal dùng chung (components/shared/Modal.tsx): trên mọi drawer
+ * (DRAWER_Z_BASE 60 + 2×stackLevel, modal-drawer +5), dưới ConfirmDialog (z-100) và
+ * dropdown portal của Combobox/MultiSelect (z-9999).
+ */
+export const MODAL_Z_INDEX = 80;
 
 // ========== DRAWER (slide từ phải) – Form & Detail cùng kích thước, chuẩn theo drawer nhân viên ==========
 /** Drawer Form và Detail: cùng 48rem (768px) */

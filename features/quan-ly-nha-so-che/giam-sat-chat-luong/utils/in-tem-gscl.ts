@@ -7,7 +7,7 @@
  */
 import { taoQrDataUrl } from '../../../../components/shared/QrCodeImage';
 import i18n from '../../../../lib/i18n';
-import { formatYmdToDisplay } from '../../../../lib/utils';
+import { formatYmdToDisplay, getTodayISO } from '../../../../lib/utils';
 import { bocCucTem, type CaiDatTem } from '../core/mau-tem';
 import { taoUrlQrTem } from '../core/qr';
 import { HINH_CHUOI_SVG } from './hinh-chuoi';
@@ -44,7 +44,7 @@ export const TEM_MAU: TemGscl = {
   soPhieu: '001-10-04',
   stt: 3,
   tongThung: 10,
-  ngay: new Date().toISOString().slice(0, 10),
+  ngay: getTodayISO(),
   farm: 'Farm Chư Prông',
   thanhPham: 'Chuối A1 — 13kg',
   cayHang: 'C-12',

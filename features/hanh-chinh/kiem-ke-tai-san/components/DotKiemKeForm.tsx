@@ -18,12 +18,13 @@ import { useAssetStorageLocations } from '../../thiet-lap-tai-san/hooks/use-noi-
 import { useEmployeesRefQuery } from '@/lib/hooks/use-ref-queries';
 import { useAuthStore } from '../../../../store/useStore';
 import type { DotKiemKe } from '../core/types';
+import { getTodayISO } from '../../../../lib/utils';
 
 const DEFAULT_VALUES: DotKiemKeFormValues = {
   ma_dot: '',
   ten_dot: '',
-  ngay_bat_dau: new Date().toISOString().slice(0, 10),
-  ngay_ket_thuc: new Date().toISOString().slice(0, 10),
+  ngay_bat_dau: getTodayISO(),
+  ngay_ket_thuc: getTodayISO(),
   id_nguoi_phu_trach: '',
   id_nhom: [],
   id_noi_luu: [],

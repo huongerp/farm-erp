@@ -2,12 +2,11 @@ import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
 import Input from '../../../../components/ui/Input';
 import Textarea from '../../../../components/ui/Textarea';
 import Combobox from '../../../../components/ui/Combobox';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import { hopDongChiTietLineSchema, type HopDongChiTietLineValues } from '../core/schema';
 import type { HopDongChiTiet } from '../core/types';
 import type { Branch } from '../../../he-thong/chi-nhanh/core/types';
@@ -104,88 +103,58 @@ const HopDongChiTietModal: React.FC<Props> = ({
     .map((b) => ({ value: b.id, label: b.ten_chi_nhanh }));
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-          onClick={onClose}
-        >
-          <motion.div
-            initial={{ scale: 0.96, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.96, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="bg-card rounded-2xl border border-border shadow-2xl max-w-lg w-full overflow-hidden max-h-[90dvh] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-5 pt-4 pb-3 border-b border-border bg-muted/30 shrink-0">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-lg font-semibold text-foreground">
-                  {initial?.id ? t('hopDong.chiTiet.editTitle') : t('hopDong.chiTiet.addTitle')}
-                </h3>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                  aria-label={t('common.close')}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            </div>
-            <FormProvider {...form}>
-              <form
-                onSubmit={handleSubmit(submit)}
-                className="px-5 py-4 space-y-3 overflow-y-auto flex-1 min-h-0"
-              >
-                <Input
-                  label={t('hopDong.form.ctNgay')}
-                  type="date"
-                  required
-                  error={errors.ngay?.message}
-                  {...register('ngay')}
-                />
-                <Input
-                  label={t('hopDong.form.ctTenDot')}
-                  required
-                  error={errors.ten_dot?.message}
-                  {...register('ten_dot')}
-                />
-                <DotThanhToanFields donGia={donGia} cocConLai={cocConLai} />
-                <Controller
-                  name="id_chi_nhanh"
-                  control={control}
-                  render={({ field }) => (
-                    <Combobox
-                      label={t('hopDong.form.ctChiNhanh')}
-                      placeholder={t('hopDong.form.ctChiNhanhPlaceholder')}
-                      options={chiNhanhOptions}
-                      value={field.value ?? ''}
-                      onChange={field.onChange}
-                      error={errors.id_chi_nhanh?.message}
-                      required
-                    />
-                  )}
-                />
-                <Textarea label={t('hopDong.form.ctGhiChu')} rows={2} {...register('ghi_chu')} />
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="ghost" onClick={onClose} className="border border-border">
-                    {t('common.cancel')}
-                  </Button>
-                  <Button type="submit" disabled={isLoading} className="bg-primary text-white">
-                    {t('common.save')}
-                  </Button>
-                </div>
-              </form>
-            </FormProvider>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Modal
+      open={open}
+      onClose={onClose}
+      closeDisabled={isLoading}
+      title={initial?.id ? t('hopDong.chiTiet.editTitle') : t('hopDong.chiTiet.addTitle')}
+      onSubmit={handleSubmit(submit)}
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose} className="border border-border">
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" disabled={isLoading} className="bg-primary text-white">
+            {t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      <FormProvider {...form}>
+        <div className="space-y-3">
+          <Input
+            label={t('hopDong.form.ctNgay')}
+            type="date"
+            required
+            error={errors.ngay?.message}
+            {...register('ngay')}
+          />
+          <Input
+            label={t('hopDong.form.ctTenDot')}
+            required
+            error={errors.ten_dot?.message}
+            {...register('ten_dot')}
+          />
+          <DotThanhToanFields donGia={donGia} cocConLai={cocConLai} />
+          <Controller
+            name="id_chi_nhanh"
+            control={control}
+            render={({ field }) => (
+              <Combobox
+                label={t('hopDong.form.ctChiNhanh')}
+                placeholder={t('hopDong.form.ctChiNhanhPlaceholder')}
+                options={chiNhanhOptions}
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                error={errors.id_chi_nhanh?.message}
+                required
+              />
+            )}
+          />
+          <Textarea label={t('hopDong.form.ctGhiChu')} rows={2} {...register('ghi_chu')} />
+        </div>
+      </FormProvider>
+    </Modal>
   );
 };
 

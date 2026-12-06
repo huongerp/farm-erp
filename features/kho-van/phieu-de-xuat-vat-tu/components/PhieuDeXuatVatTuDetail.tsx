@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { FileText, Calendar, Warehouse, User, UserCheck, Package, CheckCircle, Printer, X, Copy, ShoppingCart, Hourglass } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
 import type { PhieuDeXuatVatTu, PhieuDeXuatVatTuChiTiet } from '../core/types';
@@ -367,96 +368,59 @@ const PhieuDeXuatVatTuDetail: React.FC<Props> = ({
     </GenericDrawer>
 
       {/* Popup phê duyệt: Không duyệt / Đợi duyệt / Đã duyệt + ghi chú */}
-      <AnimatePresence>
-        {showApprovePopup && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      <Modal
+        open={showApprovePopup}
+        onClose={() => setShowApprovePopup(false)}
+        title={t('phieuDeXuatVatTu.detail.approveDialogTitle')}
+        subtitle={data.so_phieu}
+        footer={
+          <Button
+            variant="ghost"
             onClick={() => setShowApprovePopup(false)}
+            className="text-muted-foreground hover:text-foreground"
           >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="bg-card rounded-2xl border border-border shadow-2xl max-w-lg w-full overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="text-lg font-semibold text-foreground">
-                      {t('phieuDeXuatVatTu.detail.approveDialogTitle')}
-                    </h3>
-                    <p className="text-sm text-muted-foreground mt-0.5 truncate">{data.so_phieu}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowApprovePopup(false)}
-                    className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shrink-0"
-                    aria-label={t('common.close')}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-              </div>
+            {t('common.cancel')}
+          </Button>
+        }
+      >
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+            {t('phieuDeXuatVatTu.detail.approveDialogResult')}
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            <ApproveOption
+              label={t('phieuDeXuatVatTu.status.approved')}
+              icon={<CheckCircle size={14} />}
+              iconWrapClass="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+              buttonClass="border-emerald-500/25 bg-emerald-500/[0.04] text-emerald-800 dark:text-emerald-200 hover:border-emerald-500/45 hover:bg-emerald-500/10"
+              onClick={() => submitApprove(TRANG_THAI_DA_DUYET)}
+            />
+            <ApproveOption
+              label={t('phieuDeXuatVatTu.status.waiting')}
+              icon={<Hourglass size={14} />}
+              iconWrapClass="bg-sky-500/15 text-sky-600 dark:text-sky-400"
+              buttonClass="border-sky-500/25 bg-sky-500/[0.04] text-sky-800 dark:text-sky-200 hover:border-sky-500/45 hover:bg-sky-500/10"
+              onClick={() => submitApprove(TRANG_THAI_DOI_DUYET)}
+            />
+            <ApproveOption
+              label={t('phieuDeXuatVatTu.status.rejected')}
+              icon={<X size={14} />}
+              iconWrapClass="bg-rose-500/15 text-rose-600 dark:text-rose-400"
+              buttonClass="border-rose-500/25 bg-rose-500/[0.04] text-rose-800 dark:text-rose-200 hover:border-rose-500/45 hover:bg-rose-500/10"
+              onClick={() => submitApprove(TRANG_THAI_KHONG_DUYET)}
+            />
+          </div>
+        </div>
 
-              <div className="px-6 py-5 space-y-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-                    {t('phieuDeXuatVatTu.detail.approveDialogResult')}
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    <ApproveOption
-                      label={t('phieuDeXuatVatTu.status.approved')}
-                      icon={<CheckCircle size={14} />}
-                      iconWrapClass="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                      buttonClass="border-emerald-500/25 bg-emerald-500/[0.04] text-emerald-800 dark:text-emerald-200 hover:border-emerald-500/45 hover:bg-emerald-500/10"
-                      onClick={() => submitApprove(TRANG_THAI_DA_DUYET)}
-                    />
-                    <ApproveOption
-                      label={t('phieuDeXuatVatTu.status.waiting')}
-                      icon={<Hourglass size={14} />}
-                      iconWrapClass="bg-sky-500/15 text-sky-600 dark:text-sky-400"
-                      buttonClass="border-sky-500/25 bg-sky-500/[0.04] text-sky-800 dark:text-sky-200 hover:border-sky-500/45 hover:bg-sky-500/10"
-                      onClick={() => submitApprove(TRANG_THAI_DOI_DUYET)}
-                    />
-                    <ApproveOption
-                      label={t('phieuDeXuatVatTu.status.rejected')}
-                      icon={<X size={14} />}
-                      iconWrapClass="bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                      buttonClass="border-rose-500/25 bg-rose-500/[0.04] text-rose-800 dark:text-rose-200 hover:border-rose-500/45 hover:bg-rose-500/10"
-                      onClick={() => submitApprove(TRANG_THAI_KHONG_DUYET)}
-                    />
-                  </div>
-                </div>
-
-                <Textarea
-                  label={t('phieuDeXuatVatTu.detail.approveDialogNote')}
-                  placeholder={t('phieuDeXuatVatTu.detail.approveDialogNotePlaceholder')}
-                  value={approveGhiChu}
-                  onChange={(e) => setApproveGhiChu(e.target.value)}
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
-
-              <div className="px-6 py-4 border-t border-border bg-muted/20 flex justify-end">
-                <Button
-                  variant="ghost"
-                  onClick={() => setShowApprovePopup(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {t('common.cancel')}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <Textarea
+          label={t('phieuDeXuatVatTu.detail.approveDialogNote')}
+          placeholder={t('phieuDeXuatVatTu.detail.approveDialogNotePlaceholder')}
+          value={approveGhiChu}
+          onChange={(e) => setApproveGhiChu(e.target.value)}
+          rows={3}
+          className="resize-none"
+        />
+      </Modal>
       <AnimatePresence>
         {traoDoiDong && (
           <TraoDoiDialog

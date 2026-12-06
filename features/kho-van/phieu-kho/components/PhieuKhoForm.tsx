@@ -11,7 +11,7 @@ import Combobox from '../../../../components/ui/Combobox';
 import { PhieuKhoFormValues, phieuKhoSchema, filterPhieuKhoChiTietForSave } from '../core/schema';
 import type { PhieuKho, LoaiPhieuKhoTab } from '../core/types';
 import { LOAI_TAB_TO_DB } from '../core/types';
-import { formatNumberVN } from '../../../../lib/utils';
+import { formatNumberVN, getTodayISO } from '../../../../lib/utils';
 import type { Kho } from '../../danh-sach-kho/core/types';
 import type { HangHoa } from '../../danh-sach-hang-hoa/core/types';
 import type { HangHoaRefLite } from '../../danh-sach-hang-hoa/services/hang-hoa-service';
@@ -60,7 +60,7 @@ interface Props {
   stackLevel?: number;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => getTodayISO();
 /** Mặc định ỔN ĐỊNH khi danh mục hàng chưa tải: `= []` tạo mảng mới mỗi render → hangHoaMap mới →
  * effect reset chạy lại → useWatch setState → lặp vô hạn (Maximum update depth exceeded). */
 const HANG_HOA_RONG: HangHoaRefLite[] = [];

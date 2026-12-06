@@ -5,6 +5,7 @@ import { JobLevel } from '../core/types';
 import { useJobLevelStore } from '../store/useJobLevelStore';
 import GenericTable from '../../../../components/shared/GenericTable';
 import { TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
+import { formatDate } from '../../../../lib/utils';
 
 interface Props {
   data: JobLevel[];
@@ -62,7 +63,7 @@ const JobLevelTable: React.FC<Props> = ({ data, isLoading, onEdit, onDelete, onS
         case 'tg_cap_nhat':
             return (
                 <span className="text-body-sm text-muted-foreground">
-                    {item.tg_cap_nhat ? new Date(item.tg_cap_nhat).toLocaleDateString('vi-VN') : '—'}
+                    {item.tg_cap_nhat ? formatDate(item.tg_cap_nhat) : '—'}
                 </span>
             );
         case 'actions':

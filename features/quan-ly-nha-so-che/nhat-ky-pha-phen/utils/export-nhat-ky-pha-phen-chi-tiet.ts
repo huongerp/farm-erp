@@ -1,7 +1,7 @@
 /** Xuất tab Chi tiết: mỗi lần pha một dòng. */
 import type { TFunction } from 'i18next';
 import type { ExportColumn } from '../../../../components/shared/LazyExportDialog';
-import { formatYmdToDisplay } from '../../../../lib/utils';
+import { formatYmdToDisplay, getTodayISO } from '../../../../lib/utils';
 import type { NhatKyPhaPhenLanRow } from '../core/types';
 
 const so = (n: number | null) => (n == null ? '' : n);
@@ -38,4 +38,4 @@ export function getExportColumnsNhatKyPhaPhenChiTiet(t: TFunction): ExportColumn
 }
 
 export const exportFileNameNhatKyPhaPhenChiTiet = () =>
-  `nhat-ky-pha-phen-chi-tiet-${new Date().toISOString().slice(0, 10)}`;
+  `nhat-ky-pha-phen-chi-tiet-${getTodayISO()}`;

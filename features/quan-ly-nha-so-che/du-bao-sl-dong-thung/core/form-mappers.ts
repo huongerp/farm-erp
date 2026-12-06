@@ -2,6 +2,7 @@ import type { DuBaoTonNgay, FarmDuBaoSlDongThung } from './types';
 import type { DuBaoSlDongThungFormValues } from './schema';
 import type { DgdvCanMauNgay } from '../../danh-gia-dau-vao/services/danh-gia-dau-vao-tong-ngay.service';
 import { computeDuBaoSlDongThungKpi, type DuBaoSlDongThungKpiInput } from './kpi';
+import { getTodayISO } from '../../../../lib/utils';
 
 /** Mặc định phiếu mới (khách chốt 29/11/2026): tỷ lệ thu hồi 95%, quy cách 13 kg/thùng — cả KH và TT.
  *  TT chỉ quản trị sửa được; DB trigger `fn_du_bao_trg_mac_dinh_tt` (migration 109) cũng điền khi gửi 0. */
@@ -9,7 +10,7 @@ export const TY_LE_THU_HOI_MAC_DINH_PCT = 95;
 export const QUY_CACH_DONG_THUNG_MAC_DINH = 13;
 
 export function defaultFormValues(): DuBaoSlDongThungFormValues {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayISO();
   return {
     ngay: today,
     id_chi_nhanh: '',

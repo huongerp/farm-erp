@@ -3,12 +3,11 @@
  */
 import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { PackagePlus, X } from 'lucide-react';
+import { PackagePlus } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Combobox from '../../../../components/ui/Combobox';
 import Textarea from '../../../../components/ui/Textarea';
-import { cn } from '../../../../lib/utils';
+import Modal from '../../../../components/shared/Modal';
 import { useTaiSanList } from '../../danh-muc-tai-san/hooks/use-danh-muc-tai-san';
 import { useAssetStorageLocations } from '../../thiet-lap-tai-san/hooks/use-noi-luu';
 import { useAssetStatuses } from '../../thiet-lap-tai-san/hooks/use-trang-thai';
@@ -83,106 +82,61 @@ const ThemTaiSanThucTeDialog: React.FC<Props> = ({
     onClose();
   }, [isLoading, onClose]);
 
-  if (!open) return null;
-
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={handleClose}
-        className="fixed inset-0 z-[60] bg-black/20 backdrop-blur-md"
+    <Modal
+      open={open}
+      onClose={handleClose}
+      closeDisabled={isLoading}
+      icon={<PackagePlus size={18} />}
+      title={t('kiemKeTaiSan.themTaiSanThucTe')}
+      subtitle={t('kiemKeTaiSan.themTaiSanThucTeHint')}
+      footer={
+        <>
+          <Button variant="outline" onClick={handleClose} disabled={isLoading}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={handleConfirm} isLoading={isLoading} disabled={!id_tai_san} className="bg-primary text-white">
+            {t('kiemKeTaiSan.nhapKetQua.save')}
+          </Button>
+        </>
+      }
+    >
+      <Combobox
+        label={t('kiemKeTaiSan.store.taiSanCol')}
+        options={assetOptions}
+        value={id_tai_san || null}
+        onChange={(v) => setIdTaiSan(v ? String(v) : '')}
+        placeholder={t('kiemKeTaiSan.themTaiSanThucTe.placeholderTaiSan')}
       />
-      <div className="fixed inset-0 z-[61] flex items-center justify-center p-4 pointer-events-none">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          onClick={(e) => e.stopPropagation()}
-          className={cn(
-            'w-full min-w-[min(100%,28rem)] max-w-lg bg-card rounded-2xl shadow-2xl border border-border pointer-events-auto flex flex-col',
-            'max-h-[90vh] min-h-[20rem] overflow-visible'
-          )}
-        >
-          <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                <PackagePlus size={18} />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  {t('kiemKeTaiSan.themTaiSanThucTe')}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {t('kiemKeTaiSan.themTaiSanThucTeHint')}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleClose}
-              disabled={isLoading}
-              className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-all disabled:opacity-50"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-visible p-5 space-y-4">
-            <Combobox
-              label={t('kiemKeTaiSan.store.taiSanCol')}
-              options={assetOptions}
-              value={id_tai_san || null}
-              onChange={(v) => setIdTaiSan(v ? String(v) : '')}
-              placeholder={t('kiemKeTaiSan.themTaiSanThucTe.placeholderTaiSan')}
-            />
-            <Combobox
-              label={t('kiemKeTaiSan.nhapKetQua.noiLuuThucTe')}
-              options={locationOptions}
-              value={id_noi_luu_thuc_te || null}
-              onChange={(v) => setIdNoiLuuThucTe(v ? String(v) : '')}
-              placeholder={t('kiemKeTaiSan.nhapKetQua.placeholderNoiLuu')}
-            />
-            <Combobox
-              label={t('kiemKeTaiSan.nhapKetQua.nguoiGiuThucTe')}
-              options={employeeOptions}
-              value={id_nguoi_giu_thuc_te || null}
-              onChange={(v) => setIdNguoiGiuThucTe(v ? String(v) : '')}
-              placeholder={t('kiemKeTaiSan.nhapKetQua.placeholderNguoiGiu')}
-            />
-            <Combobox
-              label={t('kiemKeTaiSan.nhapKetQua.trangThaiThucTe')}
-              options={statusOptions}
-              value={id_trang_thai_thuc_te || null}
-              onChange={(v) => setIdTrangThaiThucTe(v ? String(v) : '')}
-              placeholder={t('kiemKeTaiSan.nhapKetQua.placeholderTrangThai')}
-            />
-            <Textarea
-              label={t('kiemKeTaiSan.nhapKetQua.ghiChuDong')}
-              value={ghi_chu_dong}
-              onChange={(e) => setGhiChuDong(e.target.value)}
-              rows={2}
-              className="resize-none"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-border shrink-0">
-            <Button variant="outline" onClick={handleClose} disabled={isLoading}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={handleConfirm}
-              isLoading={isLoading}
-              disabled={!id_tai_san}
-              className="bg-primary text-white"
-            >
-              {t('kiemKeTaiSan.nhapKetQua.save')}
-            </Button>
-          </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+      <Combobox
+        label={t('kiemKeTaiSan.nhapKetQua.noiLuuThucTe')}
+        options={locationOptions}
+        value={id_noi_luu_thuc_te || null}
+        onChange={(v) => setIdNoiLuuThucTe(v ? String(v) : '')}
+        placeholder={t('kiemKeTaiSan.nhapKetQua.placeholderNoiLuu')}
+      />
+      <Combobox
+        label={t('kiemKeTaiSan.nhapKetQua.nguoiGiuThucTe')}
+        options={employeeOptions}
+        value={id_nguoi_giu_thuc_te || null}
+        onChange={(v) => setIdNguoiGiuThucTe(v ? String(v) : '')}
+        placeholder={t('kiemKeTaiSan.nhapKetQua.placeholderNguoiGiu')}
+      />
+      <Combobox
+        label={t('kiemKeTaiSan.nhapKetQua.trangThaiThucTe')}
+        options={statusOptions}
+        value={id_trang_thai_thuc_te || null}
+        onChange={(v) => setIdTrangThaiThucTe(v ? String(v) : '')}
+        placeholder={t('kiemKeTaiSan.nhapKetQua.placeholderTrangThai')}
+      />
+      <Textarea
+        label={t('kiemKeTaiSan.nhapKetQua.ghiChuDong')}
+        value={ghi_chu_dong}
+        onChange={(e) => setGhiChuDong(e.target.value)}
+        rows={2}
+        className="resize-none"
+      />
+    </Modal>
   );
 };
 

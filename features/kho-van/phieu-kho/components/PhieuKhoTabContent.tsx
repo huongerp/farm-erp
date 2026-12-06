@@ -47,6 +47,7 @@ import {
   exportFileNamePhieuKhoTab,
 } from '../utils/export-phieu-kho-danh-sach';
 import NutInHangLoat from '../../../../components/shared/phieu-in/NutInHangLoat';
+import { getTodayISO } from '../../../../lib/utils';
 
 interface Props {
   loai: LoaiPhieuKhoTab;
@@ -249,7 +250,7 @@ const PhieuKhoTabContent: React.FC<Props> = ({ loai: loaiTab }) => {
 
   const handleCopy = (item: PhieuKho, loaiMoi: LoaiPhieuKhoTab) => {
     const copy = taoBanSaoPhieuKho(item, loaiMoi, {
-      homNay: new Date().toISOString().slice(0, 10),
+      homNay: getTodayISO(),
       moTaKhiDoiLoai: t('phieuKho.saoChep.moTa', { soPhieu: item.so_phieu }),
     });
     setCopyLoai(loaiMoi);

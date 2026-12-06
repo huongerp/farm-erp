@@ -1,9 +1,8 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
-import { cn } from '../../../../lib/utils';
+import Modal from '../../../../components/shared/Modal';
 import { TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { useKhoList } from '../../../kho-van/danh-sach-kho/hooks/use-kho';
 import { useQuery } from '@tanstack/react-query';
@@ -119,94 +118,60 @@ const ThemDongKiemKePTDialog: React.FC<Props> = ({
     onClose();
   }, [isLoading, onClose]);
 
-  if (!open) return null;
-
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={handleClose}
-        className="fixed inset-0 z-[60] bg-black/20 backdrop-blur-md"
+    <Modal
+      open={open}
+      onClose={handleClose}
+      closeDisabled={isLoading}
+      size="COMPACT"
+      icon={<Plus size={18} />}
+      title={t('kiemKeKhoPT.detail.addLine')}
+      footer={
+        <>
+          <Button variant="outline" onClick={handleClose} disabled={isLoading}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            onClick={handleConfirm}
+            disabled={!canSubmit || isLoading}
+            isLoading={isLoading}
+            className="bg-primary text-white"
+          >
+            {t('kiemKeKhoPT.table.themDong')}
+            {targetKhoIds.length > 1 && ` (${targetKhoIds.length})`}
+          </Button>
+        </>
+      }
+    >
+      <Select
+        label={t('kiemKeKhoPT.store.hangHoaCol')}
+        value={id_hang_hoa}
+        onChange={(e) => setIdHangHoa(e.target.value)}
+        options={[
+          { value: '', label: t('kiemKeKhoPT.themDong.hangHoaPlaceholder') },
+          ...hangHoaOptions,
+        ]}
       />
-      <div className="fixed inset-0 z-[61] flex items-center justify-center p-4 pointer-events-none">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          onClick={(e) => e.stopPropagation()}
-          className={cn(
-            'w-full min-w-[min(100%,28rem)] max-w-md bg-card rounded-2xl shadow-2xl border border-border pointer-events-auto flex flex-col'
-          )}
-        >
-          <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                <Plus size={18} />
-              </div>
-              <h3 className="text-sm font-semibold text-foreground">
-                {t('kiemKeKhoPT.detail.addLine')}
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={handleClose}
-              disabled={isLoading}
-              className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-all disabled:opacity-50"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <div className="p-5 space-y-4">
-            <Select
-              label={t('kiemKeKhoPT.store.hangHoaCol')}
-              value={id_hang_hoa}
-              onChange={(e) => setIdHangHoa(e.target.value)}
-              options={[
-                { value: '', label: t('kiemKeKhoPT.themDong.hangHoaPlaceholder') },
-                ...hangHoaOptions,
-              ]}
-            />
-            {!isSingleKho && (
-              <Select
-                label={t('kiemKeKhoPT.store.khoCol')}
-                value={id_kho}
-                onChange={(e) => {
-                  setIdKho(e.target.value);
-                  setIdHangHoa('');
-                }}
-                options={[
-                  { value: ALL_KHO_VALUE, label: t('kiemKeKhoPT.themDong.tatCaKho') },
-                  ...khoOptions,
-                ]}
-              />
-            )}
-            {canSubmit && targetKhoIds.length > 1 && (
-              <p className="text-xs text-muted-foreground">
-                {t('kiemKeKhoPT.themDong.multiKhoHint', { count: targetKhoIds.length })}
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-border shrink-0">
-            <Button variant="outline" onClick={handleClose} disabled={isLoading}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={handleConfirm}
-              disabled={!canSubmit || isLoading}
-              isLoading={isLoading}
-              className="bg-primary text-white"
-            >
-              {t('kiemKeKhoPT.table.themDong')}
-              {targetKhoIds.length > 1 && ` (${targetKhoIds.length})`}
-            </Button>
-          </div>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+      {!isSingleKho && (
+        <Select
+          label={t('kiemKeKhoPT.store.khoCol')}
+          value={id_kho}
+          onChange={(e) => {
+            setIdKho(e.target.value);
+            setIdHangHoa('');
+          }}
+          options={[
+            { value: ALL_KHO_VALUE, label: t('kiemKeKhoPT.themDong.tatCaKho') },
+            ...khoOptions,
+          ]}
+        />
+      )}
+      {canSubmit && targetKhoIds.length > 1 && (
+        <p className="text-xs text-muted-foreground">
+          {t('kiemKeKhoPT.themDong.multiKhoHint', { count: targetKhoIds.length })}
+        </p>
+      )}
+    </Modal>
   );
 };
 

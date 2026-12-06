@@ -47,6 +47,7 @@ import { locCotTheoXemGia } from '../utils/loc-cot-gia';
 import { useKhoBienThe } from '../../kho-bien-the/KhoBienTheProvider';
 import { khoModuleId } from '../../kho-bien-the/bien-the';
 import NutInHangLoat from '../../../../components/shared/phieu-in/NutInHangLoat';
+import { getTodayISO } from '../../../../lib/utils';
 
 const DanhSachTab: React.FC = () => {
   const { t } = useTranslation();
@@ -232,7 +233,7 @@ const DanhSachTab: React.FC = () => {
       ten_nguoi_duyet: undefined,
       nguoi_tao_id: undefined,
       ten_nguoi_tao: undefined,
-      ngay: new Date().toISOString().slice(0, 10),
+      ngay: getTodayISO(),
     };
     setEditingItem(copy);
     setIsCopyMode(true);

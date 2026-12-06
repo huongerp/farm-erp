@@ -1,7 +1,7 @@
 /** Xuất nhật ký pha phèn theo tháng: map phẳng + định nghĩa cột (bố cục theo file mẫu). */
 import type { TFunction } from 'i18next';
 import type { ExportColumn } from '../../../../components/shared/LazyExportDialog';
-import { formatYmdToDisplay } from '../../../../lib/utils';
+import { formatYmdToDisplay, getTodayISO } from '../../../../lib/utils';
 import type { NhatKyPhaPhen } from '../core/types';
 import { kgCuaLan } from './hien-thi';
 
@@ -50,4 +50,4 @@ export function getExportColumnsNhatKyPhaPhen(t: TFunction): ExportColumn[] {
   return EXPORT_KEYS.map((key) => ({ key, label: t(`nkpp.export.${key}`) }));
 }
 
-export const exportFileNameNhatKyPhaPhen = () => `nhat-ky-pha-phen-${new Date().toISOString().slice(0, 10)}`;
+export const exportFileNameNhatKyPhaPhen = () => `nhat-ky-pha-phen-${getTodayISO()}`;
