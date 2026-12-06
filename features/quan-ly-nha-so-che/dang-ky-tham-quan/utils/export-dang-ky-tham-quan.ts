@@ -1,7 +1,7 @@
 /** Xuất danh sách đăng ký tham quan: map phẳng + định nghĩa cột. */
 import type { TFunction } from 'i18next';
 import type { ExportColumn } from '../../../../components/shared/LazyExportDialog';
-import { formatDateTimeShort, formatYmdToDisplay } from '../../../../lib/utils';
+import { formatDateTimeShort, formatYmdToDisplay, getTodayISO } from '../../../../lib/utils';
 import i18n from '../../../../lib/i18n';
 import type { DangKyThamQuan } from '../core/types';
 import { donViCuaPhieu, mucDichCuaPhieu, quocTichCuaPhieu } from './hien-thi';
@@ -58,4 +58,4 @@ export function getExportColumnsDangKyThamQuan(t: TFunction): ExportColumn[] {
   return EXPORT_KEYS.map((key) => ({ key, label: t(`dangKyThamQuan.export.${key}`) }));
 }
 
-export const exportFileNameDangKyThamQuan = () => `dang-ky-tham-quan-${new Date().toISOString().slice(0, 10)}`;
+export const exportFileNameDangKyThamQuan = () => `dang-ky-tham-quan-${getTodayISO()}`;

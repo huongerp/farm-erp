@@ -5,7 +5,7 @@ import { Bell, BellOff, Smartphone, Trash2, Send, ShieldAlert, Loader2, Info } f
 import { toast } from 'sonner';
 import ToggleSwitch from '../../../components/ui/ToggleSwitch';
 import Button from '../../../components/ui/Button';
-import { cn } from '../../../lib/utils';
+import { cn, formatDate } from '../../../lib/utils';
 import { useConfirmStore } from '../../../store/useConfirmStore';
 import {
   useCaiDatThongBao,
@@ -178,7 +178,7 @@ const CaiDatThongBaoCard: React.FC = () => {
                   </p>
                   {tb.tgDungCuoi && (
                     <p className="text-2xs text-muted-foreground">
-                      {t('settings.push.lastUsed', { date: new Date(tb.tgDungCuoi).toLocaleDateString('vi-VN') })}
+                      {t('settings.push.lastUsed', { date: formatDate(tb.tgDungCuoi) })}
                     </p>
                   )}
                 </div>

@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import { PackageMinus, Eye, Edit, Trash2 } from 'lucide-react';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
 import Tooltip from '../../../../components/ui/Tooltip';
-import { cn, formatCurrency, formatDate, formatNumberVN } from '../../../../lib/utils';
+import { cn, formatCurrency, formatDate, formatNumberVN, getTodayISO } from '../../../../lib/utils';
 import { CONFIRM_DELETE } from '../../../../lib/button-labels';
 import { TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
@@ -37,7 +37,7 @@ interface Props {
 }
 
 /** Ngày hôm nay theo giờ máy (yyyy-mm-dd), không qua UTC. */
-const homNay = () => new Date().toLocaleDateString('sv-SE');
+const homNay = () => getTodayISO();
 
 /**
  * Section «Vật tư xuất kho» trong drawer phiếu chi phí tài sản: các phiếu xuất Kho vận có

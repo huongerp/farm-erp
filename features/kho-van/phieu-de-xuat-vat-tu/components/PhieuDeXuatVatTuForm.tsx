@@ -30,7 +30,7 @@ import FormDrawerFooter from '../../../../components/shared/FormDrawerFooter';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
 import SubTable, { type SubTableColumn } from '../../../../components/shared/sub-table/SubTable';
 import SubTableActionButton from '../../../../components/shared/sub-table/SubTableActionButton';
-import { cn, formatNumberVN } from '../../../../lib/utils';
+import { cn, formatNumberVN, getTodayISO } from '../../../../lib/utils';
 import { dongDeXuatDoDang } from '../../../../lib/de-xuat-chi-tiet';
 
 function addDays(dateStr: string, days: number): string {
@@ -210,7 +210,7 @@ const PhieuDeXuatVatTuForm: React.FC<Props> = ({ khoList, employees, initialData
         })),
       });
     } else if (isCopy) {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getTodayISO();
       reset({
         so_phieu: '',
         ngay: todayStr,
@@ -232,7 +232,7 @@ const PhieuDeXuatVatTuForm: React.FC<Props> = ({ khoList, employees, initialData
       });
       // Không gọi RPC khi mở form (tránh tốn số). Mã phiếu sinh khi bấm Lưu.
     } else if (config) {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getTodayISO();
       reset({
         ...DEFAULT_VALUES,
         so_phieu: '',

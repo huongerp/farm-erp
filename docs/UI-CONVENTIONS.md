@@ -53,6 +53,12 @@ Tailwind trực tiếp trong component. Xem chi tiết bảng màu theo semantic
 - Đóng bằng Escape/backdrop/nút X đều phải đi qua `requestClose` (kiểm tra `isDirty` trước khi
   đóng) nếu form có khả năng còn dữ liệu chưa lưu — không gọi `onClose` trực tiếp.
 - Chỉ overlay đang ở trên cùng (theo `lib/overlay-stack.ts`) mới được đóng bằng Escape.
+- Hộp thoại có nội dung riêng (nhập lý do, duyệt, sửa một dòng…) dùng `components/shared/Modal.tsx` — **không**
+  tự dựng `fixed inset-0`. Modal đã lo portal ra body, overlay-stack, khoá cuộn, `isDirty`, `closeDisabled`
+  khi đang lưu, bottom sheet trên điện thoại (`mobile="fullscreen"` cho bảng nhiều dòng), và cho Combobox
+  bên trong tự portal dropdown. Hỏi xác nhận đơn giản vẫn dùng `useConfirmStore` (ConfirmDialog).
+- Hiển thị ngày giờ dùng formatter trong `lib/utils.ts` (`formatDate`, `formatDateTime`, `formatTime`,
+  `getTodayISO`…), không `toLocaleDateString`/`new Date().toISOString().slice(0, 10)` — ESLint chặn ở `features/`.
 
 ## 6. Section
 

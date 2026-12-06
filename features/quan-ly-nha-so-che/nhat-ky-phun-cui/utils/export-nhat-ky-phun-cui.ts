@@ -1,7 +1,7 @@
 /** Xuất danh sách nhật ký pha thuốc: mỗi lần pha một hàng (phiếu chưa có lần pha vẫn ra một hàng). */
 import type { TFunction } from 'i18next';
 import type { ExportColumn } from '../../../../components/shared/LazyExportDialog';
-import { formatYmdToDisplay } from '../../../../lib/utils';
+import { formatYmdToDisplay, getTodayISO } from '../../../../lib/utils';
 import type { LanPha, NhatKyPhunCui } from '../core/types';
 
 export interface DongXuatNhatKy {
@@ -53,4 +53,4 @@ export function getExportColumnsNhatKyPhunCui(t: TFunction): ExportColumn[] {
   return EXPORT_KEYS.map((key) => ({ key, label: t(`nkpc.export.${key}`) }));
 }
 
-export const exportFileNameNhatKyPhunCui = () => `nhat-ky-phun-cui-${new Date().toISOString().slice(0, 10)}`;
+export const exportFileNameNhatKyPhunCui = () => `nhat-ky-phun-cui-${getTodayISO()}`;

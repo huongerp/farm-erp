@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'framer-motion';
-import { CreditCard, Calendar, Building2, Users, Tag, User, RefreshCw, Printer, X, Folder, FileText, Landmark } from 'lucide-react';
+import { CreditCard, Calendar, Building2, Users, Tag, User, RefreshCw, Printer, Folder, FileText, Landmark } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Input from '../../../../components/ui/Input';
 import Textarea from '../../../../components/ui/Textarea';
@@ -222,70 +222,44 @@ const ThanhToanDoiTacDetail: React.FC<Props> = ({
         </div>
       </GenericDrawer>
 
-      <AnimatePresence>
-        {showChangeStatusPopup && statusOptions.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50"
-            onClick={() => setShowChangeStatusPopup(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-card rounded-xl border border-border shadow-xl max-w-md w-full p-5"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">
-                  {t('thanhToanDoiTac.detail.changeStatusDialogTitle')}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowChangeStatusPopup(false)}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label={t('common.close')}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="space-y-4">
-                <Combobox
-                  label={t('thanhToanDoiTac.form.trangThai')}
-                  options={statusOptions}
-                  value={changeStatusIdTrangThai}
-                  onChange={setChangeStatusIdTrangThai}
-                  placeholder={t('thanhToanDoiTac.detail.changeStatusSelectStatus')}
-                />
-                <Input
-                  label={t('thanhToanDoiTac.form.ngayXuLy')}
-                  type="date"
-                  value={changeStatusNgayXuLy}
-                  onChange={(e) => setChangeStatusNgayXuLy(e.target.value)}
-                />
-                <Textarea
-                  label={t('thanhToanDoiTac.detail.changeStatusDialogNote')}
-                  placeholder={t('thanhToanDoiTac.detail.approveDialogNotePlaceholder')}
-                  value={changeStatusGhiChu}
-                  onChange={(e) => setChangeStatusGhiChu(e.target.value)}
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
-              <div className="flex justify-end gap-2 mt-5">
-                <Button variant="ghost" onClick={() => setShowChangeStatusPopup(false)} className="border border-border">
-                  {t('common.cancel')}
-                </Button>
-                <Button onClick={handleChangeStatusConfirm} className="bg-primary text-white">
-                  {t('common.confirm')}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Modal
+        open={showChangeStatusPopup && statusOptions.length > 0}
+        onClose={() => setShowChangeStatusPopup(false)}
+        size="COMPACT"
+        title={t('thanhToanDoiTac.detail.changeStatusDialogTitle')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setShowChangeStatusPopup(false)} className="border border-border">
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={handleChangeStatusConfirm} className="bg-primary text-white">
+              {t('common.confirm')}
+            </Button>
+          </>
+        }
+      >
+        <Combobox
+          label={t('thanhToanDoiTac.form.trangThai')}
+          options={statusOptions}
+          value={changeStatusIdTrangThai}
+          onChange={setChangeStatusIdTrangThai}
+          placeholder={t('thanhToanDoiTac.detail.changeStatusSelectStatus')}
+        />
+        <Input
+          label={t('thanhToanDoiTac.form.ngayXuLy')}
+          type="date"
+          value={changeStatusNgayXuLy}
+          onChange={(e) => setChangeStatusNgayXuLy(e.target.value)}
+        />
+        <Textarea
+          label={t('thanhToanDoiTac.detail.changeStatusDialogNote')}
+          placeholder={t('thanhToanDoiTac.detail.approveDialogNotePlaceholder')}
+          value={changeStatusGhiChu}
+          onChange={(e) => setChangeStatusGhiChu(e.target.value)}
+          rows={3}
+          className="resize-none"
+        />
+      </Modal>
     </>
   );
 };

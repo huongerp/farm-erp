@@ -1,17 +1,17 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Building2, Edit, Trash2, ArrowLeftRight, Plus, Power, Image as ImageIcon, Wrench, Printer, FileText, X } from 'lucide-react';
+import { Building2, Edit, Trash2, ArrowLeftRight, Plus, Power, Image as ImageIcon, Wrench, Printer, FileText } from 'lucide-react';
 import GenericDrawer, { DRAWER_WIDTH_DETAIL } from '../../../../components/shared/GenericDrawer';
 import DetailSection from '../../../../components/shared/DetailSection';
 import DetailField from '../../../../components/shared/DetailField';
 import DetailToolbar, { DetailToolbarAction } from '../../../../components/shared/DetailToolbar';
 import EmptyState from '../../../../components/shared/EmptyState';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
 import { BTN_CLOSE } from '../../../../lib/button-labels';
-import { formatDateTimeShort, formatCurrency, formatDate, cn } from '../../../../lib/utils';
+import { formatDateTimeShort, formatCurrency, formatDate } from '../../../../lib/utils';
 import { usePhieuChiTietByTaiSan } from '../../cap-phat-thu-hoi/hooks/use-cap-phat-thu-hoi';
 import { getLoaiPhieuLabel } from '../../cap-phat-thu-hoi/core/constants';
 import { usePhieuBaoTriList } from '../../bao-tri-sua-chua/hooks/use-bao-tri-sua-chua';
@@ -466,59 +466,31 @@ const TaiSanDetail: React.FC<Props> = ({
         </div>
       </div>
 
-      <AnimatePresence>
-        {ghiChuOpen && onUpdateGhiChu && (
+      <Modal
+        open={ghiChuOpen && !!onUpdateGhiChu}
+        onClose={() => setGhiChuOpen(false)}
+        title={t('danhSachTaiSan.detail.ghiChuDialogTitle')}
+        bodyClassName="p-5"
+        footer={
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setGhiChuOpen(false)}
-              className="fixed inset-0 z-[60] bg-black/20 backdrop-blur-md"
-            />
-            <div className="fixed inset-0 z-[61] flex items-center justify-center p-4 pointer-events-none">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                onClick={(e) => e.stopPropagation()}
-                className={cn(
-                  'w-full min-w-[min(100%,28rem)] max-w-lg bg-card rounded-2xl shadow-2xl border border-border pointer-events-auto flex flex-col'
-                )}
-              >
-                <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-                  <h3 className="text-sm font-semibold text-foreground">{t('danhSachTaiSan.detail.ghiChuDialogTitle')}</h3>
-                  <button
-                    type="button"
-                    onClick={() => setGhiChuOpen(false)}
-                    className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-                <div className="p-5">
-                  <Textarea
-                    label=""
-                    value={ghiChuValue}
-                    onChange={(e) => setGhiChuValue(e.target.value)}
-                    placeholder={t('danhSachTaiSan.form.ghiChuPlaceholder')}
-                    rows={4}
-                    className="resize-none"
-                  />
-                </div>
-                <div className="flex justify-end gap-3 px-5 py-4 border-t border-border">
-                  <Button variant="outline" onClick={() => setGhiChuOpen(false)}>
-                    {t('common.cancel')}
-                  </Button>
-                  <Button onClick={handleSaveGhiChu}>
-                    {t('common.save')}
-                  </Button>
-                </div>
-              </motion.div>
-            </div>
+            <Button variant="outline" onClick={() => setGhiChuOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={handleSaveGhiChu}>
+              {t('common.save')}
+            </Button>
           </>
-        )}
-      </AnimatePresence>
+        }
+      >
+        <Textarea
+          label=""
+          value={ghiChuValue}
+          onChange={(e) => setGhiChuValue(e.target.value)}
+          placeholder={t('danhSachTaiSan.form.ghiChuPlaceholder')}
+          rows={4}
+          className="resize-none"
+        />
+      </Modal>
     </GenericDrawer>
   );
 };

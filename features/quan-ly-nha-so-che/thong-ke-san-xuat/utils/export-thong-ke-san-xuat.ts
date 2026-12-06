@@ -2,7 +2,7 @@
  * Xuất / in thống kê sản xuất — XLSX + PDF.
  * Pattern tham khảo: export-bao-cao-so-che.ts
  */
-import { formatNumberVN, formatDateShort, getTodayISODate } from '../../../../lib/utils';
+import { formatNumberVN, formatDateShort, getTodayISODate, formatDateTime } from '../../../../lib/utils';
 import { ghiXlsxCoBangHinh } from '../../../../lib/export/xlsx-bang-hinh';
 import { useUIStore } from '../../../../store/useStore';
 import type { ThongKeSanXuatStats, KpiAnalysis, ByChiNhanhRow, TongThuongNhom } from '../components/stats/useThongKeSanXuatStats';
@@ -439,7 +439,7 @@ function buildBody(
   periodLabel: string,
   rows: ThongKeSanXuatRow[]
 ): string {
-  const printedAt = new Date().toLocaleString('vi-VN');
+  const printedAt = formatDateTime(new Date());
   const companyHeader = buildCompanyHeader();
   return [
     companyHeader,

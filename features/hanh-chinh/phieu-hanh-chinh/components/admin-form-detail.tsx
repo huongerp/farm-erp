@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileText, Calendar, Clock, User, Building2, ShieldCheck, XCircle, CheckCircle2, Ban, MessageSquare, X, Printer } from 'lucide-react';
+import { FileText, Calendar, Clock, User, Building2, ShieldCheck, XCircle, CheckCircle2, Ban, MessageSquare, Printer } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
 import GenericDrawer, { DRAWER_WIDTH_DETAIL } from '../../../../components/shared/GenericDrawer';
@@ -262,67 +263,54 @@ const AdminFormDetail: React.FC<Props> = ({
       </GenericDrawer>
 
       {/* Popup: Duyệt / Từ chối / Ghi chú */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm"
-            onClick={() => setModalType(null)}
-            aria-hidden
-          />
-          <div className="relative bg-card rounded-xl p-6 w-full max-w-md shadow-xl border border-border flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-foreground">{modalTitle}</h3>
-              <button
-                type="button"
-                onClick={() => setModalType(null)}
-                className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted"
-                aria-label={t('adminForm.detail.popup.cancel')}
+      <Modal
+        open={isModalOpen}
+        onClose={() => setModalType(null)}
+        size="COMPACT"
+        title={modalTitle}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setModalType(null)} className="border-border">
+              {t('adminForm.detail.popup.cancel')}
+            </Button>
+            {modalType === 'approve' && (
+              <Button
+                onClick={handleConfirmApprove}
+                isLoading={approveMutation.isPending || updateGhiChuMutation.isPending}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
               >
-                <X size={20} />
-              </button>
-            </div>
-            <Textarea
-              label={modalType === 'ghi_chu' ? t('adminForm.detail.ghiChu') : t('adminForm.detail.popup.ghiChuPlaceholder')}
-              placeholder={t('adminForm.detail.popup.ghiChuPlaceholder')}
-              value={ghiChuValue}
-              onChange={(e) => setGhiChuValue(e.target.value)}
-              rows={4}
-            />
-            <div className="flex gap-3 justify-end">
-              <Button variant="outline" onClick={() => setModalType(null)} className="border-border">
-                {t('adminForm.detail.popup.cancel')}
+                {t('adminForm.detail.popup.confirm')}
               </Button>
-              {modalType === 'approve' && (
-                <Button
-                  onClick={handleConfirmApprove}
-                  isLoading={approveMutation.isPending || updateGhiChuMutation.isPending}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  {t('adminForm.detail.popup.confirm')}
-                </Button>
-              )}
-              {modalType === 'reject' && (
-                <Button
-                  onClick={handleConfirmReject}
-                  isLoading={rejectMutation.isPending || updateGhiChuMutation.isPending}
-                  className="bg-rose-600 hover:bg-rose-700 text-white"
-                >
-                  {t('adminForm.detail.popup.confirm')}
-                </Button>
-              )}
-              {modalType === 'ghi_chu' && (
-                <Button
-                  onClick={handleSaveGhiChu}
-                  isLoading={updateGhiChuMutation.isPending}
-                  className="bg-primary text-white"
-                >
-                  {t('adminForm.detail.popup.save')}
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+            )}
+            {modalType === 'reject' && (
+              <Button
+                onClick={handleConfirmReject}
+                isLoading={rejectMutation.isPending || updateGhiChuMutation.isPending}
+                className="bg-rose-600 hover:bg-rose-700 text-white"
+              >
+                {t('adminForm.detail.popup.confirm')}
+              </Button>
+            )}
+            {modalType === 'ghi_chu' && (
+              <Button
+                onClick={handleSaveGhiChu}
+                isLoading={updateGhiChuMutation.isPending}
+                className="bg-primary text-white"
+              >
+                {t('adminForm.detail.popup.save')}
+              </Button>
+            )}
+          </>
+        }
+      >
+        <Textarea
+          label={modalType === 'ghi_chu' ? t('adminForm.detail.ghiChu') : t('adminForm.detail.popup.ghiChuPlaceholder')}
+          placeholder={t('adminForm.detail.popup.ghiChuPlaceholder')}
+          value={ghiChuValue}
+          onChange={(e) => setGhiChuValue(e.target.value)}
+          rows={4}
+        />
+      </Modal>
     </>
   );
 };

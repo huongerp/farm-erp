@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FilePen, X, Info } from 'lucide-react';
+import { FilePen, Info } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Textarea from '../../../../components/ui/Textarea';
+import Modal from '../../../../components/shared/Modal';
 import { BTN_CANCEL } from '../../../../lib/button-labels';
 
 interface Props {
@@ -25,7 +25,7 @@ const XinSuaPhieuDialog: React.FC<Props> = ({ soPhieu, isPending, onClose, onCon
 
   const loi = touched && !lyDo.trim() ? t('phieuKhoPhanThuoc.xinSua.lyDoRequired') : undefined;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTouched(true);
     if (isPending || !lyDo.trim()) return;
@@ -33,72 +33,44 @@ const XinSuaPhieuDialog: React.FC<Props> = ({ soPhieu, isPending, onClose, onCon
   };
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-        onClick={isPending ? undefined : onClose}
-      >
-        <motion.div
-          initial={{ scale: 0.96, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.96, opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                <FilePen size={18} />
-              </div>
-              <h3 className="text-lg font-semibold text-foreground">{t('phieuKhoPhanThuoc.xinSua.title', { soPhieu })}</h3>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isPending}
-              className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
-              aria-label={t('common.close')}
-            >
-              <X size={18} />
-            </button>
-          </div>
+    <Modal
+      onClose={onClose}
+      closeDisabled={isPending}
+      role="alertdialog"
+      size="COMPACT"
+      icon={<FilePen size={18} />}
+      iconClassName="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+      title={t('phieuKhoPhanThuoc.xinSua.title', { soPhieu })}
+      onSubmit={handleSubmit}
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose} disabled={isPending} className="border border-border">
+            {BTN_CANCEL()}
+          </Button>
+          <Button type="submit" className="bg-primary text-white hover:bg-primary/90" disabled={isPending}>
+            {t('phieuKhoPhanThuoc.xinSua.gui')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex gap-2.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
+        <Info size={16} className="mt-0.5 shrink-0" />
+        <p>{t('phieuKhoPhanThuoc.xinSua.hint')}</p>
+      </div>
 
-          <form onSubmit={handleSubmit} className="px-6 py-4 space-y-4">
-            <div className="flex gap-2.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
-              <Info size={16} className="mt-0.5 shrink-0" />
-              <p>{t('phieuKhoPhanThuoc.xinSua.hint')}</p>
-            </div>
-
-            <Textarea
-              label={t('phieuKhoPhanThuoc.xinSua.lyDoLabel')}
-              placeholder={t('phieuKhoPhanThuoc.xinSua.lyDoPlaceholder')}
-              value={lyDo}
-              onChange={(e) => setLyDo(e.target.value)}
-              onBlur={() => setTouched(true)}
-              rows={3}
-              required
-              error={loi}
-              className="resize-none"
-              disabled={isPending}
-            />
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="ghost" onClick={onClose} disabled={isPending} className="border border-border">
-                {BTN_CANCEL()}
-              </Button>
-              <Button type="submit" className="bg-primary text-white hover:bg-primary/90" disabled={isPending}>
-                {t('phieuKhoPhanThuoc.xinSua.gui')}
-              </Button>
-            </div>
-          </form>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+      <Textarea
+        label={t('phieuKhoPhanThuoc.xinSua.lyDoLabel')}
+        placeholder={t('phieuKhoPhanThuoc.xinSua.lyDoPlaceholder')}
+        value={lyDo}
+        onChange={(e) => setLyDo(e.target.value)}
+        onBlur={() => setTouched(true)}
+        rows={3}
+        required
+        error={loi}
+        className="resize-none"
+        disabled={isPending}
+      />
+    </Modal>
   );
 };
 

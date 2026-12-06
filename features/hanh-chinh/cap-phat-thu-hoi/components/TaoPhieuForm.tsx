@@ -19,12 +19,13 @@ import { useEmployeesRefQuery } from '@/lib/hooks/use-ref-queries';
 import { useAuthStore } from '../../../../store/useStore';
 import { LOAI_PHIEU_OPTIONS } from '../core/constants';
 import type { PhieuCapPhatThuHoi } from '../core/types';
+import { getTodayISO } from '../../../../lib/utils';
 
 const DEFAULT_VALUES: PhieuCapPhatThuHoiFormValues = {
   loai_phieu: 'cap_phat',
   id_nguoi_giu_truoc: null,
   id_nguoi_giu_sau: null,
-  ngay_thuc_hien: new Date().toISOString().slice(0, 10),
+  ngay_thuc_hien: getTodayISO(),
   id_nguoi_thuc_hien: '',
   ghi_chu: null,
   chi_tiet: [{ id_tai_san: '', id_noi_luu_truoc: '', id_noi_luu_sau: '', ghi_chu: '' }],

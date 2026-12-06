@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'framer-motion';
 import { FileText, Calendar, Building2, Warehouse, User, UserCheck, Package, CreditCard, Percent, CheckCircle, Printer, X, RefreshCw, PackageCheck, Undo2 } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
 import Combobox from '../../../../components/ui/Combobox';
@@ -415,137 +415,81 @@ const DonDatHangDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, on
     </GenericDrawer>
 
       {/* Popup phê duyệt: hai nút Duyệt / Không duyệt + ghi chú (giống module đề xuất vật tư) */}
-      <AnimatePresence>
-        {showApprovePopup && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      <Modal
+        open={showApprovePopup}
+        onClose={() => setShowApprovePopup(false)}
+        size="COMPACT"
+        title={t('donDatHang.detail.approveDialogTitle')}
+        subtitle={data.so_po}
+        footer={
+          <Button
+            variant="ghost"
             onClick={() => setShowApprovePopup(false)}
+            className="border border-border text-muted-foreground"
           >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30">
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-lg font-semibold text-foreground">
-                    {t('donDatHang.detail.approveDialogTitle')}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setShowApprovePopup(false)}
-                    className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                    aria-label={t('common.close')}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">{data.so_po}</p>
-              </div>
-              <div className="px-6 py-4 flex items-center justify-center gap-3">
-                <Button
-                  onClick={() => submitApprove(TRANG_THAI_HUY)}
-                  className="bg-rose-600 text-white hover:bg-rose-700 border border-rose-600 shadow-sm"
-                >
-                  <X size={16} className="mr-2" />
-                  {t('donDatHang.detail.approveReject')}
-                </Button>
-                <Button
-                  onClick={() => submitApprove(TRANG_THAI_DA_XAC_NHAN)}
-                  className="bg-emerald-600 text-white hover:bg-emerald-700 border border-emerald-600 shadow-sm"
-                >
-                  <CheckCircle size={16} className="mr-2" />
-                  {t('donDatHang.detail.approveApprove')}
-                </Button>
-              </div>
-              <div className="px-6 pb-4">
-                <Textarea
-                  label={t('donDatHang.detail.approveDialogNote')}
-                  placeholder={t('donDatHang.detail.approveDialogNotePlaceholder')}
-                  value={approveGhiChu}
-                  onChange={(e) => setApproveGhiChu(e.target.value)}
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
-              <div className="px-6 pb-6 flex justify-end">
-                <Button
-                  variant="ghost"
-                  onClick={() => setShowApprovePopup(false)}
-                  className="border border-border text-muted-foreground"
-                >
-                  {t('common.cancel')}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
+            {t('common.cancel')}
+          </Button>
+        }
+      >
+        <div className="flex items-center justify-center gap-3">
+          <Button
+            onClick={() => submitApprove(TRANG_THAI_HUY)}
+            className="bg-rose-600 text-white hover:bg-rose-700 border border-rose-600 shadow-sm"
+          >
+            <X size={16} className="mr-2" />
+            {t('donDatHang.detail.approveReject')}
+          </Button>
+          <Button
+            onClick={() => submitApprove(TRANG_THAI_DA_XAC_NHAN)}
+            className="bg-emerald-600 text-white hover:bg-emerald-700 border border-emerald-600 shadow-sm"
+          >
+            <CheckCircle size={16} className="mr-2" />
+            {t('donDatHang.detail.approveApprove')}
+          </Button>
+        </div>
+        <Textarea
+          label={t('donDatHang.detail.approveDialogNote')}
+          placeholder={t('donDatHang.detail.approveDialogNotePlaceholder')}
+          value={approveGhiChu}
+          onChange={(e) => setApproveGhiChu(e.target.value)}
+          rows={3}
+          className="resize-none"
+        />
+      </Modal>
 
-        {/* Popup Chuyển trạng thái */}
-        {showChangeStatusPopup && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50"
-            onClick={() => setShowChangeStatusPopup(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-card rounded-xl border border-border shadow-xl max-w-md w-full p-5"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-foreground">
-                  {t('donDatHang.detail.changeStatusTitle')}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowChangeStatusPopup(false)}
-                  className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label={t('common.close')}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="space-y-4">
-                <Combobox
-                  label={t('donDatHang.form.status')}
-                  options={statusOptions}
-                  value={changeStatusTrangThai}
-                  onChange={(v) => setChangeStatusTrangThai(v as DonDatHangTrangThai)}
-                  placeholder={t('donDatHang.detail.changeStatusSelectStatus')}
-                />
-                <Textarea
-                  label={t('donDatHang.detail.changeStatusDialogNote')}
-                  placeholder={t('donDatHang.detail.approveDialogNotePlaceholder')}
-                  value={changeStatusGhiChu}
-                  onChange={(e) => setChangeStatusGhiChu(e.target.value)}
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
-              <div className="flex justify-end gap-2 mt-5">
-                <Button variant="ghost" onClick={() => setShowChangeStatusPopup(false)} className="border border-border">
-                  {t('common.cancel')}
-                </Button>
-                <Button onClick={handleChangeStatusConfirm} className="bg-primary text-white">
-                  {t('common.confirm')}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Popup Chuyển trạng thái */}
+      <Modal
+        open={showChangeStatusPopup}
+        onClose={() => setShowChangeStatusPopup(false)}
+        size="COMPACT"
+        title={t('donDatHang.detail.changeStatusTitle')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setShowChangeStatusPopup(false)} className="border border-border">
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={handleChangeStatusConfirm} className="bg-primary text-white">
+              {t('common.confirm')}
+            </Button>
+          </>
+        }
+      >
+        <Combobox
+          label={t('donDatHang.form.status')}
+          options={statusOptions}
+          value={changeStatusTrangThai}
+          onChange={(v) => setChangeStatusTrangThai(v as DonDatHangTrangThai)}
+          placeholder={t('donDatHang.detail.changeStatusSelectStatus')}
+        />
+        <Textarea
+          label={t('donDatHang.detail.changeStatusDialogNote')}
+          placeholder={t('donDatHang.detail.approveDialogNotePlaceholder')}
+          value={changeStatusGhiChu}
+          onChange={(e) => setChangeStatusGhiChu(e.target.value)}
+          rows={3}
+          className="resize-none"
+        />
+      </Modal>
     </>
   );
 };

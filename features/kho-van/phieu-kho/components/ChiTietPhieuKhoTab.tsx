@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { Package } from 'lucide-react';
-import { cn, formatDateShort, formatNumberVN } from '../../../../lib/utils';
+import { cn, formatDateShort, formatNumberVN, getTodayISO } from '../../../../lib/utils';
 import { useModulePermissionFromContext } from '../../../../components/shared/ModulePermissionGuard';
 import { useModulePermission } from '../../../he-thong/phan-quyen/hooks/use-module-permission';
 import { useChiTietPhieuKhoPaged, usePhieuKhoById, useDeletePhieuKho } from '../hooks/use-phieu-kho';
@@ -327,7 +327,7 @@ const ChiTietPhieuKhoTab: React.FC = () => {
 
   const handleCopy = useCallback((item: PhieuKho, loaiMoi: LoaiPhieuKhoTab) => {
     const copy = taoBanSaoPhieuKho(item, loaiMoi, {
-      homNay: new Date().toISOString().slice(0, 10),
+      homNay: getTodayISO(),
       moTaKhiDoiLoai: t('phieuKho.saoChep.moTa', { soPhieu: item.so_phieu }),
     });
     setEditingItem(copy);

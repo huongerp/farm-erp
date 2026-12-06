@@ -88,4 +88,36 @@ export default [
       '@typescript-eslint/no-require-imports': 'warn',
     },
   },
+  // Định dạng ngày ở features/ đi qua formatter của lib/utils.ts (formatDate, formatDateTime,
+  // formatTime, getTodayISO…) — chúng đổi theo múi giờ cài đặt. toLocale*String theo múi giờ
+  // TRÌNH DUYỆT và mỗi chỗ một kiểu ("6/12/2026" vs "06/12/2026"); new Date().toISOString()
+  // lấy ngày UTC nên từ 0h–7h sáng giờ VN ra ngày hôm qua. Số vẫn dùng toLocaleString được
+  // (rule chỉ bắt `new Date(...).toLocaleString`, còn biến kiểu Date thì không soi được kiểu).
+  {
+    files: ['features/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+          message: 'Dùng formatDate / formatTime / formatDateTime / getTodayISO từ lib/utils thay cho toLocaleDateString/toLocaleTimeString.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']",
+          message: 'Dùng formatDateTime / formatDate từ lib/utils thay cho new Date(...).toLocaleString().',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(slice|substring)$/][callee.object.callee.property.name='toISOString'][callee.object.callee.object.type='NewExpression'][callee.object.callee.object.arguments.length=0]",
+          message: 'new Date().toISOString() là ngày UTC (sai từ 0h–7h giờ VN) — dùng getTodayISO() từ lib/utils.',
+        },
+        {
+          selector: "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+          message: 'Dùng formatter ngày trong lib/utils thay cho Intl.DateTimeFormat.',
+        },
+      ],
+    },
+  },
 ];

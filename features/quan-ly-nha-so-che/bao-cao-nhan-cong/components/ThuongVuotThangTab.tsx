@@ -8,7 +8,7 @@ import EmptyState from '../../../../components/shared/EmptyState';
 import ErrorState from '../../../../components/shared/ErrorState';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
 import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
-import { cn, formatDateTime, formatNumberVN, formatYmdToDisplay } from '../../../../lib/utils';
+import { cn, formatDateTime, formatNumberVN, formatYmdToDisplay, nowTz } from '../../../../lib/utils';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import { docHeSo, lyDoChuaTinhVuot, quyVuotNgay, type DongThuongThang } from '../core/thuong-vuot-thung';
 import { tongThuongThang } from '../core/chot-thuong-thang';
@@ -26,7 +26,7 @@ import { exportThuongVuotThangToXLSX } from '../utils/export-thuong-vuot-thang';
 const KI_TOI_DA = 2;
 const th = 'px-3 py-2 font-medium text-right whitespace-nowrap border-b border-border';
 const td = 'px-3 py-2 text-right tabular-nums whitespace-nowrap';
-const thangHienTai = () => new Date().toISOString().slice(0, 7);
+const thangHienTai = () => nowTz().format('YYYY-MM');
 const fmt2 = (v: number) => formatNumberVN(v, { maxFractionDigits: 2 });
 
 /** Ô Ki: gõ «0,95» rồi rời ô / Enter mới lưu; trống = về 1. */

@@ -1,16 +1,16 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Calculator, List, Printer, FileText, RefreshCw, X } from 'lucide-react';
+import { Calculator, List, Printer, FileText, RefreshCw } from 'lucide-react';
 import GenericDrawer, { DRAWER_WIDTH_DETAIL } from '../../../../components/shared/GenericDrawer';
 import DetailSection from '../../../../components/shared/DetailSection';
 import DetailField from '../../../../components/shared/DetailField';
 import DetailToolbar, { DetailToolbarAction } from '../../../../components/shared/DetailToolbar';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
 import { CONFIRM_YES } from '../../../../lib/button-labels';
-import { formatCurrency, cn } from '../../../../lib/utils';
+import { formatCurrency } from '../../../../lib/utils';
 import { getTrangThaiKyLabel, TRANG_THAI_KY_OPTIONS } from '../core/constants';
 import { useUpdateKyKhauHaoGhiChu, useUpdateKyKhauHaoTrangThai } from '../hooks/use-khau-hao-tai-san';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
@@ -261,60 +261,32 @@ const KyKhauHaoDetail: React.FC<Props> = ({
         )}
       </DetailSection>
 
-      <AnimatePresence>
-        {ghiChuOpen && (
+      <Modal
+        open={ghiChuOpen}
+        onClose={() => setGhiChuOpen(false)}
+        closeDisabled={updateGhiChu.isPending}
+        title={t('khauHaoTaiSan.detail.ghiChuDialogTitle')}
+        bodyClassName="p-5"
+        footer={
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => !updateGhiChu.isPending && setGhiChuOpen(false)}
-              className="fixed inset-0 z-[60] bg-black/20 backdrop-blur-md"
-            />
-            <div className="fixed inset-0 z-[61] flex items-center justify-center p-4 pointer-events-none">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                onClick={(e) => e.stopPropagation()}
-                className={cn(
-                  'w-full min-w-[min(100%,28rem)] max-w-lg bg-card rounded-2xl shadow-2xl border border-border pointer-events-auto flex flex-col'
-                )}
-              >
-                <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-                  <h3 className="text-sm font-semibold text-foreground">{t('khauHaoTaiSan.detail.ghiChuDialogTitle')}</h3>
-                  <button
-                    type="button"
-                    onClick={() => !updateGhiChu.isPending && setGhiChuOpen(false)}
-                    disabled={updateGhiChu.isPending}
-                    className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-50"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-                <div className="p-5">
-                  <Textarea
-                    label=""
-                    value={ghiChuValue}
-                    onChange={(e) => setGhiChuValue(e.target.value)}
-                    placeholder={t('khauHaoTaiSan.detail.ghiChuPlaceholder')}
-                    rows={4}
-                    className="resize-none"
-                  />
-                </div>
-                <div className="flex justify-end gap-3 px-5 py-4 border-t border-border">
-                  <Button variant="outline" onClick={() => setGhiChuOpen(false)} disabled={updateGhiChu.isPending}>
-                    {t('common.cancel')}
-                  </Button>
-                  <Button onClick={handleSaveGhiChu} isLoading={updateGhiChu.isPending}>
-                    {t('khauHaoTaiSan.form.save')}
-                  </Button>
-                </div>
-              </motion.div>
-            </div>
+            <Button variant="outline" onClick={() => setGhiChuOpen(false)} disabled={updateGhiChu.isPending}>
+              {t('common.cancel')}
+            </Button>
+            <Button onClick={handleSaveGhiChu} isLoading={updateGhiChu.isPending}>
+              {t('khauHaoTaiSan.form.save')}
+            </Button>
           </>
-        )}
-      </AnimatePresence>
+        }
+      >
+        <Textarea
+          label=""
+          value={ghiChuValue}
+          onChange={(e) => setGhiChuValue(e.target.value)}
+          placeholder={t('khauHaoTaiSan.detail.ghiChuPlaceholder')}
+          rows={4}
+          className="resize-none"
+        />
+      </Modal>
     </GenericDrawer>
   );
 };

@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm, useWatch, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   ClipboardList,
@@ -24,7 +23,6 @@ import {
   Link2,
   Calendar,
   Clock,
-  X,
 } from 'lucide-react';
 import GenericDrawer, { DRAWER_WIDTH_DETAIL } from '../../../../components/shared/GenericDrawer';
 import DetailFieldGrid from '../../../../components/shared/DetailFieldGrid';
@@ -35,6 +33,7 @@ import DetailField from '../../../../components/shared/DetailField';
 import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
 import TabGroup from '../../../../components/ui/TabGroup';
 import Button from '../../../../components/ui/Button';
+import Modal from '../../../../components/shared/Modal';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Tooltip from '../../../../components/ui/Tooltip';
 import Textarea from '../../../../components/ui/Textarea';
@@ -495,166 +494,105 @@ const CongViecDetail: React.FC<Props> = ({ data, onClose, onEdit, onDelete, onAd
     </GenericDrawer>
 
       {/* Popup In / Copy ảnh – chuẩn popup detail (xem PhieuKhoDetail) */}
-      <AnimatePresence>
-        {showInModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-            onClick={() => setShowInModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="text-lg font-semibold text-foreground">{t('congViec.detail.printDialogTitle')}</h3>
-                  <p className="text-sm text-muted-foreground mt-0.5 truncate">{data.tieu_de}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowInModal(false)}
-                  className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shrink-0"
-                  aria-label={t('common.close')}
-                >
-                  <X size={18} />
-                </button>
-              </div>
+      <Modal
+        open={showInModal}
+        onClose={() => setShowInModal(false)}
+        size="COMPACT"
+        title={t('congViec.detail.printDialogTitle')}
+        subtitle={data.tieu_de}
+        bodyClassName="p-4 space-y-2.5"
+        footer={
+          <Button variant="ghost" onClick={() => setShowInModal(false)} className="text-muted-foreground hover:text-foreground">
+            {t('common.close')}
+          </Button>
+        }
+      >
+        <button
+          type="button"
+          onClick={handlePrint}
+          className="w-full flex items-center gap-3 p-3 rounded-xl border border-border bg-background hover:bg-muted/60 text-left transition-colors"
+        >
+          <span className="h-10 w-10 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+            <Printer size={18} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-foreground">{t('congViec.detail.printOption')}</span>
+            <span className="block text-xs text-muted-foreground mt-0.5">{t('congViec.detail.printOptionHint')}</span>
+          </span>
+        </button>
 
-              <div className="p-4 space-y-2.5">
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="w-full flex items-center gap-3 p-3 rounded-xl border border-border bg-background hover:bg-muted/60 text-left transition-colors"
-                >
-                  <span className="h-10 w-10 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-                    <Printer size={18} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-foreground">{t('congViec.detail.printOption')}</span>
-                    <span className="block text-xs text-muted-foreground mt-0.5">{t('congViec.detail.printOptionHint')}</span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleCopyImage}
-                  disabled={copyingImage}
-                  className={cn(
-                    'w-full flex items-center gap-3 p-3 rounded-xl border border-border bg-background text-left transition-colors',
-                    copyingImage ? 'opacity-60 cursor-not-allowed' : 'hover:bg-muted/60'
-                  )}
-                >
-                  <span className="h-10 w-10 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 border border-emerald-100 dark:border-emerald-900 flex items-center justify-center shrink-0">
-                    <ImageDown size={18} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-foreground">{t('congViec.detail.copyImageOption')}</span>
-                    <span className="block text-xs text-muted-foreground mt-0.5">{t('congViec.detail.copyImageOptionHint')}</span>
-                  </span>
-                </button>
-              </div>
-
-              <div className="px-6 py-4 border-t border-border bg-muted/20 flex justify-end">
-                <Button variant="ghost" onClick={() => setShowInModal(false)} className="text-muted-foreground hover:text-foreground">
-                  {t('common.close')}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <button
+          type="button"
+          onClick={handleCopyImage}
+          disabled={copyingImage}
+          className={cn(
+            'w-full flex items-center gap-3 p-3 rounded-xl border border-border bg-background text-left transition-colors',
+            copyingImage ? 'opacity-60 cursor-not-allowed' : 'hover:bg-muted/60'
+          )}
+        >
+          <span className="h-10 w-10 rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 border border-emerald-100 dark:border-emerald-900 flex items-center justify-center shrink-0">
+            <ImageDown size={18} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-foreground">{t('congViec.detail.copyImageOption')}</span>
+            <span className="block text-xs text-muted-foreground mt-0.5">{t('congViec.detail.copyImageOptionHint')}</span>
+          </span>
+        </button>
+      </Modal>
 
       {/* Modal đổi trạng thái: Combobox + báo cáo, link, ghi chú */}
-      <AnimatePresence>
-        {showTrangThaiModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-            onClick={handleCloseTrangThaiModal}
-          >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="bg-card rounded-2xl border border-border shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="text-lg font-semibold text-foreground">{t('congViec.detail.statusChangeTitle')}</h3>
-                  <p className="text-sm text-muted-foreground mt-0.5 truncate">{data.tieu_de}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCloseTrangThaiModal}
-                  className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shrink-0"
-                  aria-label={t('common.close')}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="px-6 py-5 space-y-4">
-                <Combobox
-                  label={t('congViec.form.trangThai')}
-                  options={trangThaiComboboxOptions}
-                  value={modalTrangThai}
-                  onChange={(v) => setModalTrangThai(v as CongViecTrangThai)}
-                  placeholder={t('congViec.form.trangThaiPlaceholder')}
-                  icon={<Tag size={16} className="text-muted-foreground" />}
-                />
-                <Textarea
-                  label={t('congViec.detail.ketQua')}
-                  placeholder={t('congViec.detail.ketQuaPlaceholder')}
-                  value={modalKetQua}
-                  onChange={(e) => setModalKetQua(e.target.value)}
-                  rows={5}
-                  autoResize
-                  resizeDep={modalKetQua}
-                />
-                <Input
-                  label={t('congViec.detail.linkKetQua')}
-                  placeholder={t('congViec.detail.linkKetQuaPlaceholder')}
-                  value={modalLinkKetQua}
-                  onChange={(e) => setModalLinkKetQua(e.target.value)}
-                  type="url"
-                  icon={<Link2 size={14} />}
-                />
-                <Textarea
-                  label={t('congViec.detail.ghiChu')}
-                  placeholder={t('congViec.detail.ghiChuPlaceholder')}
-                  value={modalGhiChu}
-                  onChange={(e) => setModalGhiChu(e.target.value)}
-                  rows={4}
-                  autoResize
-                  resizeDep={modalGhiChu}
-                />
-              </div>
-
-              <div className="px-6 py-4 border-t border-border bg-muted/20 flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={handleCloseTrangThaiModal}>
-                  {t('common.cancel')}
-                </Button>
-                <Button type="button" onClick={handleSubmitTrangThaiModal} loading={updateMutation.isPending}>
-                  {t('common.confirm')}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Modal
+        open={showTrangThaiModal}
+        onClose={handleCloseTrangThaiModal}
+        size="LARGE"
+        title={t('congViec.detail.statusChangeTitle')}
+        subtitle={data.tieu_de}
+        footer={
+          <>
+            <Button type="button" variant="outline" onClick={handleCloseTrangThaiModal}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="button" onClick={handleSubmitTrangThaiModal} loading={updateMutation.isPending}>
+              {t('common.confirm')}
+            </Button>
+          </>
+        }
+      >
+          <Combobox
+            label={t('congViec.form.trangThai')}
+            options={trangThaiComboboxOptions}
+            value={modalTrangThai}
+            onChange={(v) => setModalTrangThai(v as CongViecTrangThai)}
+            placeholder={t('congViec.form.trangThaiPlaceholder')}
+            icon={<Tag size={16} className="text-muted-foreground" />}
+          />
+          <Textarea
+            label={t('congViec.detail.ketQua')}
+            placeholder={t('congViec.detail.ketQuaPlaceholder')}
+            value={modalKetQua}
+            onChange={(e) => setModalKetQua(e.target.value)}
+            rows={5}
+            autoResize
+            resizeDep={modalKetQua}
+          />
+          <Input
+            label={t('congViec.detail.linkKetQua')}
+            placeholder={t('congViec.detail.linkKetQuaPlaceholder')}
+            value={modalLinkKetQua}
+            onChange={(e) => setModalLinkKetQua(e.target.value)}
+            type="url"
+            icon={<Link2 size={14} />}
+          />
+          <Textarea
+            label={t('congViec.detail.ghiChu')}
+            placeholder={t('congViec.detail.ghiChuPlaceholder')}
+            value={modalGhiChu}
+            onChange={(e) => setModalGhiChu(e.target.value)}
+            rows={4}
+            autoResize
+            resizeDep={modalGhiChu}
+          />
+      </Modal>
     </>
   );
 };

@@ -1,11 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Input from '../../../../components/ui/Input';
 import Textarea from '../../../../components/ui/Textarea';
 import Combobox from '../../../../components/ui/Combobox';
+import Modal from '../../../../components/shared/Modal';
 import { BTN_CANCEL, BTN_SAVE } from '../../../../lib/button-labels';
 import type { DeXuatMuaHangChiTietRow } from '../core/types';
 import { useFarmTienDoMuaHangList } from '../../thiet-lap-de-xuat-mua-hang/hooks/use-farm-tien-do-mua-hang';
@@ -57,7 +56,7 @@ const ChiTietRowEditModal: React.FC<Props> = ({ open, initialData, onClose, onSa
     }
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const num = Number(soLuong);
     if (Number.isNaN(num) || num <= 0) {
@@ -73,94 +72,67 @@ const ChiTietRowEditModal: React.FC<Props> = ({ open, initialData, onClose, onSa
     onClose();
   };
 
-  if (!open) return null;
-
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      >
-        <motion.div
-          initial={{ scale: 0.96, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.96, opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-lg font-semibold text-foreground">
-                {t('deXuatMuaHang.chiTietTab.editLineTitle')}
-              </h3>
-              <button
-                type="button"
-                onClick={onClose}
-                className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                aria-label={t('common.close')}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            {initialData && (
-              <p className="text-sm text-muted-foreground mt-1">
-                {initialData.so_phieu ?? '—'} · {initialData.ma_hang ?? initialData.ten_hang ?? '—'}
-              </p>
-            )}
-          </div>
-          <form onSubmit={handleSubmit} className="px-6 py-4 space-y-4">
-            <Input
-              label={t('deXuatMuaHang.form.quantity')}
-              type="number"
-              step="any"
-              min={0.0001}
-              value={soLuong}
-              onChange={(e) => setSoLuong(e.target.value)}
-              required
-            />
-            <Textarea
-              label={t('deXuatMuaHang.form.specs')}
-              placeholder={t('deXuatMuaHang.form.specsPlaceholder')}
-              value={thongSo}
-              onChange={(e) => setThongSo(e.target.value)}
-              rows={2}
-            />
-            <Textarea
-              label={t('deXuatMuaHang.form.note')}
-              placeholder={t('deXuatMuaHang.form.notePlaceholder')}
-              value={ghiChu}
-              onChange={(e) => setGhiChu(e.target.value)}
-              rows={2}
-            />
-            <Combobox
-              label={t('deXuatMuaHang.form.tienDoMh')}
-              options={tienDoOptions}
-              value={idTienDoMh}
-              onChange={(v) => {
-                const item = tienDoMuaHangList.find((t) => t.id === v);
-                setIdTienDoMh(v ?? null);
-                setTenTienDoMh(item?.ten ?? null);
-              }}
-              placeholder={t('deXuatMuaHang.form.tienDoMhPlaceholder')}
-              searchable
-            />
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="ghost" onClick={onClose} className="border border-border">
-                {BTN_CANCEL()}
-              </Button>
-              <Button type="submit" className="bg-primary text-white">
-                {BTN_SAVE()}
-              </Button>
-            </div>
-          </form>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="COMPACT"
+      title={t('deXuatMuaHang.chiTietTab.editLineTitle')}
+      subtitle={
+        initialData ? (
+          <>
+            {initialData.so_phieu ?? '—'} · {initialData.ma_hang ?? initialData.ten_hang ?? '—'}
+          </>
+        ) : undefined
+      }
+      onSubmit={handleSubmit}
+      footer={
+        <>
+          <Button type="button" variant="ghost" onClick={onClose} className="border border-border">
+            {BTN_CANCEL()}
+          </Button>
+          <Button type="submit" className="bg-primary text-white">
+            {BTN_SAVE()}
+          </Button>
+        </>
+      }
+    >
+      <Input
+        label={t('deXuatMuaHang.form.quantity')}
+        type="number"
+        step="any"
+        min={0.0001}
+        value={soLuong}
+        onChange={(e) => setSoLuong(e.target.value)}
+        required
+      />
+      <Textarea
+        label={t('deXuatMuaHang.form.specs')}
+        placeholder={t('deXuatMuaHang.form.specsPlaceholder')}
+        value={thongSo}
+        onChange={(e) => setThongSo(e.target.value)}
+        rows={2}
+      />
+      <Textarea
+        label={t('deXuatMuaHang.form.note')}
+        placeholder={t('deXuatMuaHang.form.notePlaceholder')}
+        value={ghiChu}
+        onChange={(e) => setGhiChu(e.target.value)}
+        rows={2}
+      />
+      <Combobox
+        label={t('deXuatMuaHang.form.tienDoMh')}
+        options={tienDoOptions}
+        value={idTienDoMh}
+        onChange={(v) => {
+          const item = tienDoMuaHangList.find((t) => t.id === v);
+          setIdTienDoMh(v ?? null);
+          setTenTienDoMh(item?.ten ?? null);
+        }}
+        placeholder={t('deXuatMuaHang.form.tienDoMhPlaceholder')}
+        searchable
+      />
+    </Modal>
   );
 };
 

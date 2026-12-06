@@ -1,9 +1,10 @@
-import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useId, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Search, X, Plus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import { useIsMobile } from '../../lib/hooks/use-is-mobile';
+import { TrongModalContext } from '../shared/modal-context';
 import { useTranslation } from 'react-i18next';
 
 export interface Option {
@@ -85,7 +86,9 @@ const Combobox: React.FC<ComboboxProps> = ({
   // Điện thoại: luôn mở dạng sheet phủ màn hình qua portal. Popover 320px ngay dưới ô sẽ bị
   // bàn phím ảo (~300px) che gần hết, chỉ còn thấy 1-2 lựa chọn.
   const isMobile = useIsMobile();
-  const portalMode = dropdownInPortal || isMobile;
+  // Trong Modal dùng chung: thân modal cuộn → dropdown tuyệt đối bị cắt, phải portal.
+  const trongModal = useContext(TrongModalContext);
+  const portalMode = dropdownInPortal || isMobile || trongModal;
   const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);

@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'framer-motion';
-import { FileText, Calendar, Warehouse, ArrowRightLeft, Package, Truck, Printer, CheckCircle, X, Copy, AlertTriangle, PackageCheck, MessagesSquare } from 'lucide-react';
+import { FileText, Calendar, Warehouse, ArrowRightLeft, Package, Truck, Printer, CheckCircle, Copy, AlertTriangle, PackageCheck, MessagesSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import Button from '../../../../components/ui/Button';
 import DetailDrawerFooter from '../../../../components/shared/DetailDrawerFooter';
 import Textarea from '../../../../components/ui/Textarea';
+import Modal from '../../../../components/shared/Modal';
 import { cn } from '../../../../lib/utils';
 import type { PhieuKho, LoaiPhieuKhoTab, TrangThaiPhieuKho } from '../core/types';
 import {
@@ -416,119 +416,80 @@ const PhieuKhoDetail: React.FC<Props> = ({ data, loai, onClose, onEdit, onDelete
       </div>
     </GenericDrawer>
 
-      <AnimatePresence>
-        {showDuyetPopup && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      <Modal
+        open={showDuyetPopup}
+        onClose={() => setShowDuyetPopup(false)}
+        title={t('phieuKho.approveDialog.title')}
+        subtitle={data.so_phieu}
+        footer={
+          <Button
+            variant="ghost"
             onClick={() => setShowDuyetPopup(false)}
+            className="text-muted-foreground hover:text-foreground"
           >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="bg-card rounded-2xl border border-border shadow-2xl max-w-lg w-full overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="px-6 pt-5 pb-4 border-b border-border bg-muted/30">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="text-lg font-semibold text-foreground">
-                      {t('phieuKho.approveDialog.title')}
-                    </h3>
-                    <p className="text-sm text-muted-foreground mt-0.5 truncate">{data.so_phieu}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowDuyetPopup(false)}
-                    className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors shrink-0"
-                    aria-label={t('common.close')}
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="px-6 py-5 space-y-4">
-                {isDaQuyetDinh && (
-                  <div className="flex gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-200">
-                    <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <p>{t('phieuKho.approveDialog.redecideWarning', { status: statusLabel })}</p>
-                  </div>
-                )}
-
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-                    {t('phieuKho.approveDialog.status')}
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    <ApproveOption
-                      label={t('phieuKho.status.approved')}
-                      {...APPROVE_OPTION_STYLE[TRANG_THAI_DA_DUYET]}
-                      onClick={() => submitApprove(TRANG_THAI_DA_DUYET)}
-                      disabled={updateTrangThaiMutation.isPending || data.trang_thai === TRANG_THAI_DA_DUYET}
-                    />
-                    <ApproveOption
-                      label={t('phieuKho.status.waiting')}
-                      {...APPROVE_OPTION_STYLE[TRANG_THAI_DOI_DUYET]}
-                      onClick={() => submitApprove(TRANG_THAI_DOI_DUYET)}
-                      disabled={updateTrangThaiMutation.isPending || data.trang_thai === TRANG_THAI_DOI_DUYET}
-                    />
-                    <ApproveOption
-                      label={t('phieuKho.status.rejected')}
-                      {...APPROVE_OPTION_STYLE[TRANG_THAI_KHONG_DUYET]}
-                      onClick={() => submitApprove(TRANG_THAI_KHONG_DUYET)}
-                      disabled={updateTrangThaiMutation.isPending || data.trang_thai === TRANG_THAI_KHONG_DUYET}
-                    />
-                  </div>
-                </div>
-
-                <Textarea
-                  label={t('phieuKho.approveDialog.note')}
-                  placeholder={
-                    isDaQuyetDinh
-                      ? t('phieuKho.approveDialog.notePlaceholderRequired')
-                      : t('phieuKho.approveDialog.notePlaceholder')
-                  }
-                  value={duyetGhiChu}
-                  onChange={(e) => setDuyetGhiChu(e.target.value)}
-                  rows={3}
-                  className="resize-none"
-                />
-              </div>
-
-              <div className="px-6 py-4 border-t border-border bg-muted/20 flex justify-end">
-                <Button
-                  variant="ghost"
-                  onClick={() => setShowDuyetPopup(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {BTN_CLOSE()}
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
+            {BTN_CLOSE()}
+          </Button>
+        }
+      >
+        {isDaQuyetDinh && (
+          <div className="flex gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-800 dark:text-amber-200">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p>{t('phieuKho.approveDialog.redecideWarning', { status: statusLabel })}</p>
+          </div>
         )}
-      </AnimatePresence>
 
-      <AnimatePresence>
-        {showSaoChep && onCopy && (
-          <ChonLoaiSaoChepDialog
-            soPhieu={data.so_phieu}
-            loaiHienTai={loai}
-            onClose={() => setShowSaoChep(false)}
-            onChon={(loaiMoi) => {
-              setShowSaoChep(false);
-              onCopy(data, loaiMoi);
-              onClose();
-            }}
-          />
-        )}
-      </AnimatePresence>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+            {t('phieuKho.approveDialog.status')}
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            <ApproveOption
+              label={t('phieuKho.status.approved')}
+              {...APPROVE_OPTION_STYLE[TRANG_THAI_DA_DUYET]}
+              onClick={() => submitApprove(TRANG_THAI_DA_DUYET)}
+              disabled={updateTrangThaiMutation.isPending || data.trang_thai === TRANG_THAI_DA_DUYET}
+            />
+            <ApproveOption
+              label={t('phieuKho.status.waiting')}
+              {...APPROVE_OPTION_STYLE[TRANG_THAI_DOI_DUYET]}
+              onClick={() => submitApprove(TRANG_THAI_DOI_DUYET)}
+              disabled={updateTrangThaiMutation.isPending || data.trang_thai === TRANG_THAI_DOI_DUYET}
+            />
+            <ApproveOption
+              label={t('phieuKho.status.rejected')}
+              {...APPROVE_OPTION_STYLE[TRANG_THAI_KHONG_DUYET]}
+              onClick={() => submitApprove(TRANG_THAI_KHONG_DUYET)}
+              disabled={updateTrangThaiMutation.isPending || data.trang_thai === TRANG_THAI_KHONG_DUYET}
+            />
+          </div>
+        </div>
+
+        <Textarea
+          label={t('phieuKho.approveDialog.note')}
+          placeholder={
+            isDaQuyetDinh
+              ? t('phieuKho.approveDialog.notePlaceholderRequired')
+              : t('phieuKho.approveDialog.notePlaceholder')
+          }
+          value={duyetGhiChu}
+          onChange={(e) => setDuyetGhiChu(e.target.value)}
+          rows={3}
+          className="resize-none"
+        />
+      </Modal>
+
+      {showSaoChep && onCopy && (
+        <ChonLoaiSaoChepDialog
+          soPhieu={data.so_phieu}
+          loaiHienTai={loai}
+          onClose={() => setShowSaoChep(false)}
+          onChon={(loaiMoi) => {
+            setShowSaoChep(false);
+            onCopy(data, loaiMoi);
+            onClose();
+          }}
+        />
+      )}
 
       {showTraoDoi && (
         <TraoDoiDialog

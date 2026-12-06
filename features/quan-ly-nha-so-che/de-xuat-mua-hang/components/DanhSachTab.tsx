@@ -53,6 +53,7 @@ import { useKhoBienThe } from '../../kho-bien-the/KhoBienTheProvider';
 import { khoModuleId } from '../../kho-bien-the/bien-the';
 import { laCapBacToanQuyen } from '../../../he-thong/phan-quyen/core/cap-bac-toan-quyen';
 import NutInHangLoat from '../../../../components/shared/phieu-in/NutInHangLoat';
+import { getTodayISO } from '../../../../lib/utils';
 
 const DanhSachTab: React.FC = () => {
   const bt = useKhoBienThe();
@@ -228,7 +229,7 @@ const DanhSachTab: React.FC = () => {
       trang_thai: TRANG_THAI_CHO_DUYET,
       id_nguoi_duyet: null,
       ten_nguoi_duyet: undefined,
-      ngay: new Date().toISOString().slice(0, 10),
+      ngay: getTodayISO(),
       ngay_can: '',
     };
     setEditingItem(copy);

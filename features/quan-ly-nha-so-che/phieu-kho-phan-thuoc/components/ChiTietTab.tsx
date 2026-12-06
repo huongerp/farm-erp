@@ -41,6 +41,7 @@ import {
 } from '../utils/export-phieu-kho-pt-danh-sach';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import { CONFIRM_DELETE } from '../../../../lib/button-labels';
+import { getTodayISO } from '../../../../lib/utils';
 
 const ChiTietTab: React.FC = () => {
   const { t } = useTranslation();
@@ -221,7 +222,7 @@ const ChiTietTab: React.FC = () => {
       ten_nguoi_duyet: undefined,
       nguoi_tao_id: undefined,
       ten_nguoi_tao: undefined,
-      ngay: new Date().toISOString().slice(0, 10),
+      ngay: getTodayISO(),
     };
     setEditingItem(copy);
     setIsCopyMode(true);

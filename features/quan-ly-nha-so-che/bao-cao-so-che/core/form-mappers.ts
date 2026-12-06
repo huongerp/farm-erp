@@ -7,9 +7,10 @@ import {
 } from './so-lieu-row-meta';
 import { emptyPhamCapRows, normalizePhamCapFromDb } from './pham-cap';
 import { defaultBcscKpiThuongRows, normalizeBcscKpiThuongToForm } from './kpi-thuong-presets';
+import { getTodayISO } from '../../../../lib/utils';
 
 export function defaultFormValues(): BaoCaoSoCheFormValues {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayISO();
   return {
     ngay: today,
     id_chi_nhanh: '',

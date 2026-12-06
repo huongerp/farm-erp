@@ -18,6 +18,7 @@ import {
 import { nvChoNgayKe, nvCoTen, nvModelsToForm, nvKhongTinhGio, subTuDanhSachNv } from './danh-sach-nv';
 import { chuanHoaSoThungNhom, MUC_TIEU_NS_NHOM_MAC_DINH, mucTieuNsNhom } from './nang-suat-nhom';
 import { chuanHoaHeSoNhom } from './thuong-vuot-thung';
+import { getTodayISO } from '../../../../lib/utils';
 
 export function defaultChiTietRows(): BaoCaoNhanCongFormValues['chi_tiet'] {
   return LOAI_CHUYEN_CODES.map((loai_chuyen) => {
@@ -36,7 +37,7 @@ export function defaultChiTietRows(): BaoCaoNhanCongFormValues['chi_tiet'] {
 }
 
 export function defaultFormValues(): BaoCaoNhanCongFormValues {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayISO();
   return {
     ngay: today,
     id_chi_nhanh: '',
