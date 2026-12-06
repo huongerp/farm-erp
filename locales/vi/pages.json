@@ -667,5 +667,7 @@
   "settings.push.push": "Đẩy",
   "settings.push.banner": "Bật thông báo để không bỏ lỡ phiếu cần duyệt",
   "settings.push.bannerAction": "Bật ngay",
-  "settings.push.bannerDismiss": "Để sau"
+  "settings.push.bannerDismiss": "Để sau",
+  "page.resetPassword.newPasswordPlaceholder": "Nhập mật khẩu mới",
+  "page.resetPassword.confirmPasswordPlaceholder": "Nhập lại mật khẩu mới"
 }

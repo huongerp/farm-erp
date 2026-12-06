@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   PieChart, Pie, Cell,
   BarChart, Bar,
@@ -40,10 +41,11 @@ function ChartCard({
 }
 
 const StatsCharts: React.FC<Props> = ({ stats }) => {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 80);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setVisible(true), 80);
+    return () => clearTimeout(timer);
   }, []);
 
   if (!visible) return null;
@@ -55,7 +57,7 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
 
       {/* ── Pie: Phân bố KPI ─────────────────────────────────────────────── */}
       {kpiPieData.length > 0 && (
-        <ChartCard title="Phân bố ngày theo KPI" icon={CheckCircle2}>
+        <ChartCard title={t('thongKeSanXuat.chart.kpiPie')} icon={CheckCircle2}>
           <ResponsiveContainer width="100%" height={STATS_CHART_HEIGHT}>
             <PieChart>
               <Pie
@@ -86,7 +88,7 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
 
       {/* ── Bar: Công quy đổi theo chi nhánh ─────────────────────────────── */}
       {chartCongQD.length > 0 && (
-        <ChartCard title="Tổng công quy đổi theo chi nhánh" icon={Users}>
+        <ChartCard title={t('thongKeSanXuat.chart.congQD')} icon={Users}>
           <ResponsiveContainer width="100%" height={STATS_CHART_HEIGHT}>
             <BarChart
               data={chartCongQD}
@@ -97,7 +99,7 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
               <XAxis dataKey="name" tick={axisStyle} axisLine={false} tickLine={false} />
               <YAxis tick={axisStyle} axisLine={false} tickLine={false} />
               <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="value" name="Công quy đổi" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="value" name={t('thongKeSanXuat.chart.congQDName')} radius={[6, 6, 0, 0]}>
                 {chartCongQD.map((_, i) => (
                   <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                 ))}
@@ -109,7 +111,7 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
 
       {/* ── Bar: Thùng KH vs TT theo chi nhánh ───────────────────────────── */}
       {chartThung.length > 0 && (
-        <ChartCard title="Thùng đóng gói: Kế hoạch vs Thực tế" icon={Package}>
+        <ChartCard title={t('thongKeSanXuat.chart.thung')} icon={Package}>
           <ResponsiveContainer width="100%" height={STATS_CHART_HEIGHT}>
             <BarChart
               data={chartThung}
@@ -122,8 +124,8 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
               <YAxis tick={axisStyle} axisLine={false} tickLine={false} allowDecimals={false} />
               <Tooltip content={<ChartTooltip />} />
               <Legend wrapperStyle={{ fontSize: '11px' }} />
-              <Bar dataKey="kh" name="Kế hoạch" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="tt" name="Thực tế" fill="#6366f1" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="kh" name={t('thongKeSanXuat.chart.kh')} fill="#94a3b8" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="tt" name={t('thongKeSanXuat.chart.tt')} fill="#6366f1" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -131,7 +133,7 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
 
       {/* ── Bar: Buồng sơ chế theo chi nhánh ────────────────────────────── */}
       {chartBuongSoChe.length > 0 && (
-        <ChartCard title="Buồng sơ chế theo chi nhánh" icon={Layers}>
+        <ChartCard title={t('thongKeSanXuat.chart.buongSoChe')} icon={Layers}>
           <ResponsiveContainer width="100%" height={STATS_CHART_HEIGHT}>
             <BarChart
               data={chartBuongSoChe}
@@ -142,7 +144,7 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
               <XAxis dataKey="name" tick={axisStyle} axisLine={false} tickLine={false} />
               <YAxis tick={axisStyle} axisLine={false} tickLine={false} allowDecimals={false} />
               <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="value" name="Buồng SC" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="value" name={t('thongKeSanXuat.chart.buongSCName')} radius={[6, 6, 0, 0]}>
                 {chartBuongSoChe.map((_, i) => (
                   <Cell key={i} fill={CHART_COLORS[(i + 2) % CHART_COLORS.length]} />
                 ))}
@@ -154,7 +156,7 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
 
       {/* ── Bar: Giờ tăng ca theo chi nhánh ─────────────────────────────── */}
       {chartGioTC.length > 0 && (
-        <ChartCard title="Giờ tăng ca tổng theo chi nhánh" icon={Clock} span2={chartThung.length === 0 && chartBuongSoChe.length === 0}>
+        <ChartCard title={t('thongKeSanXuat.chart.gioTC')} icon={Clock} span2={chartThung.length === 0 && chartBuongSoChe.length === 0}>
           <ResponsiveContainer width="100%" height={STATS_CHART_HEIGHT}>
             <BarChart
               data={chartGioTC}
@@ -165,7 +167,7 @@ const StatsCharts: React.FC<Props> = ({ stats }) => {
               <XAxis dataKey="name" tick={axisStyle} axisLine={false} tickLine={false} />
               <YAxis tick={axisStyle} axisLine={false} tickLine={false} />
               <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="value" name="Giờ TC" fill="#f97316" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="value" name={t('thongKeSanXuat.chart.gioTCName')} fill="#f97316" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>

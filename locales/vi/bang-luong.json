@@ -103,5 +103,8 @@
   "bangLuong.deleteTitle": "Xóa bảng lương",
   "bangLuong.deleteMessage": "Bạn có chắc muốn xóa bản ghi bảng lương này?",
   "bangLuong.bulkDeleteTitle": "Xóa nhiều bản ghi",
-  "bangLuong.bulkDeleteMessage": "Bạn có chắc muốn xóa {{count}} bản ghi bảng lương?"
+  "bangLuong.bulkDeleteMessage": "Bạn có chắc muốn xóa {{count}} bản ghi bảng lương?",
+  "bangLuong.detail.mucSuffix": "(mức)",
+  "bangLuong.detail.congTruNetHint": "(dương = cộng, âm = trừ)",
+  "bangLuong.detail.congTruNetPlaceholder": "Nhập số tiền cộng/trừ"
 }

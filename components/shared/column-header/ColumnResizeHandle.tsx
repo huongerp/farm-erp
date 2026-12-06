@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useColumnResize } from '../../../lib/table-core/use-column-resize';
 import type { ColumnConfig } from '../../../store/createGenericStore';
@@ -16,6 +17,7 @@ interface Props {
  * qua chính vạch này (nó absolute, tính vào thì cột không co lại được).
  */
 const ColumnResizeHandle: React.FC<Props> = ({ col, onResizeColumn }) => {
+  const { t } = useTranslation();
   const { isResizing, dragWidth, start, onKeyDown, autoFit } = useColumnResize(col, onResizeColumn);
   if (!onResizeColumn) return null;
 
@@ -28,7 +30,7 @@ const ColumnResizeHandle: React.FC<Props> = ({ col, onResizeColumn }) => {
       tabIndex={0}
       role="separator"
       aria-orientation="vertical"
-      aria-label={`Đổi bề rộng cột ${col.label}`}
+      aria-label={t('common.resizeColumn', { name: col.label })}
       data-autofit-ignore
       onPointerDown={start}
       onDoubleClick={autoFit}

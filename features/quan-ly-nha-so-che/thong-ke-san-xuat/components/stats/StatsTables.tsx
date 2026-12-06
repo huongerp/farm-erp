@@ -40,34 +40,34 @@ function TableByChiNhanh({ rows }: { rows: ByChiNhanhRow[] }) {
   const isMobile = useIsMobile();
   if (isMobile) {
     return (
-      <MobileStatsShell title="Tổng hợp theo chi nhánh" icon={<Building2 size={14} className="text-primary" />}>
+      <MobileStatsShell title={t('thongKeSanXuat.stats.byChiNhanh')} icon={<Building2 size={14} className="text-primary" />}>
         <ByChiNhanhCards rows={rows} />
       </MobileStatsShell>
     );
   }
   return (
-    <TableShell title="Tổng hợp theo chi nhánh" icon={<Building2 size={14} className="text-primary" />}>
+    <TableShell title={t('thongKeSanXuat.stats.byChiNhanh')} icon={<Building2 size={14} className="text-primary" />}>
       <table className="w-full text-xs min-w-[1000px]">
         <thead>
           <tr>
-            <TH>Chi nhánh</TH>
-            <TH right>Số ngày</TH>
-            <TH right>Công QĐ tổng</TH>
-            <TH right>Công QĐ TB/ngày</TH>
-            <TH right>Giờ TC</TH>
-            <TH right>KPI đạt/có BCSC</TH>
+            <TH>{t('thongKeSanXuat.stats.chiNhanh')}</TH>
+            <TH right>{t('thongKeSanXuat.stats.soNgay')}</TH>
+            <TH right>{t('thongKeSanXuat.stats.congQDTong')}</TH>
+            <TH right>{t('thongKeSanXuat.stats.congQDTbNgay')}</TH>
+            <TH right>{t('thongKeSanXuat.stats.gioTC')}</TH>
+            <TH right>{t('thongKeSanXuat.stats.kpiDatBcsc')}</TH>
             <TH right>% KPI</TH>
             <TH right>{t('thongKeSanXuat.thuong.kpi')}</TH>
             <TH right>{t('thongKeSanXuat.thuong.ql')}</TH>
             <TH right>{t('thongKeSanXuat.thuong.nhomTia')}</TH>
             <TH right>{t('thongKeSanXuat.thuong.nhomCp')}</TH>
-            <TH right>Tiền phạt</TH>
+            <TH right>{t('thongKeSanXuat.stats.tienPhat')}</TH>
             <th title={t('thongKeSanXuat.thuong.netTitle')} className="px-3 py-2 text-caption font-medium text-muted-foreground bg-muted/30 border-b border-border whitespace-nowrap text-right">Net</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/40">
           {rows.length === 0 ? (
-            <tr><td colSpan={13} className="px-4 py-6 text-center text-muted-foreground text-xs">Chưa có dữ liệu</td></tr>
+            <tr><td colSpan={13} className="px-4 py-6 text-center text-muted-foreground text-xs">{t('thongKeSanXuat.stats.chuaCoDuLieu')}</td></tr>
           ) : rows.map((r) => (
             <tr key={r.id} className="hover:bg-muted/20 transition-colors">
               <TD cls="font-medium text-foreground">{r.ten}</TD>
@@ -92,7 +92,7 @@ function TableByChiNhanh({ rows }: { rows: ByChiNhanhRow[] }) {
           return (
             <tfoot>
               <tr className="bg-muted/40 font-semibold border-t border-border">
-                <TD cls="font-semibold text-foreground">Tổng cộng</TD>
+                <TD cls="font-semibold text-foreground">{t('thongKeSanXuat.stats.tongCong')}</TD>
                 <TD right>{fmtInt(totNgay)}</TD>
                 <TD right cls="font-bold text-foreground">{fmt1(totCongQD)}</TD>
                 <TD right>—</TD>
@@ -121,7 +121,7 @@ function TableKpiAnalysis({ a }: { a: KpiAnalysis }) {
   const isMobile = useIsMobile();
   if (isMobile) {
     return (
-      <MobileStatsShell title="Phân tích KPI & Thưởng / Phạt" icon={<CheckCircle2 size={14} className="text-primary" />}>
+      <MobileStatsShell title={t('thongKeSanXuat.stats.kpiAnalysis')} icon={<CheckCircle2 size={14} className="text-primary" />}>
         <KpiAnalysisCards a={a} />
       </MobileStatsShell>
     );
@@ -129,18 +129,18 @@ function TableKpiAnalysis({ a }: { a: KpiAnalysis }) {
   const kpiRows = buildKpiRows(a);
 
   return (
-    <TableShell title="Phân tích KPI & Thưởng / Phạt" icon={<CheckCircle2 size={14} className="text-primary" />}>
+    <TableShell title={t('thongKeSanXuat.stats.kpiAnalysis')} icon={<CheckCircle2 size={14} className="text-primary" />}>
       <table className="w-full text-xs min-w-[820px]">
         <thead>
           <tr>
-            <TH>Chỉ tiêu</TH>
-            <TH right>Số ngày</TH>
-            <TH right>Tỷ lệ</TH>
+            <TH>{t('thongKeSanXuat.stats.chiTieu')}</TH>
+            <TH right>{t('thongKeSanXuat.stats.soNgay')}</TH>
+            <TH right>{t('thongKeSanXuat.stats.tyLe')}</TH>
             <TH right>{t('thongKeSanXuat.thuong.kpi')} (+)</TH>
             <TH right>{t('thongKeSanXuat.thuong.ql')}</TH>
             <TH right>{t('thongKeSanXuat.thuong.nhomTia')}</TH>
             <TH right>{t('thongKeSanXuat.thuong.nhomCp')}</TH>
-            <TH right>Tiền phạt (−)</TH>
+            <TH right>{t('thongKeSanXuat.stats.tienPhatTru')}</TH>
             <th title={t('thongKeSanXuat.thuong.netTitle')} className="px-3 py-2 text-caption font-medium text-muted-foreground bg-muted/30 border-b border-border whitespace-nowrap text-right">Net</th>
           </tr>
         </thead>
@@ -161,7 +161,7 @@ function TableKpiAnalysis({ a }: { a: KpiAnalysis }) {
         </tbody>
         <tfoot>
           <tr className="bg-muted/40 font-semibold border-t border-border">
-            <TD cls="font-semibold text-foreground">Tổng cộng</TD>
+            <TD cls="font-semibold text-foreground">{t('thongKeSanXuat.stats.tongCong')}</TD>
             <TD right>{fmtInt(a.tongNgayCoBcsc + a.ngayKhongCoBcsc)}</TD>
             <TD right>—</TD>
             <TD right cls="text-emerald-600 dark:text-emerald-400 font-bold">{a.tienThuongDuong > 0 ? fmtCurSigned(a.tienThuongDuong) : '—'}</TD>
@@ -180,12 +180,13 @@ function TableKpiAnalysis({ a }: { a: KpiAnalysis }) {
 // ─── Table 3: Trạng thái BC ───────────────────────────────────────────────────
 
 function TableBcStatus({ rows }: { rows: ThongKeSanXuatStats['bcStatusRows'] }) {
+  const { t } = useTranslation();
   return (
-    <TableShell title="Mức độ hoàn thiện báo cáo" icon={<FileCheck size={14} className="text-primary" />}>
+    <TableShell title={t('thongKeSanXuat.stats.bcStatus')} icon={<FileCheck size={14} className="text-primary" />}>
       <ReportTableScroll>
         <table className="w-full text-xs">
           <thead>
-            <tr><TH>Chỉ tiêu</TH><TH right>Số ngày</TH><TH right>Tỷ lệ</TH></tr>
+            <tr><TH>{t('thongKeSanXuat.stats.chiTieu')}</TH><TH right>{t('thongKeSanXuat.stats.soNgay')}</TH><TH right>{t('thongKeSanXuat.stats.tyLe')}</TH></tr>
           </thead>
           <tbody className="divide-y divide-border/40">
             {rows.map((r, i) => (
@@ -205,21 +206,22 @@ function TableBcStatus({ rows }: { rows: ThongKeSanXuatStats['bcStatusRows'] }) 
 // ─── Table 4: Sơ chế & Đóng thùng ────────────────────────────────────────────
 
 function TableSoCheThung({ rows }: { rows: ByChiNhanhRow[] }) {
+  const { t } = useTranslation();
   const isMobile = useIsMobile();
   const visible = rows.filter((r) => r.tongBuongSoChe > 0 || r.tongThungKH > 0 || r.tongThungTT > 0);
   if (visible.length === 0) return null;
   if (isMobile) {
     return (
-      <MobileStatsShell title="Sơ chế & Đóng thùng theo chi nhánh" icon={<Banknote size={14} className="text-primary" />}>
+      <MobileStatsShell title={t('thongKeSanXuat.stats.soCheThung')} icon={<Banknote size={14} className="text-primary" />}>
         <SoCheThungCards rows={visible} />
       </MobileStatsShell>
     );
   }
   return (
-    <TableShell title="Sơ chế & Đóng thùng theo chi nhánh" icon={<Banknote size={14} className="text-primary" />}>
+    <TableShell title={t('thongKeSanXuat.stats.soCheThung')} icon={<Banknote size={14} className="text-primary" />}>
       <table className="w-full text-xs min-w-[480px]">
         <thead>
-          <tr><TH>Chi nhánh</TH><TH right>Buồng sơ chế</TH><TH right>Thùng KH</TH><TH right>Thùng TT</TH><TH right>TT/KH</TH></tr>
+          <tr><TH>{t('thongKeSanXuat.stats.chiNhanh')}</TH><TH right>{t('thongKeSanXuat.stats.buongSoChe')}</TH><TH right>{t('thongKeSanXuat.stats.thungKH')}</TH><TH right>{t('thongKeSanXuat.stats.thungTT')}</TH><TH right>TT/KH</TH></tr>
         </thead>
         <tbody className="divide-y divide-border/40">
           {visible.map((r) => (
@@ -237,7 +239,7 @@ function TableSoCheThung({ rows }: { rows: ByChiNhanhRow[] }) {
           return (
             <tfoot>
               <tr className="bg-muted/40 border-t border-border">
-                <TD cls="font-semibold text-foreground">Tổng cộng</TD>
+                <TD cls="font-semibold text-foreground">{t('thongKeSanXuat.stats.tongCong')}</TD>
                 <TD right cls="font-bold">{totSC > 0 ? fmtInt(totSC) : '—'}</TD>
                 <TD right cls="font-bold">{totKH > 0 ? fmtInt(totKH) : '—'}</TD>
                 <TD right cls="font-bold text-indigo-600 dark:text-indigo-400">{totTT > 0 ? fmtInt(totTT) : '—'}</TD>

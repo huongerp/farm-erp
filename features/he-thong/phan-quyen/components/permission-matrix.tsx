@@ -491,7 +491,7 @@ const PermissionMatrix: React.FC<Props> = ({ roles, isLoading, canUpdate = true 
                 <Button onClick={handleSave} isLoading={updateMutation.isPending} className="bg-primary text-white shadow-xl h-9 px-4 lg:px-5 rounded-lg font-bold text-xs lg:text-sm shrink-0">
                   <Save size={14} className="mr-1.5" />
                   <span className="hidden sm:inline">{t('common.saveChanges')}</span>
-                  <span className="sm:hidden">Lưu</span>
+                  <span className="sm:hidden">{t('common.save')}</span>
                 </Button>
               )}
             </div>

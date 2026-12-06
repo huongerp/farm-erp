@@ -49,7 +49,7 @@ const TagFormDrawer: React.FC<TagFormDrawerProps> = ({ initialData, onClose, onS
           <FormGrid cols={2}>
             <Input
               label={t('doiTac.danhMuc.form.tenTag')}
-              placeholder="VD: Ưu tiên, Nội địa"
+              placeholder={t('doiTac.danhMuc.form.tagPlaceholder')}
               icon={<Tag size={12} />}
               value={tenTag}
               onChange={(e) => setTenTag(e.target.value)}

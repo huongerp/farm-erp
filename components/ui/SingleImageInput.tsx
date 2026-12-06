@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { ImagePlus, Trash2, Camera, Image, Loader2, Pencil } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactDOM from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 
 export interface SingleImageInputProps {
@@ -39,7 +40,7 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
   onChange,
   accept = 'image/*',
   maxSizeMB = 2,
-  placeholder = 'Kéo thả, dán (Ctrl+V) hoặc nhấn để chọn',
+  placeholder: placeholderProp,
   hint,
   shape = 'rounded',
   aspectRatio = '1/1',
@@ -47,6 +48,8 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
   disabled = false,
   uploadFile,
 }) => {
+  const { t } = useTranslation();
+  const placeholder = placeholderProp ?? t('common.imageInput.dragPasteOrClick');
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [sizeError, setSizeError] = useState('');
@@ -55,7 +58,7 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
   const cameraRef = useRef<HTMLInputElement>(null);
   const dragCounter = useRef(0);
 
-  const defaultHint = `PNG, JPG · Tối đa ${maxSizeMB}MB · Mobile: chụp ảnh hoặc chọn từ thư viện`;
+  const defaultHint = t('common.imageInput.hintSingle', { size: maxSizeMB });
 
   const shapeClass = shape === 'circle'
     ? 'rounded-full'
@@ -67,11 +70,11 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
   const processFile = useCallback((file: File) => {
     setSizeError('');
     if (!file.type.startsWith('image/')) {
-      setSizeError('File không phải ảnh');
+      setSizeError(t('common.imageInput.notImage'));
       return;
     }
     if (file.size > maxSizeMB * 1024 * 1024) {
-      setSizeError(`Ảnh vượt quá ${maxSizeMB}MB`);
+      setSizeError(t('common.imageInput.tooLarge', { size: maxSizeMB }));
       return;
     }
     setIsLoading(true);
@@ -82,7 +85,7 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
           setIsLoading(false);
         })
         .catch((err: Error) => {
-          setSizeError(err?.message ?? 'Upload thất bại');
+          setSizeError(err?.message ?? t('common.imageInput.uploadFailed'));
           setIsLoading(false);
         });
       return;
@@ -93,11 +96,11 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
       setIsLoading(false);
     };
     reader.onerror = () => {
-      setSizeError('Không thể đọc file');
+      setSizeError(t('common.imageInput.readFailed'));
       setIsLoading(false);
     };
     reader.readAsDataURL(file);
-  }, [maxSizeMB, onChange, uploadFile]);
+  }, [maxSizeMB, onChange, uploadFile, t]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -259,7 +262,7 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
                 'text-xs font-medium transition-colors leading-tight',
                 isDragging ? 'text-primary' : 'text-muted-foreground'
               )}>
-                {isDragging ? 'Thả ảnh tại đây' : placeholder}
+                {isDragging ? t('common.imageInput.dropHere') : placeholder}
               </p>
               <p className="text-2xs text-muted-foreground/50 mt-0.5 leading-tight">
                 {isDragging ? '' : (hint || defaultHint)}
@@ -278,7 +281,7 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
             className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary/80 transition-colors py-1"
           >
             <Pencil size={12} />
-            Đổi ảnh
+            {t('common.imageInput.change')}
           </button>
           <span className="w-px h-3 bg-border" />
           <button
@@ -287,7 +290,7 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
             className="inline-flex items-center gap-1 text-xs font-medium text-destructive hover:text-destructive/70 transition-colors py-1"
           >
             <Trash2 size={12} />
-            Xóa ảnh
+            {t('common.imageInput.remove')}
           </button>
         </div>
       )}
@@ -324,7 +327,7 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
             {/* Header */}
             <div className="px-5 pt-5 pb-3">
               <div className="w-8 h-1 rounded-full bg-border mx-auto mb-4 sm:hidden" />
-              <p className="text-sm font-semibold text-foreground text-center">Chọn nguồn ảnh</p>
+              <p className="text-sm font-semibold text-foreground text-center">{t('common.imageInput.chooseSource')}</p>
             </div>
 
             {/* Options */}
@@ -338,8 +341,8 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
                   <Image size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-foreground">Chọn từ thư viện</p>
-                  <p className="text-xs text-muted-foreground">Tải ảnh từ thiết bị</p>
+                  <p className="text-sm font-medium text-foreground">{t('common.imageInput.fromLibrary')}</p>
+                  <p className="text-xs text-muted-foreground">{t('common.imageInput.fromLibraryHint')}</p>
                 </div>
               </button>
               <button
@@ -351,8 +354,8 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
                   <Camera size={18} />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-foreground">Chụp ảnh</p>
-                  <p className="text-xs text-muted-foreground">Mở camera để chụp</p>
+                  <p className="text-sm font-medium text-foreground">{t('common.imageInput.takePhoto')}</p>
+                  <p className="text-xs text-muted-foreground">{t('common.imageInput.takePhotoHint')}</p>
                 </div>
               </button>
             </div>
@@ -364,7 +367,7 @@ const SingleImageInput: React.FC<SingleImageInputProps> = ({
                 onClick={() => setShowPicker(false)}
                 className="w-full py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:bg-muted/60 active:bg-muted transition-colors"
               >
-                Hủy
+                {t('common.cancel')}
               </button>
             </div>
           </motion.div>

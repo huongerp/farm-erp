@@ -188,7 +188,7 @@ function PhamCap({ row }: { row: ThongKeSanXuatRow }) {
           <div key={i} className="bg-muted/40 rounded-lg px-2.5 py-1 text-xs border border-border/40 tabular-nums">
             <span className="font-medium text-foreground">{p.ten_pham_cap}</span>
             <span className="text-muted-foreground ml-1.5">
-              {formatNumberVN(p.so_thung, { maxFractionDigits: 0 })} thùng
+              {formatNumberVN(p.so_thung, { maxFractionDigits: 0 })} {t('thongKeSanXuat.table.thung')}
               {p.so_tham_chieu > 0 && ` × ${p.so_tham_chieu}kg`}
             </span>
           </div>

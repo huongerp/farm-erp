@@ -139,21 +139,21 @@ const ThongKeSanXuatSummaryCards: React.FC<Props> = ({ summary }) => {
           icon={Calendar}
           title={t('thongKeSanXuat.card.tongNgay')}
           value={fmtInt(summary.tongNgay)}
-          sub={summary.tongNgay > 0 ? `${summary.ngayDu3Bc} ngày đủ 3 BC` : undefined}
+          sub={summary.tongNgay > 0 ? t('thongKeSanXuat.summary.subNgayDu3Bc', { count: summary.ngayDu3Bc }) : undefined}
         />
         <Card
           {...(du3BcPct != null && du3BcPct >= 80 ? EMERALD : NEUTRAL)}
           icon={FileCheck2}
-          title="Đủ 3 báo cáo"
+          title={t('thongKeSanXuat.summary.du3Bc')}
           value={`${summary.ngayDu3Bc}/${summary.tongNgay}`}
-          sub={du3BcPct != null ? `${du3BcPct}% tổng ngày` : undefined}
+          sub={du3BcPct != null ? t('thongKeSanXuat.summary.pctTongNgay', { pct: du3BcPct }) : undefined}
         />
         <Card
           {...(kpiPct != null && kpiPct >= 80 ? EMERALD : AMBER)}
           icon={CheckCircle2}
           title={t('thongKeSanXuat.card.ngayDatKpi')}
           value={`${summary.ngayDatKpi}/${summary.ngayCoBcsc}`}
-          sub={kpiPct != null ? `${kpiPct}% ngày có BCSC` : undefined}
+          sub={kpiPct != null ? t('thongKeSanXuat.summary.pctNgayCoBcsc', { pct: kpiPct }) : undefined}
         />
         <Card
           {...(summary.tongThuongNet > 0 ? EMERALD : NEUTRAL)}
@@ -173,28 +173,28 @@ const ThongKeSanXuatSummaryCards: React.FC<Props> = ({ summary }) => {
             icon={Users}
             title={t('thongKeSanXuat.card.tongCongQuyDoi')}
             value={fmt(summary.tongCongQuyDoi, 1)}
-            sub={summary.tbCongQuyDoiNgay != null ? `TB ${fmt(summary.tbCongQuyDoiNgay, 1)}/ngày` : undefined}
+            sub={summary.tbCongQuyDoiNgay != null ? t('thongKeSanXuat.summary.tbNgay', { value: fmt(summary.tbCongQuyDoiNgay, 1) }) : undefined}
           />
           <Card
             {...ORANGE}
             icon={Clock}
             title={t('thongKeSanXuat.card.tongGioTangCa')}
             value={`${fmt(summary.tongGioTangCaTich, 1)}h`}
-            sub={summary.tbGioTangCaNgay != null ? `TB ${fmt(summary.tbGioTangCaNgay, 1)}h/ngày` : undefined}
+            sub={summary.tbGioTangCaNgay != null ? t('thongKeSanXuat.summary.tbGioNgay', { value: fmt(summary.tbGioTangCaNgay, 1) }) : undefined}
           />
           <Card
             {...CYAN}
             icon={UserCheck}
             title={t('thongKeSanXuat.card.tbCnDinhBien')}
             value={fmt(summary.tbCnDinhBien, 1)}
-            sub="TB nhân sự định biên / ngày"
+            sub={t('thongKeSanXuat.summary.subTbDinhBien')}
           />
           <Card
             {...VIOLET}
             icon={TrendingUp}
             title={t('thongKeSanXuat.card.tbKDinhBien')}
             value={fmt(summary.tbKDinhBien, 2)}
-            sub="CN sản xuất / CN định biên"
+            sub={t('thongKeSanXuat.summary.subCnSxDinhBien')}
           />
         </div>
       </div>
@@ -208,30 +208,30 @@ const ThongKeSanXuatSummaryCards: React.FC<Props> = ({ summary }) => {
           <Card
             {...NEUTRAL}
             icon={ClipboardList}
-            title="Ngày có báo cáo sơ chế"
+            title={t('thongKeSanXuat.summary.ngayCoBcSoChe')}
             value={fmtInt(summary.ngayCoBcsc)}
-            sub={summary.tongNgay > 0 ? `${Math.round((summary.ngayCoBcsc / summary.tongNgay) * 100)}% tổng ngày` : undefined}
+            sub={summary.tongNgay > 0 ? t('thongKeSanXuat.summary.pctTongNgay', { pct: Math.round((summary.ngayCoBcsc / summary.tongNgay) * 100) }) : undefined}
           />
           <Card
             {...SKY}
             icon={Layers}
             title={t('thongKeSanXuat.card.tongBuongSoChe')}
             value={fmtInt(summary.tongBuongSoChe)}
-            sub="Tổng buồng sơ chế"
+            sub={t('thongKeSanXuat.summary.subTongBuongSoChe')}
           />
           <Card
             {...NEUTRAL}
             icon={BarChart3}
-            title="Ngày có dự báo đóng thùng"
+            title={t('thongKeSanXuat.summary.ngayCoDuBaoThung')}
             value={fmtInt(summary.ngayDu3Bc)}
-            sub={summary.tongNgay > 0 ? `${Math.round((summary.ngayDu3Bc / summary.tongNgay) * 100)}% tổng ngày` : undefined}
+            sub={summary.tongNgay > 0 ? t('thongKeSanXuat.summary.pctTongNgay', { pct: Math.round((summary.ngayDu3Bc / summary.tongNgay) * 100) }) : undefined}
           />
           <Card
             {...INDIGO}
             icon={Package}
             title={t('thongKeSanXuat.card.tongThungTT')}
             value={fmtInt(summary.tongSoThungTT)}
-            sub="Thùng đóng gói thực tế"
+            sub={t('thongKeSanXuat.summary.subThungThucTe')}
           />
         </div>
       </div>

@@ -44,7 +44,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
   options,
   value,
   onChange,
-  placeholder = "Chọn...",
+  placeholder: placeholderProp,
   label,
   className,
   icon: Icon,
@@ -53,10 +53,12 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
   error,
   required,
   onCreateOption,
-  createOptionLabel = "Tạo mới: %s",
+  createOptionLabel: createOptionLabelProp,
   dropdownInPortal = true,
 }) => {
   const { t } = useTranslation();
+  const placeholder = placeholderProp ?? t('common.select.placeholder');
+  const createOptionLabel = createOptionLabelProp ?? t('common.select.createOption');
   const [isOpen, setIsOpen] = useState(false);
   // Điện thoại: luôn mở dạng sheet phủ màn hình qua portal (giống Combobox). Popover nhỏ dưới ô bị
   // bàn phím ảo che, và cuộn viewport khi bàn phím bật làm listener scroll đóng dropdown ngay.
@@ -229,7 +231,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
               "w-full pr-3 text-foreground border border-border rounded-lg bg-background placeholder:text-muted-foreground focus:outline-none focus:border-primary",
               isMobile ? "pl-9 py-2 text-body-sm" : "pl-7 py-1.5 text-xs"
             )}
-            placeholder="Tìm kiếm..."
+            placeholder={t('common.select.searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             onKeyDown={handleListKeyDown}
@@ -272,7 +274,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
           </div>
         )}
         {filteredOptions.length === 0 && !showCreateOption ? (
-          <div className="py-3 text-center text-xs text-muted-foreground">Không tìm thấy</div>
+          <div className="py-3 text-center text-xs text-muted-foreground">{t('common.select.notFound')}</div>
         ) : (
           <>
             {filteredOptions.map((option, index) => {
@@ -311,7 +313,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
                     {isSelected && <Check size={9} />}
                   </div>
                   {option.icon && <option.icon size={13} className="mr-1.5 text-muted-foreground" />}
-                  <span className="truncate text-gray-900 dark:text-gray-100">{option.label ?? option.value}</span>
+                  <span className="truncate text-foreground">{option.label ?? option.value}</span>
                   {hasCount && (
                     <span className={cn("ml-auto shrink-0 text-2xs font-medium tabular-nums pl-2", isSelected ? "text-foreground/80" : "text-muted-foreground")}>
                       {option.count}
@@ -344,7 +346,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
           )}
           style={isMobile ? { paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' } : undefined}
         >
-          <span className="tabular-nums">{value.length} / {options.length} đã chọn</span>
+          <span className="tabular-nums">{t('common.select.selectedOf', { count: value.length, total: options.length })}</span>
           <button
             type="button"
             onClick={() => setIsOpen(false)}
@@ -403,7 +405,7 @@ const MultiSelect: React.FC<MultiSelectProps> = ({
             <span className="truncate">{placeholder}</span>
           ) : (
             <div className="flex items-center gap-1 min-w-0">
-              <span className={cn("truncate font-medium text-gray-900 dark:text-gray-100", size === 'lg' ? "text-body-sm" : "text-xs")}>{firstName ?? placeholder}</span>
+              <span className={cn("truncate font-medium text-foreground", size === 'lg' ? "text-body-sm" : "text-xs")}>{firstName ?? placeholder}</span>
               {extraCount > 0 && (
                 <span className="shrink-0 bg-primary/10 text-primary text-2xs font-bold px-1.5 py-0.5 rounded-full tabular-nums" title={value.map(v => options.find(o => o.value === v)?.label).filter(Boolean).join(', ')}>
                   +{extraCount}

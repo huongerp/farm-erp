@@ -181,7 +181,7 @@ const ConfirmDialog: React.FC = () => {
         {!isLoading && (
           <button
             onClick={handleCancel}
-            aria-label="Đóng"
+            aria-label={i18n.t('common.close')}
             className="absolute top-4 right-4 p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
           >
             <X size={20} />

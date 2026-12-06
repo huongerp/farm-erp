@@ -467,5 +467,7 @@
   "nhanVienSuperAdmin.label": "Super admin",
   "nhanVienSuperAdmin.moTa": "Toàn quyền mọi module như cấp bậc 1",
   "nhanVienSuperAdmin.badge": "Super admin",
-  "nhanVienSuperAdmin.khong": "Không"
+  "nhanVienSuperAdmin.khong": "Không",
+  "employee.form.passwordEditPlaceholder": "Bỏ trống nếu không đổi mật khẩu",
+  "employee.form.passwordPlaceholder": "Bỏ trống để dùng mật khẩu mặc định"
 }

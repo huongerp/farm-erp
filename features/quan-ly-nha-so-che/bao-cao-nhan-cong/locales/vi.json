@@ -466,5 +466,7 @@
   "baoCaoNhanCong.vuot.kyNguoiLap": "Người lập",
   "baoCaoNhanCong.vuot.kyQuanLy": "Quản lý nhà sơ chế",
   "baoCaoNhanCong.vuot.kyKeToan": "Kế toán",
-  "baoCaoNhanCong.vuot.kyGiamDoc": "Giám đốc"
+  "baoCaoNhanCong.vuot.kyGiamDoc": "Giám đốc",
+  "baoCaoNhanCong.detail.prevImage": "Ảnh trước",
+  "baoCaoNhanCong.detail.nextImage": "Ảnh kế"
 }

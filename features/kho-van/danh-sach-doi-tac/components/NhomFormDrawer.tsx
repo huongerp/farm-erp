@@ -105,7 +105,7 @@ const NhomFormDrawer: React.FC<NhomFormDrawerProps> = ({ initialData, defaultThu
             />
             <Input
               label={t('doiTac.danhMuc.form.tenNhom')}
-              placeholder="VD: Vật tư"
+              placeholder={t('doiTac.danhMuc.form.nhomPlaceholder')}
               icon={<Folder size={12} />}
               value={tenNhom}
               onChange={(e) => setTenNhom(e.target.value)}
@@ -115,7 +115,7 @@ const NhomFormDrawer: React.FC<NhomFormDrawerProps> = ({ initialData, defaultThu
               type="number"
               min={0}
               label={t('doiTac.danhMuc.form.thuTu')}
-              placeholder="Nhập thứ tự hiển thị"
+              placeholder={t('doiTac.danhMuc.form.thuTuPlaceholder')}
               icon={<ArrowUpFromLine size={12} />}
               value={thuTu}
               onChange={(e) => setThuTu(Number(e.target.value) || 0)}

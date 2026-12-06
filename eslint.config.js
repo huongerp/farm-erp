@@ -120,4 +120,60 @@ export default [
       ],
     },
   },
+  // Chuỗi hiển thị phải qua i18n. Trang in / Preview / xuất file giữ chữ cứng (bố cục giấy cố định).
+  // Block features/**/*.tsx ghi đè no-restricted-syntax của block trên nên lặp lại luật ngày.
+  {
+    files: ['features/**/*.tsx'],
+    ignores: [
+      '**/*.test.tsx',
+      '**/*Preview*.tsx',
+      'components/shared/phieu-in/**',
+      'features/**/in-hang-loat*',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXText[value=/[ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĐđĨĩŨũƠơƯư\u1EA0-\u1EF9]/]',
+          message: 'Không hardcode chuỗi tiếng Việt trong JSX — dùng t(...) và thêm khoá vào locales/vi/*.json hoặc features/<nhóm>/<module>/locales/vi.json.',
+        },
+        {
+          selector: "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+          message: 'Dùng formatDate / formatTime / formatDateTime / getTodayISO từ lib/utils thay cho toLocaleDateString/toLocaleTimeString.',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='toLocaleString'][callee.object.type='NewExpression'][callee.object.callee.name='Date']",
+          message: 'Dùng formatDateTime / formatDate từ lib/utils thay cho new Date(...).toLocaleString().',
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(slice|substring)$/][callee.object.callee.property.name='toISOString'][callee.object.callee.object.type='NewExpression'][callee.object.callee.object.arguments.length=0]",
+          message: 'new Date().toISOString() là ngày UTC (sai từ 0h–7h giờ VN) — dùng getTodayISO() từ lib/utils.',
+        },
+        {
+          selector: "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+          message: 'Dùng formatter ngày trong lib/utils thay cho Intl.DateTimeFormat.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['components/**/*.tsx', 'pages/**/*.tsx'],
+    ignores: [
+      '**/*.test.tsx',
+      '**/*Preview*.tsx',
+      'components/shared/phieu-in/**',
+      'features/**/in-hang-loat*',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXText[value=/[ÀÁÂÃÈÉÊÌÍÒÓÔÕÙÚÝàáâãèéêìíòóôõùúýĂăĐđĨĩŨũƠơƯư\u1EA0-\u1EF9]/]',
+          message: 'Không hardcode chuỗi tiếng Việt trong JSX — dùng t(...) và thêm khoá vào locales/vi/*.json hoặc features/<nhóm>/<module>/locales/vi.json.',
+        },
+      ],
+    },
+  },
 ];

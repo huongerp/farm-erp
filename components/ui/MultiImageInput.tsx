@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { ImagePlus, X, Plus, Loader2, ZoomIn } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactDOM from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 
 export interface ImageItem {
@@ -48,7 +49,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
   accept = 'image/*',
   maxSizeMB = 2,
   maxFiles = 10,
-  placeholder = 'Kéo thả ảnh vào đây',
+  placeholder: placeholderProp,
   hint,
   columns = 4,
   aspectRatio = '1/1',
@@ -56,6 +57,8 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
   disabled = false,
   uploadFile,
 }) => {
+  const { t } = useTranslation();
+  const placeholder = placeholderProp ?? t('common.imageInput.dropMulti');
   const [isDragging, setIsDragging] = useState(false);
   const [loadingCount, setLoadingCount] = useState(0);
   const [fileErrors, setFileErrors] = useState<string[]>([]);
@@ -63,7 +66,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const dragCounter = useRef(0);
 
-  const defaultHint = `PNG, JPG · Tối đa ${maxSizeMB}MB/ảnh`;
+  const defaultHint = t('common.imageInput.hintMulti', { size: maxSizeMB });
   const remaining = maxFiles - value.length;
   const isFull = remaining <= 0;
 
@@ -81,11 +84,11 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
 
     for (const file of fileArray) {
       if (!file.type.startsWith('image/')) {
-        errors.push(`"${file.name}" không phải ảnh`);
+        errors.push(t('common.imageInput.fileNotImage', { name: file.name }));
         continue;
       }
       if (file.size > maxSizeMB * 1024 * 1024) {
-        errors.push(`"${file.name}" vượt quá ${maxSizeMB}MB`);
+        errors.push(t('common.imageInput.fileTooLarge', { name: file.name, size: maxSizeMB }));
         continue;
       }
       validFiles.push(file);
@@ -94,7 +97,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
     // Cắt nếu vượt maxFiles
     const canAdd = maxFiles - value.length;
     if (validFiles.length > canAdd) {
-      errors.push(`Chỉ thêm được ${canAdd} ảnh nữa`);
+      errors.push(t('common.imageInput.canAddMore', { count: canAdd }));
       validFiles.splice(canAdd);
     }
 
@@ -149,7 +152,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
       };
       reader.readAsDataURL(file);
     });
-  }, [maxSizeMB, maxFiles, value, onChange, uploadFile]);
+  }, [maxSizeMB, maxFiles, value, onChange, uploadFile, t]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -233,7 +236,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
                       type="button"
                       onClick={() => setPreviewSrc(img.src)}
                       className="w-7 h-7 rounded-full bg-card/90 text-foreground flex items-center justify-center hover:bg-card transition-colors shadow-sm"
-                      title="Xem lớn"
+                      title={t('common.imageInput.zoom')}
                     >
                       <ZoomIn size={13} />
                     </button>
@@ -241,7 +244,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
                       type="button"
                       onClick={() => handleRemove(img.id)}
                       className="w-7 h-7 rounded-full bg-card/90 text-destructive flex items-center justify-center hover:bg-card transition-colors shadow-sm"
-                      title="Xóa ảnh"
+                      title={t('common.imageInput.remove')}
                     >
                       <X size={13} />
                     </button>
@@ -274,7 +277,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
               style={{ aspectRatio }}
             >
               <Plus size={20} />
-              <span className="text-xs font-medium">Thêm</span>
+              <span className="text-xs font-medium">{t('common.imageInput.addMore')}</span>
             </motion.button>
           )}
 
@@ -327,7 +330,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
               'text-sm font-medium transition-colors',
               isDragging ? 'text-primary' : 'text-muted-foreground'
             )}>
-              {isDragging ? 'Thả ảnh tại đây' : placeholder}
+              {isDragging ? t('common.imageInput.dropHere') : placeholder}
             </p>
             <p className="text-xs text-muted-foreground/60 mt-1">
               {isDragging ? '' : (hint || defaultHint)}
@@ -356,7 +359,7 @@ const MultiImageInput: React.FC<MultiImageInputProps> = ({
         )}
         {maxFiles < Infinity && (
           <p className="text-xs text-muted-foreground">
-            {value.length}/{maxFiles} ảnh
+            {value.length}/{maxFiles} {t('common.imageInput.countSuffix')}
           </p>
         )}
       </div>
