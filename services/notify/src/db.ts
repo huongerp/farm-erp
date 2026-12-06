@@ -325,6 +325,16 @@ export async function tangLoiSubscription(id: number): Promise<void> {
   await pool.query('UPDATE public.fp_var_push_subscription SET so_lan_loi = so_lan_loi + 1 WHERE id = $1', [id]);
 }
 
+// --- Dọn dẹp ------------------------------------------------------------------
+
+/** Xoá thông báo đã đọc + sự kiện outbox đã xử lý cũ hơn 90 ngày (migration 126). */
+export async function donThongBaoCu(): Promise<{ thong_bao: number; su_kien: number }> {
+  const kq = await pool.query<{ kq: { thong_bao: number; su_kien: number } }>(
+    'SELECT public.fn_don_thong_bao_cu() AS kq'
+  );
+  return kq.rows[0]?.kq ?? { thong_bao: 0, su_kien: 0 };
+}
+
 export async function kiemTraKetNoi(): Promise<void> {
   await pool.query('SELECT 1');
 }

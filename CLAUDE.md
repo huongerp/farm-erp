@@ -27,6 +27,7 @@ trong `lib/db.ts` chỉ là thư viện client PostgREST, app **không** dùng d
 | Kiểm tra kích thước bundle | `npm run check:bundle` |
 | Sao lưu DB trên VPS (chỉ khi Công yêu cầu) | `bash scripts/db-backup.sh <nhan>` |
 | Sao lưu kho ảnh trên VPS | `bash scripts/media-backup.sh` |
+| Lưu trữ nhật ký thay đổi cũ hơn 12 tháng (xuất `backup/*.csv.gz` rồi xoá; `--thu` chỉ đếm) | `bash scripts/nhat-ky-luu-tru.sh [so_thang] [--thu]` |
 | Chạy SQL / migration lên VPS | `bash scripts/db-sql.sh -v ON_ERROR_STOP=1 -f docs/migrations/NNN-*.sql` |
 
 Dev server **không** chạy bằng lệnh nền thủ công — `vite/dev-services.ts` tự bật PostgREST,

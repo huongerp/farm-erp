@@ -55,8 +55,9 @@ Thông báo trong app + Web Push ([`THONG_BAO_PUSH.md`](../THONG_BAO_PUSH.md)) �
 |---|---|
 | Bản 1.0.0, runbook, hạn chế đã biết, ma trận phân quyền (04/10/2026) | ✅ |
 | Siết bảo mật đăng nhập, vá phân quyền DB, CI | ✅ |
-| Siết RLS dần theo module — đợt 1 xong 06/12/2026 (kho Sơ chế + Phân thuốc, sổ quỹ, BCNC, thiết lập công lương: migration 124); còn fp_mh_*, fp_ts_*, phiếu hành chính, báo cáo sơ chế… — [`HAN_CHE_DA_BIET.md`](../HAN_CHE_DA_BIET.md) #1 | ⏳ |
+| Siết RLS dần theo module — đợt 1 xong 06/12/2026 (kho Sơ chế + Phân thuốc, sổ quỹ, BCNC, thiết lập công lương: migration 124); đợt 2 xong 06/12/2026 (24 bảng Mua hàng / Kho vận `fp_mh_*`: migration 125); còn fp_ts_*, phiếu hành chính, báo cáo sơ chế, thu hoạch, GSCL, danh mục hệ thống (75 policy / 27 bảng)… — [`HAN_CHE_DA_BIET.md`](../HAN_CHE_DA_BIET.md) #1 | ⏳ |
 | Sao lưu tự động theo lịch, giám sát uptime — #7, #8 | ⏳ |
+| Dọn dữ liệu phình: thông báo đã đọc + outbox đã xử lý > 90 ngày tự xoá hằng ngày (notify-service, migration 126); nhật ký thay đổi giữ 12 tháng qua `scripts/nhat-ky-luu-tru.sh` (dòng cũ nhất 10/2026 → chạy lần đầu từ 10/2027) | 🔨 code xong, chờ chạy migration 126 + deploy lại notify-service |
 | Môi trường thử (staging) — #6 | ⏳ |
 | Điền bảng bàn giao tài khoản dịch vụ ([`BAN_GIAO_TAI_KHOAN.md`](../BAN_GIAO_TAI_KHOAN.md)) | ⏳ cột đứng tên/trả phí còn trống |
 | Dọn code không dùng (tính lương từ chấm công cũ, dashboard mẫu) — #13 | ⏳ |
