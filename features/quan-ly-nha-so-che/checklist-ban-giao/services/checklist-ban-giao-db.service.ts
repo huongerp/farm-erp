@@ -4,7 +4,7 @@
  * rpc_cl_huy / rpc_cl_mo_lai — trigger DB chặn `.update({ trang_thai })`.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import type { LoaiMauCl } from '../../checklist-mau/core/types';
 import { parseTanSuat, type KqNgay } from '../../checklist-mau/core/ve-sinh-tuan';
@@ -219,8 +219,7 @@ const CL_BG_SEARCH_SPEC = {
   dates: ['ngay'],
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyListQuery(q: any, query: ChecklistBanGiaoListServerQuery): any {
+function applyListQuery<Q extends PgFilterable>(q: Q, query: ChecklistBanGiaoListServerQuery): Q {
   let sel = q;
   if (query.trangThai.length > 0) sel = sel.in('trang_thai', query.trangThai);
   if (query.idMau.length > 0) sel = sel.in('id_mau', nums(query.idMau));

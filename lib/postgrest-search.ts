@@ -17,6 +17,32 @@
  */
 import { postgrestQuotedIlikePattern } from './postgrest-or-ilike';
 
+/**
+ * Hình tối thiểu của PostgREST filter builder mà các hàm `apply…ListQuery` cần:
+ * mỗi toán tử trả lại chính builder (`this`) nên kiểu truyền vào được giữ nguyên.
+ * Dùng `<Q extends PgFilterable>(q: Q, …): Q` thay cho `(q: any): any`.
+ */
+export interface PgFilterable {
+  eq(column: string, value: unknown): this;
+  neq(column: string, value: unknown): this;
+  gt(column: string, value: unknown): this;
+  gte(column: string, value: unknown): this;
+  lt(column: string, value: unknown): this;
+  lte(column: string, value: unknown): this;
+  in(column: string, values: readonly unknown[]): this;
+  or(filters: string, options?: { foreignTable?: string; referencedTable?: string }): this;
+  is(column: string, value: boolean | null): this;
+  like(column: string, pattern: string): this;
+  ilike(column: string, pattern: string): this;
+  not(column: string, operator: string, value: unknown): this;
+  contains(column: string, value: unknown): this;
+  overlaps(column: string, value: unknown): this;
+  order(
+    column: string,
+    options?: { ascending?: boolean; nullsFirst?: boolean; foreignTable?: string; referencedTable?: string }
+  ): this;
+}
+
 export interface SearchColumnSpec {
   /** Cột chữ — so bằng `ilike %từ khoá%`. */
   text?: readonly string[];
@@ -79,8 +105,7 @@ export function buildPostgrestSearchOr(
 export function applyPostgrestSearch<T>(builder: T, term: string | null | undefined, spec: SearchColumnSpec): T {
   const parts = buildPostgrestSearchOr(term, spec);
   if (parts.length === 0) return builder;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (builder as any).or(parts.join(','));
+  return (builder as unknown as PgFilterable).or(parts.join(',')) as unknown as T;
 }
 
 /** Khoảng ngày `[from, to]` của một năm `yyyy` hoặc một tháng `yyyy-mm`. */

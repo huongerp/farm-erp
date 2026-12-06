@@ -4,7 +4,7 @@
  * transaction); đổi trạng thái có điều kiện `trang_thai = từ` chống hai người bấm cùng lúc.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, buildPostgrestSearchOr, dieuKienKyTheoNgay } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, buildPostgrestSearchOr, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { fromDateTimeLocalValue } from '../../dang-ky-nhan-hang/core/thoi-gian';
 import type { DangKyThamQuan, KhachThamQuan, MucDichThamQuan, PhuongTien, TrangThaiDkTq } from '../core/types';
@@ -136,8 +136,7 @@ async function idPhieuTheoKhach(tuKhoa: string): Promise<number[]> {
 }
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDkTqListQuery(q: any, query: DangKyThamQuanListServerQuery, idTheoKhach: number[]): any {
+function applyDkTqListQuery<Q extends PgFilterable>(q: Q, query: DangKyThamQuanListServerQuery, idTheoKhach: number[]): Q {
   let sel = q;
   if (!query.viewAll) {
     const ids = query.allowedBranchIds.map(Number).filter(Number.isFinite);

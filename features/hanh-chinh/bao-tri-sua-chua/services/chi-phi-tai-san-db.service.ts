@@ -10,7 +10,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   BTSC_SORTABLE_DB_COLUMNS,
   BTSC_SORT_MAC_DINH,
@@ -244,8 +244,7 @@ const BTSC_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyBtscListQuery(q: any, query: BaoTriSuaChuaListServerQuery): any {
+function applyBtscListQuery<Q extends PgFilterable>(q: Q, query: BaoTriSuaChuaListServerQuery): Q {
   let sel = q;
 
   if (query.idTaiSan.length > 0) {

@@ -119,8 +119,7 @@ export async function exportStatsToPdf(
     margin: { left: marginX, right: marginX },
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  y = (doc as any).lastAutoTable.finalY + 8;
+  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8;
 
   if (deptSummary.length > 0) {
     if (y > 220) {

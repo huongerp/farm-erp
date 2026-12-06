@@ -25,6 +25,7 @@ import {
   type TrangThaiDeXuatMuaHang,
 } from '../core/constants';
 import type { KhoBienThe } from '../../kho-bien-the/bien-the';
+import type { PgFilterable } from '../../../../lib/postgrest-search';
 
 /** Cột view summary (đủ cho `mapDeXuatMuaHangSummaryRowToPhieu`). */
 const VIEW_DE_XUAT_SUMMARY_COLUMNS =
@@ -292,8 +293,7 @@ function chunkNumericIds(ids: number[], size: number): number[][] {
   return out;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDeXuatMuaHangHeaderScope(q: any, scope: BranchListScope): any {
+function applyDeXuatMuaHangHeaderScope<Q extends PgFilterable>(q: Q, scope: BranchListScope): Q {
   const b = q;
   if (scope.viewAll) return b;
   const own = scope.ownEmployeeIdNum;
@@ -312,8 +312,7 @@ function applyDeXuatMuaHangHeaderScope(q: any, scope: BranchListScope): any {
   return b.or(parts.join(','));
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDeXuatMuaHangListQuery(q: any, query: DeXuatMuaHangListServerQuery): any {
+function applyDeXuatMuaHangListQuery<Q extends PgFilterable>(q: Q, query: DeXuatMuaHangListServerQuery): Q {
   let b = applyDeXuatMuaHangHeaderScope(q, query.scope);
   if (query.trangThaiViet.length) b = b.in('trang_thai', query.trangThaiViet);
   if (query.ngayFrom) b = b.gte('ngay', query.ngayFrom);
@@ -357,8 +356,7 @@ async function fetchPhieuIdsMatchingScope(bt: KhoBienThe, scope: BranchListScope
   return rows.map((r) => r.id);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyPhieuIdConstraint(q: any, phieuIds: number[] | null): any {
+function applyPhieuIdConstraint<Q extends PgFilterable>(q: Q, phieuIds: number[] | null): Q {
   if (phieuIds == null) return q;
   if (phieuIds.length === 0) return q.eq('id', IMPOSSIBLE_NUM_ID);
   if (phieuIds.length <= PHIEU_ID_IN_CHUNK) return q.in('id_de_xuat_mua_hang', phieuIds);
@@ -368,8 +366,7 @@ function applyPhieuIdConstraint(q: any, phieuIds: number[] | null): any {
   return q.or(parts.join(','));
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDeXuatMuaHangChiTietRowFilters(q: any, query: DeXuatMuaHangChiTietListServerQuery): any {
+function applyDeXuatMuaHangChiTietRowFilters<Q extends PgFilterable>(q: Q, query: DeXuatMuaHangChiTietListServerQuery): Q {
   let b = q;
   if (query.trangThaiPhieuViet.length) b = b.in('trang_thai_phieu', query.trangThaiPhieuViet);
   if (query.ngayFrom) b = b.gte('ngay', query.ngayFrom);

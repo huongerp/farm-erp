@@ -24,6 +24,7 @@ import {
   type TrangThaiFilterKey,
   type TrangThaiPhieuDeXuatVatTu,
 } from '../core/constants';
+import type { PgFilterable } from '../../../../lib/postgrest-search';
 
 const TABLE_PHIEU = 'fp_mh_phieu_de_xuat_vat_tu';
 const TABLE_CHI_TIET = 'fp_mh_phieu_de_xuat_vat_tu_chi_tiet';
@@ -305,8 +306,7 @@ function chunkNumericIds(ids: number[], size: number): number[][] {
   return out;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyPhieuDeXuatHeaderScope(q: any, scope: BranchListScope): any {
+function applyPhieuDeXuatHeaderScope<Q extends PgFilterable>(q: Q, scope: BranchListScope): Q {
   const b = q;
   if (scope.viewAll) return b;
   const own = scope.ownEmployeeIdNum;
@@ -325,8 +325,7 @@ function applyPhieuDeXuatHeaderScope(q: any, scope: BranchListScope): any {
   return b.or(parts.join(','));
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyPhieuDeXuatVatTuListQuery(q: any, query: PhieuDeXuatVatTuListServerQuery): any {
+function applyPhieuDeXuatVatTuListQuery<Q extends PgFilterable>(q: Q, query: PhieuDeXuatVatTuListServerQuery): Q {
   let b = applyPhieuDeXuatHeaderScope(q, query.scope);
   if (query.trangThaiViet.length) b = b.in('trang_thai', query.trangThaiViet);
   if (query.ngayFrom) b = b.gte('ngay', query.ngayFrom);
@@ -370,8 +369,7 @@ async function fetchPhieuIdsMatchingScope(scope: BranchListScope): Promise<numbe
   return rows.map((r) => r.id);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyPhieuIdConstraint(q: any, phieuIds: number[] | null): any {
+function applyPhieuIdConstraint<Q extends PgFilterable>(q: Q, phieuIds: number[] | null): Q {
   if (phieuIds == null) return q;
   if (phieuIds.length === 0) return q.eq('id', IMPOSSIBLE_NUM_ID);
   if (phieuIds.length <= PHIEU_ID_IN_CHUNK) return q.in('id_phieu_de_xuat_vat_tu', phieuIds);
@@ -381,8 +379,7 @@ function applyPhieuIdConstraint(q: any, phieuIds: number[] | null): any {
   return q.or(parts.join(','));
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyPhieuDeXuatChiTietRowFilters(q: any, query: PhieuDeXuatChiTietListServerQuery): any {
+function applyPhieuDeXuatChiTietRowFilters<Q extends PgFilterable>(q: Q, query: PhieuDeXuatChiTietListServerQuery): Q {
   let b = q;
   if (query.trangThaiPhieuViet.length) b = b.in('trang_thai_phieu', query.trangThaiPhieuViet);
   if (query.ngayFrom) b = b.gte('ngay', query.ngayFrom);

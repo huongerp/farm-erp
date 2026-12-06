@@ -9,7 +9,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   TAI_SAN_SORTABLE_DB_COLUMNS,
   TAI_SAN_SORT_MAC_DINH,
@@ -133,8 +133,7 @@ const TAI_SAN_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyTaiSanListQuery(q: any, query: DanhSachTaiSanListServerQuery): any {
+function applyTaiSanListQuery<Q extends PgFilterable>(q: Q, query: DanhSachTaiSanListServerQuery): Q {
   let sel = q;
 
   if (query.idNhom.length > 0) sel = sel.in('id_nhom', query.idNhom.map(Number).filter(Number.isFinite));

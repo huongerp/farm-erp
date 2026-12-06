@@ -4,7 +4,7 @@
  * insert con (lỗi con → xoá cha vừa tạo); sửa = update cha, xoá con, insert lại.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, dieuKienKyTheoNgay } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { formatYmdToDisplay } from '../../../../lib/utils';
 import { dongChiTietTuDb, type DbLanChiTiet } from '../core/chi-tiet';
@@ -144,8 +144,7 @@ function hoToModel(r: DbHo): HoPhen {
 const NKPP_SEARCH_SPEC = { text: ['ghi_chu'], dates: ['ngay'] };
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyNkppListQuery(q: any, query: NhatKyPhaPhenListServerQuery): any {
+function applyNkppListQuery<Q extends PgFilterable>(q: Q, query: NhatKyPhaPhenListServerQuery): Q {
   let sel = q;
   if (!query.viewAll) {
     const ids = query.allowedBranchIds.map(Number).filter(Number.isFinite);
@@ -191,8 +190,7 @@ const CHI_TIET_COLUMNS =
   'nv:fp_var_nhan_vien!id_nhan_vien_phu_trach(ho_va_ten))';
 
 /** Lọc theo cột của phiếu cha (`nk`, embed !inner nên lọc luôn dòng con) + sắp xếp. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyNkppChiTietQuery(q: any, query: NkppChiTietListServerQuery): any {
+function applyNkppChiTietQuery<Q extends PgFilterable>(q: Q, query: NkppChiTietListServerQuery): Q {
   let sel = q;
   if (!query.viewAll) {
     const ids = query.allowedBranchIds.map(Number).filter(Number.isFinite);

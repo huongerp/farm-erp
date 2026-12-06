@@ -15,7 +15,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import { postgrestQuotedIlikePattern } from '../../../../lib/postgrest-or-ilike';
 import {
   BANG_LUONG_SORTABLE_DB_COLUMNS,
@@ -299,8 +299,7 @@ async function timNhanVienIdsTheoPhongBan(phongBanIds: string[]): Promise<number
 }
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyBangLuongListQuery(q: any, query: BangLuongListServerQuery, nhanVienIds: number[] | null): any {
+function applyBangLuongListQuery<Q extends PgFilterable>(q: Q, query: BangLuongListServerQuery, nhanVienIds: number[] | null): Q {
   let sel = q;
 
   const ky = tachKyLuong(query.yearMonth);

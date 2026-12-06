@@ -1,5 +1,5 @@
 import { db, fetchAllRows, fetchTablePage, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   ADMIN_FORM_SORTABLE_DB_COLUMNS,
   ADMIN_FORM_SORT_MAC_DINH,
@@ -176,16 +176,14 @@ async function timLoaiPhieuIds(types: string[]): Promise<number[]> {
 }
 
 /** null = mọi người; mảng rỗng / id lạ = không dòng nào (không bao giờ lộ cả bảng). */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function locTheoNguoiTao(sel: any, nguoiTaoIds: string[] | null): any {
+function locTheoNguoiTao<Q extends PgFilterable>(sel: Q, nguoiTaoIds: string[] | null): Q {
   if (nguoiTaoIds == null) return sel;
   const ids = nguoiTaoIds.map(Number).filter(Number.isFinite);
   return ids.length === 0 ? sel.eq('id', -1) : sel.in('nguoi_tao_id', ids);
 }
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyAdminFormListQuery(q: any, query: AdminFormListServerQuery, loaiPhieuIds: number[] | null): any {
+function applyAdminFormListQuery<Q extends PgFilterable>(q: Q, query: AdminFormListServerQuery, loaiPhieuIds: number[] | null): Q {
   let sel = q;
 
   if (query.status.length > 0) sel = sel.in('trang_thai', query.status);

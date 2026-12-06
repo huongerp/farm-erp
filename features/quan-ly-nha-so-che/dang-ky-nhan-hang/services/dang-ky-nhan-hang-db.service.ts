@@ -3,7 +3,7 @@
  * (cây hàng xuất, mỗi cây 1 dòng), view v_farm_dang_ky_nhan_hang_tong_hh (tổng theo phiếu + hàng).
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import type { DangKyNhanHang, DangKyNhanHangCt, NguonDongHang, TongHangHoaPhieu, TrangThaiDkNh } from '../core/types';
 import type { PhieuXuatCuaXe, TinhTrangPhieuXuat, TrangThaiPhieuKho } from '../core/phieu-xuat';
@@ -201,8 +201,7 @@ const DKNH_SEARCH_SPEC = {
 };
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách, xuất file và tab Thống kê. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDkNhListQuery(q: any, query: DangKyNhanHangListServerQuery): any {
+function applyDkNhListQuery<Q extends PgFilterable>(q: Q, query: DangKyNhanHangListServerQuery): Q {
   let sel = q;
   if (!query.viewAll) {
     const ids = query.allowedBranchIds.map(Number).filter(Number.isFinite);

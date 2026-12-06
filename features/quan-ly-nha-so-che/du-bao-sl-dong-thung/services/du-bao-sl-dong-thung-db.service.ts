@@ -9,7 +9,7 @@ import {
   formatDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch, dieuKienKyTheoNgay } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
 import {
   DBDT_SORTABLE_DB_COLUMNS,
   DBDT_SORT_MAC_DINH,
@@ -140,8 +140,7 @@ const DBDT_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDbdtListQuery(q: any, query: DuBaoSlDongThungListServerQuery): any {
+function applyDbdtListQuery<Q extends PgFilterable>(q: Q, query: DuBaoSlDongThungListServerQuery): Q {
   let sel = q;
 
   if (!query.viewAll) {

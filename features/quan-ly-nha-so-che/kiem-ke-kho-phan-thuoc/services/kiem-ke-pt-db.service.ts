@@ -3,7 +3,7 @@
  * Bảng: đợt, _kho, _chi_tiet. Tồn sổ: view tồn kho. Điều chỉnh: RPC *_kiem_ke_*_apply_dieu_chinh_*.
  */
 import { db, fetchTablePage, fetchAllRows, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { buildPostgrestSearchOr } from '../../../../lib/postgrest-search';
+import { buildPostgrestSearchOr, type PgFilterable } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { getKhoRef } from '../../../kho-van/danh-sach-kho/services/kho-service';
 import { getEmployeesRef } from '../../../he-thong/nhan-vien/services/nhan-vien-service';
@@ -206,9 +206,8 @@ interface PreResolved {
  * Điều kiện chung cho cả trang danh sách, bản xuất file và bản tóm tắt.
  * Thuần: mọi truy vấn phụ đã giải sẵn trong `pre`.
  */
-function applyKKPTListQuery<T>(builder: T, query: DotKiemKePTListServerQuery, pre: PreResolved): T {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let sel: any = builder;
+function applyKKPTListQuery<T extends PgFilterable>(builder: T, query: DotKiemKePTListServerQuery, pre: PreResolved): T {
+  let sel = builder;
 
   if (query.trangThai.length > 0) sel = sel.in('trang_thai', query.trangThai);
 
@@ -305,8 +304,7 @@ export async function getDotKiemKePTPage(
 
   const result = await fetchTablePage<DotRow>(query.page, query.pageSize, async (from, to) => {
     const sel = applyKKPTListQuery(db.from(bt.bang.dotKiemKe).select(DOT_COLUMNS, { count: 'exact' }), query, pre);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const res = await (sel as any).range(from, to);
+    const res = await sel.range(from, to);
     return { data: (res.data as DotRow[] | null) ?? null, error: res.error, count: res.count };
   });
 
@@ -321,8 +319,7 @@ export async function fetchAllDotKiemKePTForListQuery(
   const pre = await giaiCacDieuKienPhu(bt, query);
   const rows = await fetchAllRows<DotRow>((from, to) => {
     const sel = applyKKPTListQuery(db.from(bt.bang.dotKiemKe).select(DOT_COLUMNS), query, pre);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (sel as any).range(from, to);
+    return sel.range(from, to);
   });
   return enrichDotRows(bt, rows);
 }

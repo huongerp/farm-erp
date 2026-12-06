@@ -7,6 +7,7 @@
  */
 import { db, fetchAllRows, throwDbError } from '../../../../lib/db';
 import type { DgdvLoiNgayRow } from '../core/nhom-loi';
+import type { PgFilterable } from '../../../../lib/postgrest-search';
 
 export interface DgdvTongNgay {
   /** Σ số lượng các dây + Σ đứt dây. */
@@ -133,8 +134,7 @@ export interface DgdvPhamViTong {
   allowedBranchIds: string[];
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function locKhoang(q: any, tu: string, den: string): any {
+function locKhoang<Q extends PgFilterable>(q: Q, tu: string, den: string): Q {
   let x = q;
   if (tu) x = x.gte('ngay', tu);
   if (den) x = x.lte('ngay', den);
@@ -144,8 +144,7 @@ function locKhoang(q: any, tu: string, den: string): any {
 /** Khoảng [tu, den], đầu rỗng = không giới hạn phía đó; ngược chiều → không có dòng nào. */
 const khoangHopLe = (tu: string, den: string) => !(tu && den && den < tu);
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function locChiNhanh(q: any, pv: DgdvPhamViTong): any {
+function locChiNhanh<Q extends PgFilterable>(q: Q, pv: DgdvPhamViTong): Q {
   if (pv.idChiNhanh) return q.eq('id_chi_nhanh', idChiNhanhChoRpc(pv.idChiNhanh) ?? -1);
   if (pv.viewAll) return q;
   const ids = pv.allowedBranchIds.map(Number).filter(Number.isFinite);

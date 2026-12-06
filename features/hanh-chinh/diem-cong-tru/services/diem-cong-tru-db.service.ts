@@ -9,7 +9,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
 import { postgrestQuotedIlikePattern } from '../../../../lib/postgrest-or-ilike';
 import {
   DIEM_CT_SORTABLE_DB_COLUMNS,
@@ -82,8 +82,7 @@ const DIEM_CT_SEARCH_SPEC = {
 } as const;
 
 /** Lọc + sắp xếp dùng chung cho trang danh sách và cho lượt tải phục vụ xuất file. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyDiemCtListQuery(q: any, query: DiemCongTruListServerQuery, nhanVienIds: number[] | null): any {
+function applyDiemCtListQuery<Q extends PgFilterable>(q: Q, query: DiemCongTruListServerQuery, nhanVienIds: number[] | null): Q {
   let sel = q;
 
   if (query.loai.length > 0) sel = sel.in('loai', query.loai);
