@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { apCanMauDgdvVaoDuBaoForm, apTongThuDgdvVaoDuBaoForm, computeKpiFromForm, defaultFormValues } from './form-mappers';
+import {
+  apBuong45DgdvVaoDuBaoForm,
+  apCanMauDgdvVaoDuBaoForm,
+  apTongThuDgdvVaoDuBaoForm,
+  computeKpiFromForm,
+  defaultFormValues,
+} from './form-mappers';
 
 const base = {
   ...defaultFormValues(),
@@ -65,5 +71,23 @@ describe('apTongThuDgdvVaoDuBaoForm', () => {
     expect(apTongThuDgdvVaoDuBaoForm(base, undefined, khongTon)).toBe(base);
     expect(apTongThuDgdvVaoDuBaoForm(base, 100, null)).toBe(base);
     expect(apTongThuDgdvVaoDuBaoForm(base, 100, undefined)).toBe(base);
+  });
+});
+
+describe('apBuong45DgdvVaoDuBaoForm', () => {
+  it('đè dòng 10.1 theo ĐGĐV, rồi KPI quy đổi: 40 buồng, 10 buồng 4-5 nải, 65% → 36,5 buồng', () => {
+    const v = apBuong45DgdvVaoDuBaoForm(base, 10);
+    expect(v.so_buong_4_5_nai).toBe(10);
+    expect(v.ty_le_quy_doi_4_5_nai_pct).toBe(65);
+    const kpi = computeKpiFromForm(v);
+    expect(kpi.tong_buong_quy_doi_thuc_te).toBeCloseTo(36.5, 6);
+    expect(kpi.tong_khoi_luong_thuc_te).toBeCloseTo(25 * 36.5, 6);
+  });
+
+  it('chưa tải được (null/undefined/NaN) → giữ số đã lưu; số âm → 0', () => {
+    expect(apBuong45DgdvVaoDuBaoForm(base, null)).toBe(base);
+    expect(apBuong45DgdvVaoDuBaoForm(base, undefined)).toBe(base);
+    expect(apBuong45DgdvVaoDuBaoForm(base, Number.NaN)).toBe(base);
+    expect(apBuong45DgdvVaoDuBaoForm(base, -3).so_buong_4_5_nai).toBe(0);
   });
 });

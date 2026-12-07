@@ -8,6 +8,8 @@ import { getTodayISO } from '../../../../lib/utils';
  *  TT chỉ quản trị sửa được; DB trigger `fn_du_bao_trg_mac_dinh_tt` (migration 109) cũng điền khi gửi 0. */
 export const TY_LE_THU_HOI_MAC_DINH_PCT = 95;
 export const QUY_CACH_DONG_THUNG_MAC_DINH = 13;
+/** % quy đổi buồng 4-5 nải về buồng chuẩn (dòng 10.2); khớp DEFAULT 0.65 của cột DB (migration 128). */
+export const TY_LE_QUY_DOI_4_5_NAI_MAC_DINH_PCT = 65;
 
 export function defaultFormValues(): DuBaoSlDongThungFormValues {
   const today = getTodayISO();
@@ -21,6 +23,8 @@ export function defaultFormValues(): DuBaoSlDongThungFormValues {
     ty_le_thu_hoi_ke_hoach_pct: TY_LE_THU_HOI_MAC_DINH_PCT,
     quy_cach_dong_thung_ke_hoach: QUY_CACH_DONG_THUNG_MAC_DINH,
     tong_buong_nhap_thuc_te: 0,
+    so_buong_4_5_nai: 0,
+    ty_le_quy_doi_4_5_nai_pct: TY_LE_QUY_DOI_4_5_NAI_MAC_DINH_PCT,
     ty_le_thu_hoi_thuc_te_pct: TY_LE_THU_HOI_MAC_DINH_PCT,
     quy_cach_dong_thung_thuc_te: QUY_CACH_DONG_THUNG_MAC_DINH,
     ghi_chu: null,
@@ -39,6 +43,8 @@ export function farmDuBaoSlDongThungToForm(row: FarmDuBaoSlDongThung): DuBaoSlDo
     ty_le_thu_hoi_ke_hoach_pct: pct(row.ty_le_thu_hoi_ke_hoach),
     quy_cach_dong_thung_ke_hoach: Number(row.quy_cach_dong_thung_ke_hoach) || 0,
     tong_buong_nhap_thuc_te: Number(row.tong_buong_nhap_thuc_te) || 0,
+    so_buong_4_5_nai: Number(row.so_buong_4_5_nai) || 0,
+    ty_le_quy_doi_4_5_nai_pct: pct(row.ty_le_quy_doi_4_5_nai ?? TY_LE_QUY_DOI_4_5_NAI_MAC_DINH_PCT / 100),
     ty_le_thu_hoi_thuc_te_pct: pct(row.ty_le_thu_hoi_thuc_te),
     quy_cach_dong_thung_thuc_te: Number(row.quy_cach_dong_thung_thuc_te) || 0,
     ghi_chu: row.ghi_chu,
@@ -78,6 +84,18 @@ export function apTongThuDgdvVaoDuBaoForm(
   return { ...values, tong_buong_nhap_thuc_te: tinhBuongNhapThucTe(tongThu, ton, ksc ?? 0) };
 }
 
+/**
+ * Dòng 10.1 «Trong đó: buồng 4-5 nải» theo Đánh giá đầu vào cùng ngày + chi nhánh (RPC `fn_dgdv_buong_4_5_nai_ngay`);
+ * DB trigger cũng ghi đè khi lưu. Chưa tải được (null/undefined/NaN) → giữ số đã lưu.
+ */
+export function apBuong45DgdvVaoDuBaoForm(
+  values: DuBaoSlDongThungFormValues,
+  buong45: number | null | undefined
+): DuBaoSlDongThungFormValues {
+  if (buong45 == null || !Number.isFinite(buong45)) return values;
+  return { ...values, so_buong_4_5_nai: Math.max(0, Math.floor(buong45)) };
+}
+
 export function formValuesToKpiInput(values: DuBaoSlDongThungFormValues): DuBaoSlDongThungKpiInput {
   const r = (pct: number) => Math.min(1, Math.max(0, (Number(pct) || 0) / 100));
   return {
@@ -87,6 +105,8 @@ export function formValuesToKpiInput(values: DuBaoSlDongThungFormValues): DuBaoS
     ty_le_thu_hoi_ke_hoach: r(values.ty_le_thu_hoi_ke_hoach_pct),
     quy_cach_dong_thung_ke_hoach: values.quy_cach_dong_thung_ke_hoach,
     tong_buong_nhap_thuc_te: values.tong_buong_nhap_thuc_te,
+    so_buong_4_5_nai: values.so_buong_4_5_nai,
+    ty_le_quy_doi_4_5_nai: r(values.ty_le_quy_doi_4_5_nai_pct),
     ty_le_thu_hoi_thuc_te: r(values.ty_le_thu_hoi_thuc_te_pct),
     quy_cach_dong_thung_thuc_te: values.quy_cach_dong_thung_thuc_te,
   };

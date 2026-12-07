@@ -8,6 +8,10 @@ export interface DuBaoSlDongThungKpiInput {
   ty_le_thu_hoi_ke_hoach: number;
   quy_cach_dong_thung_ke_hoach: number;
   tong_buong_nhap_thuc_te: number;
+  /** Dòng 10.1 — buồng 4-5 nải (nằm trong dòng 10). */
+  so_buong_4_5_nai: number;
+  /** % quy đổi 4-5 nải dạng 0–1. */
+  ty_le_quy_doi_4_5_nai: number;
   ty_le_thu_hoi_thuc_te: number;
   quy_cach_dong_thung_thuc_te: number;
 }
@@ -17,6 +21,8 @@ export interface DuBaoSlDongThungKpi {
   tong_khoi_luong_ke_hoach: number;
   khoi_luong_dong_thung_ke_hoach: number;
   tong_so_thung_ke_hoach: number;
+  /** Dòng 10.2 — tổng buồng quy đổi chuẩn. */
+  tong_buong_quy_doi_thuc_te: number;
   tong_khoi_luong_thuc_te: number;
   khoi_luong_dong_thung_thuc_te: number;
   tong_so_thung_thuc_te: number;
@@ -39,6 +45,7 @@ export function computeDuBaoSlDongThungKpiFromFarm(row: FarmDuBaoSlDongThung): D
     row.can_nang_binh_quan_buong !== undefined &&
     row.tong_khoi_luong_ke_hoach !== undefined &&
     row.tong_so_thung_ke_hoach !== undefined &&
+    row.tong_buong_quy_doi_thuc_te !== undefined &&
     row.tong_khoi_luong_thuc_te !== undefined &&
     row.tong_so_thung_thuc_te !== undefined;
 
@@ -51,6 +58,7 @@ export function computeDuBaoSlDongThungKpiFromFarm(row: FarmDuBaoSlDongThung): D
       tong_khoi_luong_ke_hoach: row.tong_khoi_luong_ke_hoach,
       khoi_luong_dong_thung_ke_hoach: row.tong_khoi_luong_ke_hoach * r6,
       tong_so_thung_ke_hoach: row.tong_so_thung_ke_hoach,
+      tong_buong_quy_doi_thuc_te: row.tong_buong_quy_doi_thuc_te ?? row.tong_buong_nhap_thuc_te,
       tong_khoi_luong_thuc_te: row.tong_khoi_luong_thuc_te,
       khoi_luong_dong_thung_thuc_te: row.tong_khoi_luong_thuc_te * r12,
       tong_so_thung_thuc_te: row.tong_so_thung_thuc_te,
@@ -64,6 +72,8 @@ export function computeDuBaoSlDongThungKpiFromFarm(row: FarmDuBaoSlDongThung): D
     ty_le_thu_hoi_ke_hoach: row.ty_le_thu_hoi_ke_hoach,
     quy_cach_dong_thung_ke_hoach: row.quy_cach_dong_thung_ke_hoach,
     tong_buong_nhap_thuc_te: row.tong_buong_nhap_thuc_te,
+    so_buong_4_5_nai: row.so_buong_4_5_nai ?? 0,
+    ty_le_quy_doi_4_5_nai: row.ty_le_quy_doi_4_5_nai ?? 0.65,
     ty_le_thu_hoi_thuc_te: row.ty_le_thu_hoi_thuc_te,
     quy_cach_dong_thung_thuc_te: row.quy_cach_dong_thung_thuc_te,
   });
@@ -81,12 +91,16 @@ export function computeDuBaoSlDongThungKpi(v: DuBaoSlDongThungKpiInput): DuBaoSl
   const b10 = Math.max(0, Math.floor(Number(v.tong_buong_nhap_thuc_te) || 0));
   const r12 = Math.min(1, Math.max(0, Number(v.ty_le_thu_hoi_thuc_te) || 0));
   const s14 = Math.max(0, Number(v.quy_cach_dong_thung_thuc_te) || 0);
+  // 10.1 nằm trong dòng 10 nên kẹp ≤ dòng 10; 10.2 = (10 − 10.1) + 10.1 × tỷ lệ quy đổi.
+  const b45 = Math.min(b10, Math.max(0, Math.floor(Number(v.so_buong_4_5_nai) || 0)));
+  const rQd = Math.min(1, Math.max(0, Number(v.ty_le_quy_doi_4_5_nai) || 0));
+  const buongQuyDoi = b10 - b45 + b45 * rQd;
 
   const tongKlKh = canBQ != null ? canBQ * b4 : 0;
   const dongThungKh = tongKlKh * r6;
   const thungKh = roundBoxes(dongThungKh, s8);
 
-  const tongKlTt = canBQ != null ? canBQ * b10 : 0;
+  const tongKlTt = canBQ != null ? canBQ * buongQuyDoi : 0;
   const dongThungTt = tongKlTt * r12;
   const thungTt = roundBoxes(dongThungTt, s14);
 
@@ -95,6 +109,7 @@ export function computeDuBaoSlDongThungKpi(v: DuBaoSlDongThungKpiInput): DuBaoSl
     tong_khoi_luong_ke_hoach: tongKlKh,
     khoi_luong_dong_thung_ke_hoach: dongThungKh,
     tong_so_thung_ke_hoach: thungKh,
+    tong_buong_quy_doi_thuc_te: buongQuyDoi,
     tong_khoi_luong_thuc_te: tongKlTt,
     khoi_luong_dong_thung_thuc_te: dongThungTt,
     tong_so_thung_thuc_te: thungTt,

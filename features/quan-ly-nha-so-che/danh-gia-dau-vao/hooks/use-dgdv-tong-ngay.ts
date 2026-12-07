@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   getBcscSoCheDb,
+  getDgdvBuong45NaiNgayDb,
   getDgdvCanMauNgayDb,
   getDgdvCoPhieuNgayDb,
   getDgdvLoiNgayDb,
@@ -62,7 +63,22 @@ export function useDgdvCanMauNgay(ngay: string | null | undefined, idChiNhanh: s
   });
 }
 
-const khoaPhamVi = (pv: DgdvPhamViTong) => [pv.idChiNhanh, pv.viewAll, [...pv.allowedBranchIds].sort().join(',')];
+/**
+ * Số buồng 4-5 nải (đã trừ huỷ) của ngày + chi nhánh (RPC `fn_dgdv_buong_4_5_nai_ngay`, migration 128) —
+ * Dự báo SL đóng thùng dùng cho dòng 10.1. Key dưới `QUERY_KEY_DGDV` → lưu phiếu ĐGĐV là tự tải lại.
+ */
+export function useDgdvBuong45NaiNgay(ngay: string | null | undefined, idChiNhanh: string | number | null | undefined) {
+  const ngayIso = ngay ? ngay.slice(0, 10) : '';
+  const cn = idChiNhanhChoRpc(idChiNhanh);
+  return useQuery({
+    queryKey: [...QUERY_KEY_DGDV, 'buong45NaiNgay', ngayIso, cn],
+    queryFn: () => getDgdvBuong45NaiNgayDb(ngayIso, cn!),
+    enabled: !!ngayIso && cn != null,
+    staleTime: 1000 * 30,
+  });
+}
+
+const khoaPhamVi =(pv: DgdvPhamViTong) => [pv.idChiNhanh, pv.viewAll, [...pv.allowedBranchIds].sort().join(',')];
 
 /**
  * Tổng ngày × lô × dây (cộng mọi chuyến) trong khoảng ngày — view `v_fp_farm_dgdv_tong_ngay_day`.

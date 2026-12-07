@@ -34,7 +34,7 @@ const DuBaoSlDongThungPreviewContent: React.FC<Props> = ({ data }) => {
   const tdR = `${td} text-right tabular-nums`;
 
   type Row = {
-    stt: number;
+    stt: number | string; // '10.1', '10.2' là nhãn chuỗi
     label: string;
     value: string;
     unit: string;
@@ -53,6 +53,8 @@ const DuBaoSlDongThungPreviewContent: React.FC<Props> = ({ data }) => {
     { stt: 8, label: t('duBaoSlDongThung.form.row8'), value: fmtNum(data.quy_cach_dong_thung_ke_hoach), unit: t('duBaoSlDongThung.form.unitKgPerThung'), note: t('duBaoSlDongThung.form.row8Note') },
     { stt: 9, label: t('duBaoSlDongThung.form.row9'), value: fmtNum(kpi.tong_so_thung_ke_hoach), unit: t('duBaoSlDongThung.form.unitThung'), note: t('duBaoSlDongThung.form.row9Note'), highlight: true },
     { stt: 10, label: t('duBaoSlDongThung.form.row10'), value: fmtNum(data.tong_buong_nhap_thuc_te), unit: t('duBaoSlDongThung.form.unitBuong'), note: t('duBaoSlDongThung.form.row10NoteLuu', { tonDau: fmtNum(data.sl_buong_ton_dau_ngay), ksc: fmtNum(data.so_buong_ksc), tonCuoi: fmtNum(data.sl_buong_ton_cuoi_ngay) }) },
+    { stt: '10.1', label: t('duBaoSlDongThung.form.row10_1'), value: fmtNum(data.so_buong_4_5_nai), unit: t('duBaoSlDongThung.form.unitBuong'), note: t('duBaoSlDongThung.form.row10_1Note') },
+    { stt: '10.2', label: t('duBaoSlDongThung.form.row10_2'), value: fmtNum(kpi.tong_buong_quy_doi_thuc_te), unit: t('duBaoSlDongThung.form.unitBuong'), note: t('duBaoSlDongThung.form.row10_2NoteLuu', { tyLe: fmtPct(data.ty_le_quy_doi_4_5_nai ?? 0.65) }) },
     { stt: 11, label: t('duBaoSlDongThung.form.row11'), value: fmtNum(kpi.tong_khoi_luong_thuc_te), unit: t('duBaoSlDongThung.form.unitKg'), note: t('duBaoSlDongThung.form.row11Note') },
     { stt: 12, label: t('duBaoSlDongThung.form.row12'), value: fmtPct(data.ty_le_thu_hoi_thuc_te), unit: '', note: t('duBaoSlDongThung.form.row12Note') },
     { stt: 13, label: t('duBaoSlDongThung.form.row13'), value: fmtNum(kpi.khoi_luong_dong_thung_thuc_te), unit: t('duBaoSlDongThung.form.unitKg'), note: t('duBaoSlDongThung.form.row13Note') },

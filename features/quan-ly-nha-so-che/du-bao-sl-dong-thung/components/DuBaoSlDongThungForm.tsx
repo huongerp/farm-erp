@@ -11,6 +11,7 @@ import { duBaoSlDongThungFormSchema, type DuBaoSlDongThungFormValues } from '../
 import type { FarmDuBaoSlDongThung } from '../core/types';
 import { cn, formatNumberVN } from '../../../../lib/utils';
 import {
+  apBuong45DgdvVaoDuBaoForm,
   apCanMauDgdvVaoDuBaoForm,
   apTongThuDgdvVaoDuBaoForm,
   tinhBuongNhapThucTe,
@@ -18,7 +19,7 @@ import {
   farmDuBaoSlDongThungToForm,
   computeKpiFromForm,
 } from '../core/form-mappers';
-import { DGDV_BANG_DANH_GIA_URL, useDgdvCanMauNgay } from '../../danh-gia-dau-vao/hooks/use-dgdv-tong-ngay';
+import { DGDV_BANG_DANH_GIA_URL, useDgdvBuong45NaiNgay, useDgdvCanMauNgay } from '../../danh-gia-dau-vao/hooks/use-dgdv-tong-ngay';
 import {
   useCreateDuBaoSlDongThung,
   useDuBaoThuKscNgay,
@@ -111,9 +112,15 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
   const tongThuDgdv = tongDgdv?.tong_thu ?? null;
   const kscDgdv = tongDgdv?.ksc ?? 0;
   const buongNhapThucTe = tongThuDgdv != null && tonNgay ? tinhBuongNhapThucTe(tongThuDgdv, tonNgay, kscDgdv) : null;
-  const kpi = computeKpiFromForm(
-    apTongThuDgdvVaoDuBaoForm(apCanMauDgdvVaoDuBaoForm(watched, canMauDgdv), tongThuDgdv, tonNgay, kscDgdv)
-  );
+  // Dòng 10.1: buồng 4-5 nải theo ĐGĐV cùng ngày (trừ huỷ), DB trigger ghi đè khi lưu; dòng 10.2, 11, 13, 15 tính lại theo số này.
+  const { data: buong45Dgdv, isError: buong45Loi } = useDgdvBuong45NaiNgay(ngay, idChiNhanh);
+  const apSoLieuDgdv = (v: DuBaoSlDongThungFormValues) =>
+    apBuong45DgdvVaoDuBaoForm(
+      apTongThuDgdvVaoDuBaoForm(apCanMauDgdvVaoDuBaoForm(v, canMauDgdv), tongThuDgdv, tonNgay, kscDgdv),
+      buong45Dgdv
+    );
+  const kpi = computeKpiFromForm(apSoLieuDgdv(watched));
+  const buong45Hien = apBuong45DgdvVaoDuBaoForm(watched, buong45Dgdv).so_buong_4_5_nai;
 
   useEffect(() => {
     // Không reset nếu người dùng đã bắt đầu sửa — cùng lý do đã sửa ở BaoCaoSoCheForm.
@@ -133,7 +140,7 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
   const onSubmit: SubmitHandler<DuBaoSlDongThungFormValues> = (raw) => {
     // Gửi đúng số đang hiện ở dòng 10 (DB trigger vẫn ghi đè theo ĐGĐV + Báo cáo sơ chế dù gửi gì);
     // dòng 1–2 từ mốc áp dụng cũng theo ĐGĐV (trigger ghi đè).
-    const data = apTongThuDgdvVaoDuBaoForm(apCanMauDgdvVaoDuBaoForm(raw, canMauDgdv), tongThuDgdv, tonNgay, kscDgdv);
+    const data = apSoLieuDgdv(raw);
     if (isEdit && initialData) {
       updateMutation.mutate({ id: initialData.id, data });
       return;
@@ -435,6 +442,54 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                     )}
                     {dgdvLoi && <span className="block text-destructive">{t('duBaoSlDongThung.form.dgdvLoi')}</span>}
                     {tonLoi && <span className="block text-destructive">{t('duBaoSlDongThung.form.tonLoi')}</span>}
+                  </td>
+                </tr>
+                <tr className="border-b border-border/80 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">10.1</td>
+                  <td className="px-3 py-2 pl-6 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row10_1')}</td>
+                  {/* Ô khoá: số do DB ghi đè theo ĐGĐV, không cho nhập tay. */}
+                  <td className="px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(buong45Hien)}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitBuong')}</td>
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">
+                    <a
+                      href={DGDV_BANG_DANH_GIA_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={t('duBaoSlDongThung.form.row10_1NoteTitle')}
+                      className="text-primary hover:underline"
+                    >
+                      {t('duBaoSlDongThung.form.row10_1Note')}
+                    </a>
+                    {buong45Loi && <span className="block text-destructive">{t('duBaoSlDongThung.form.dgdvLoi')}</span>}
+                  </td>
+                </tr>
+                <tr className="border-b border-border/80 bg-muted/20 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">
+                  <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">10.2</td>
+                  <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row10_2')}</td>
+                  <td className="px-2 py-2 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10">{readOnlyNum(kpi.tong_buong_quy_doi_thuc_te)}</td>
+                  <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitBuong')}</td>
+                  {/* % quy đổi: người sửa được phiếu tự chỉnh (cùng quyền với tỷ lệ thu hồi thực tế ở dòng 12). */}
+                  <td className="px-2 py-2 text-xs text-muted-foreground leading-snug max-md:col-start-2 max-md:col-span-2 max-md:p-0">
+                    <div className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1">{t('duBaoSlDongThung.form.row10_2Note')}</span>
+                      <div className={cn('w-24 shrink-0 rounded-md border border-border', inputCell)} title={t('duBaoSlDongThung.form.tyLeQuyDoi')}>
+                        <Controller
+                          name="ty_le_quy_doi_4_5_nai_pct"
+                          control={control}
+                          render={({ field }) => (
+                            <NumberInput
+                              compact
+                              value={field.value}
+                              onChange={(n) => field.onChange(Math.min(100, Math.max(0, n)))}
+                              max={100}
+                              maxFractionDigits={2}
+                              className="border-0 bg-transparent shadow-none"
+                            />
+                          )}
+                        />
+                      </div>
+                      <span className="shrink-0">{t('duBaoSlDongThung.form.unitPercent')}</span>
+                    </div>
                   </td>
                 </tr>
                 <tr className="border-b border-border/80 bg-muted/20 max-md:grid max-md:grid-cols-[1.75rem_1fr_auto] max-md:gap-x-2 max-md:gap-y-1 max-md:p-3.5">

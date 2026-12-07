@@ -23,7 +23,7 @@ import type { DuBaoSlDongThungFormValues } from '../core/schema';
 const TABLE = 'fp_farm_du_bao_sl_dong_thung';
 
 const ROW_SELECT =
-  'id,ngay,id_chi_nhanh,ten_chi_nhanh,so_buong_can_mau,tong_can_nang_mau,tong_buong_nhap_ke_hoach,ty_le_thu_hoi_ke_hoach,quy_cach_dong_thung_ke_hoach,tong_buong_nhap_thuc_te,sl_buong_ton_dau_ngay,sl_buong_ton_cuoi_ngay,so_buong_ksc,ty_le_thu_hoi_thuc_te,quy_cach_dong_thung_thuc_te,can_nang_binh_quan_buong,tong_khoi_luong_ke_hoach,tong_so_thung_ke_hoach,tong_khoi_luong_thuc_te,tong_so_thung_thuc_te,ghi_chu,id_nguoi_tao,trang_thai,tg_tao,tg_cap_nhat';
+  'id,ngay,id_chi_nhanh,ten_chi_nhanh,so_buong_can_mau,tong_can_nang_mau,tong_buong_nhap_ke_hoach,ty_le_thu_hoi_ke_hoach,quy_cach_dong_thung_ke_hoach,tong_buong_nhap_thuc_te,so_buong_4_5_nai,ty_le_quy_doi_4_5_nai,tong_buong_quy_doi_thuc_te,sl_buong_ton_dau_ngay,sl_buong_ton_cuoi_ngay,so_buong_ksc,ty_le_thu_hoi_thuc_te,quy_cach_dong_thung_thuc_te,can_nang_binh_quan_buong,tong_khoi_luong_ke_hoach,tong_so_thung_ke_hoach,tong_khoi_luong_thuc_te,tong_so_thung_thuc_te,ghi_chu,id_nguoi_tao,trang_thai,tg_tao,tg_cap_nhat';
 
 function parseIdToInt8(id: string | null | undefined): number | null {
   if (id == null || id === '') return null;
@@ -56,6 +56,10 @@ interface DbRow {
   ty_le_thu_hoi_ke_hoach: string | number | null;
   quy_cach_dong_thung_ke_hoach: string | number | null;
   tong_buong_nhap_thuc_te: number | null;
+  so_buong_4_5_nai: number | null;
+  ty_le_quy_doi_4_5_nai: string | number | null;
+  /** GENERATED */
+  tong_buong_quy_doi_thuc_te: string | number | null;
   sl_buong_ton_dau_ngay: number | null;
   sl_buong_ton_cuoi_ngay: number | null;
   so_buong_ksc: number | null;
@@ -90,6 +94,10 @@ function rowToModel(row: DbRow): FarmDuBaoSlDongThung {
     ty_le_thu_hoi_ke_hoach: num(row.ty_le_thu_hoi_ke_hoach),
     quy_cach_dong_thung_ke_hoach: num(row.quy_cach_dong_thung_ke_hoach),
     tong_buong_nhap_thuc_te: Math.max(0, Math.floor(num(row.tong_buong_nhap_thuc_te))),
+    so_buong_4_5_nai: Math.max(0, Math.floor(num(row.so_buong_4_5_nai))),
+    // Cột NOT NULL DEFAULT 0.65; null (bản ghi lạ) vẫn coi là 0,65 chứ không phải 0 để không xoá quy đổi.
+    ty_le_quy_doi_4_5_nai: row.ty_le_quy_doi_4_5_nai == null ? 0.65 : num(row.ty_le_quy_doi_4_5_nai),
+    tong_buong_quy_doi_thuc_te: num(row.tong_buong_quy_doi_thuc_te),
     sl_buong_ton_dau_ngay: Math.max(0, Math.floor(num(row.sl_buong_ton_dau_ngay))),
     sl_buong_ton_cuoi_ngay: Math.max(0, Math.floor(num(row.sl_buong_ton_cuoi_ngay))),
     so_buong_ksc: Math.max(0, Math.floor(num(row.so_buong_ksc))),
@@ -124,6 +132,9 @@ function bodyFromForm(values: DuBaoSlDongThungFormValues, trangThai: TrangThaiDu
     ty_le_thu_hoi_ke_hoach: pctToFraction(values.ty_le_thu_hoi_ke_hoach_pct),
     quy_cach_dong_thung_ke_hoach: Number(values.quy_cach_dong_thung_ke_hoach) || 0,
     tong_buong_nhap_thuc_te: Math.max(0, Math.floor(Number(values.tong_buong_nhap_thuc_te) || 0)),
+    // 10.1 do DB trigger ghi đè (như dòng 10); gửi số đang hiện cho đồng nhất. 10.2 là GENERATED → KHÔNG gửi.
+    so_buong_4_5_nai: Math.max(0, Math.floor(Number(values.so_buong_4_5_nai) || 0)),
+    ty_le_quy_doi_4_5_nai: pctToFraction(values.ty_le_quy_doi_4_5_nai_pct),
     ty_le_thu_hoi_thuc_te: pctToFraction(values.ty_le_thu_hoi_thuc_te_pct),
     quy_cach_dong_thung_thuc_te: Number(values.quy_cach_dong_thung_thuc_te) || 0,
     ghi_chu: values.ghi_chu?.trim() || null,

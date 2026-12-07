@@ -45,6 +45,8 @@ export async function exportDuBaoSlDongThungToXLSX(data: FarmDuBaoSlDongThung): 
     [8, t('duBaoSlDongThung.form.row8'), data.quy_cach_dong_thung_ke_hoach, t('duBaoSlDongThung.form.unitKgPerThung'), t('duBaoSlDongThung.form.row8Note')],
     [9, t('duBaoSlDongThung.form.row9'), kpi.tong_so_thung_ke_hoach, t('duBaoSlDongThung.form.unitThung'), t('duBaoSlDongThung.form.row9Note')],
     [10, t('duBaoSlDongThung.form.row10'), data.tong_buong_nhap_thuc_te, t('duBaoSlDongThung.form.unitBuong'), t('duBaoSlDongThung.form.row10NoteLuu', { tonDau: formatNumberVN(data.sl_buong_ton_dau_ngay), ksc: formatNumberVN(data.so_buong_ksc), tonCuoi: formatNumberVN(data.sl_buong_ton_cuoi_ngay) })],
+    ['10.1', t('duBaoSlDongThung.form.row10_1'), data.so_buong_4_5_nai ?? 0, t('duBaoSlDongThung.form.unitBuong'), t('duBaoSlDongThung.form.row10_1Note')],
+    ['10.2', t('duBaoSlDongThung.form.row10_2'), kpi.tong_buong_quy_doi_thuc_te, t('duBaoSlDongThung.form.unitBuong'), t('duBaoSlDongThung.form.row10_2NoteLuu', { tyLe: `${formatNumberVN(Math.round((data.ty_le_quy_doi_4_5_nai ?? 0.65) * 10000) / 100)}%` })],
     [11, t('duBaoSlDongThung.form.row11'), kpi.tong_khoi_luong_thuc_te, t('duBaoSlDongThung.form.unitKg'), t('duBaoSlDongThung.form.row11Note')],
     [12, t('duBaoSlDongThung.form.row12'), data.ty_le_thu_hoi_thuc_te * 100, t('duBaoSlDongThung.form.unitPercent'), t('duBaoSlDongThung.form.row12Note')],
     [13, t('duBaoSlDongThung.form.row13'), kpi.khoi_luong_dong_thung_thuc_te, t('duBaoSlDongThung.form.unitKg'), t('duBaoSlDongThung.form.row13Note')],

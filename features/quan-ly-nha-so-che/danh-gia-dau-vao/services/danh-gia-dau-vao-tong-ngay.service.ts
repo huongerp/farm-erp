@@ -83,6 +83,25 @@ export async function getDgdvCanMauNgayDb(ngay: string, idChiNhanh: number): Pro
   return docDgdvCanMauNgay(data);
 }
 
+// ---- Buồng 4-5 nải trong ngày (dòng 10.1 của Dự báo SL đóng thùng) ---------------------------
+
+const RPC_BUONG_4_5_NAI_NGAY = 'fn_dgdv_buong_4_5_nai_ngay';
+
+/** RPC trả bigint (PostgREST có thể trả chuỗi) — rác / âm / null → 0. */
+export function docDgdvBuong45Nai(data: unknown): number {
+  return Math.floor(soKhongAm(data));
+}
+
+/**
+ * Số buồng 4-5 nải (đã trừ huỷ) của Đánh giá đầu vào trong ngày + chi nhánh (migration 128).
+ * Dự báo SL đóng thùng dùng cho dòng 10.1 — DB trigger ghi đè đúng số này khi lưu.
+ */
+export async function getDgdvBuong45NaiNgayDb(ngay: string, idChiNhanh: number): Promise<number> {
+  const { data, error } = await db.rpc(RPC_BUONG_4_5_NAI_NGAY, { p_ngay: ngay, p_id_chi_nhanh: idChiNhanh });
+  if (error) throwDbError(error);
+  return docDgdvBuong45Nai(data);
+}
+
 // ---- Tổng ngày × lô × dây (mọi chuyến) ---------------------------------------------
 
 /** Một dòng view tổng ngày × dây. `id_mau_1` null = dòng đứt dây của lô (không có dây / tuần thu hoạch). */
@@ -164,7 +183,9 @@ export async function getDgdvTongNgayDayDb(
   if (!khoangHopLe(tu, den)) return [];
   if (toTruong && toTruong.length === 0) return [];
   const rows = await fetchAllRows<Record<string, unknown>>((from, to) => {
-    const q = locChiNhanh(locKhoang(db.from(VIEW_TONG_NGAY_DAY).select('*'), tu, den), pv);
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(VIEW_TONG_NGAY_DAY).select('*');
+    const q = locChiNhanh(locKhoang(base, tu, den), pv);
     return (toTruong ? q.in('to_truong', [...toTruong]) : q)
       .order('ngay')
       .order('id_chi_nhanh')

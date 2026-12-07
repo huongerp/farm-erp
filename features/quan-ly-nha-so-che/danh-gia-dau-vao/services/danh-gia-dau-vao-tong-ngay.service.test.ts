@@ -3,7 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 // Service gọi db thật — chỉ test phần đọc/kiểm tham số thuần, không dựng PostgREST client.
 vi.mock('../../../../lib/db', () => ({ db: {}, fetchAllRows: vi.fn(), throwDbError: vi.fn() }));
 
-import { docDgdvCanMauNgay, docDgdvTongNgay, idChiNhanhChoRpc } from './danh-gia-dau-vao-tong-ngay.service';
+import { docDgdvBuong45Nai, docDgdvCanMauNgay, docDgdvTongNgay, idChiNhanhChoRpc } from './danh-gia-dau-vao-tong-ngay.service';
+
+describe('docDgdvBuong45Nai', () => {
+  it('bigint dạng chuỗi → số; null / rác / âm → 0', () => {
+    expect(docDgdvBuong45Nai('17')).toBe(17);
+    expect(docDgdvBuong45Nai(17)).toBe(17);
+    expect([null, undefined, 'abc', -4].map(docDgdvBuong45Nai)).toEqual([0, 0, 0, 0]);
+  });
+});
 
 describe('docDgdvTongNgay', () => {
   it('đọc mảng 1 dòng, bigint dạng chuỗi', () => {
