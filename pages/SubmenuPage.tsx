@@ -117,90 +117,10 @@ const SubmenuPage: React.FC = () => {
       return <Navigate to="/quan-ly-nha-so-che" replace />;
     }
     if (basePath === '/quan-ly-nha-so-che' && QUAN_LY_NHA_SO_CHE_MODULE_SLUGS.includes(decodedSlug)) {
-      if (decodedSlug === 'checklist-ban-giao' || decodedSlug === 'checklist-mau' || decodedSlug === 'bao-duong-thiet-bi') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule(decodedSlug)}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'giam-sat-chat-luong') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('giam-sat-chat-luong')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'dang-ky-nhan-hang') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('dang-ky-nhan-hang')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'dang-ky-tham-quan') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('dang-ky-tham-quan')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'nhat-ky-pha-phen' || decodedSlug === 'nhat-ky-phun-cui') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule(decodedSlug)}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'danh-gia-dau-vao') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('danh-gia-dau-vao')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'thu-hoach') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('thu-hoach')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'bao-cao-nhan-cong') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('bao-cao-nhan-cong')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'bao-cao-so-che') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('bao-cao-so-che')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'du-bao-sl-dong-thung') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('du-bao-sl-dong-thung')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'thong-ke-san-xuat') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('thong-ke-san-xuat')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'hang-hoa-phan-thuoc') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('hang-hoa-phan-thuoc')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'de-xuat-mua-hang') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('de-xuat-mua-hang')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'thiet-lap-de-xuat-mua-hang') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('thiet-lap-de-xuat-mua-hang')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'phieu-kho-phan-thuoc') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('phieu-kho-phan-thuoc')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'kiem-ke-kho-phan-thuoc') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('kiem-ke-kho-phan-thuoc')}</ErrorBoundary>
-        ));
-      }
-      if (decodedSlug === 'ton-kho-phan-thuoc') {
-        return wrapWithPermission(basePath ?? '', decodedSlug, (
-          <ErrorBoundary>{renderLazySubmenuModule('ton-kho-phan-thuoc')}</ErrorBoundary>
-        ));
+      // Mọi module đã đăng ký trong submenu-lazy-registry tự render; slug chưa có component → «Sắp ra mắt».
+      const body = renderLazySubmenuModule(decodedSlug);
+      if (body) {
+        return wrapWithPermission(basePath, decodedSlug, <ErrorBoundary>{body}</ErrorBoundary>);
       }
       const farmTitle = t(getQuanLyNhaSoCheModuleTitleKeyBySlug(decodedSlug));
       return wrapWithPermission(basePath ?? '', decodedSlug, (
