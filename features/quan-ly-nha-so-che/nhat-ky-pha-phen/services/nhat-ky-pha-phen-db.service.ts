@@ -4,7 +4,7 @@
  * insert con (lỗi con → xoá cha vừa tạo); sửa = update cha, xoá con, insert lại.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, dieuKienKyTheoNgay, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { formatYmdToDisplay } from '../../../../lib/utils';
 import { dongChiTietTuDb, type DbLanChiTiet } from '../core/chi-tiet';
@@ -167,7 +167,7 @@ function applyNkppListQuery<Q extends PgFilterable>(q: Q, query: NhatKyPhaPhenLi
 
 export async function getNkppPageDb(query: NhatKyPhaPhenListServerQuery): Promise<PaginatedTableResult<NhatKyPhaPhen>> {
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyNkppListQuery(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' }), query).range(from, to);
+    const res = await applyNkppListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' })), query).range(from, to);
     return { data: (res.data as DbRow[] | null) ?? null, error: res.error, count: res.count };
   });
   return { ...result, data: result.data.map(rowToModel) };
@@ -176,7 +176,7 @@ export async function getNkppPageDb(query: NhatKyPhaPhenListServerQuery): Promis
 /** Toàn bộ nhật ký khớp bộ lọc — chỉ khi Xuất file. */
 export async function fetchAllNkppForListQuery(query: NhatKyPhaPhenListServerQuery): Promise<NhatKyPhaPhen[]> {
   const rows = await fetchAllRows<DbRow>((from, to) =>
-    applyNkppListQuery(db.from(TABLE).select(ROW_COLUMNS), query).range(from, to)
+    applyNkppListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS)), query).range(from, to)
   );
   return rows.map(rowToModel);
 }
@@ -218,7 +218,7 @@ export async function getNkppChiTietPageDb(
 ): Promise<PaginatedTableResult<NhatKyPhaPhenLanRow>> {
   const result = await fetchTablePage<DbLanChiTiet>(query.page, query.pageSize, async (from, to) => {
     const res = await applyNkppChiTietQuery(
-      db.from(TABLE_LAN).select(CHI_TIET_COLUMNS, { count: 'exact' }),
+      tachBuilder(db.from(TABLE_LAN).select(CHI_TIET_COLUMNS, { count: 'exact' })),
       query
     ).range(from, to);
     return { data: (res.data as DbLanChiTiet[] | null) ?? null, error: res.error, count: res.count };
@@ -229,7 +229,7 @@ export async function getNkppChiTietPageDb(
 /** Toàn bộ lần pha khớp bộ lọc — chỉ khi Xuất file. */
 export async function fetchAllNkppChiTietForListQuery(query: NkppChiTietListServerQuery): Promise<NhatKyPhaPhenLanRow[]> {
   const rows = await fetchAllRows<DbLanChiTiet>((from, to) =>
-    applyNkppChiTietQuery(db.from(TABLE_LAN).select(CHI_TIET_COLUMNS), query).range(from, to)
+    applyNkppChiTietQuery(tachBuilder(db.from(TABLE_LAN).select(CHI_TIET_COLUMNS)), query).range(from, to)
   );
   return rows.map(dongChiTietTuDb);
 }

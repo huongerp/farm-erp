@@ -5,7 +5,7 @@
  * xoá con, insert lại (lỗi chèn lại → khôi phục dòng cũ).
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, buildPostgrestSearchOr, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, buildPostgrestSearchOr, dieuKienKyTheoNgay, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { formatYmdToDisplay } from '../../../../lib/utils';
 import { chuanHoaDonVi } from '../core/constants';
@@ -170,7 +170,7 @@ const NKPC_SEARCH_SPEC = {
 async function idNhatKyTheoThuoc(tuKhoa: string): Promise<number[]> {
   const s = tuKhoa.trim();
   if (!s) return [];
-  const hh = await applyPostgrestSearch(db.from(TABLE_HH).select('id'), s, {
+  const hh = await applyPostgrestSearch(tachBuilder(db.from(TABLE_HH).select('id')), s, {
     text: ['ten_hang_hoa', 'ma_hang_hoa'],
   }).limit(200);
   if (hh.error) throwDbError(hh.error);
@@ -207,7 +207,7 @@ function applyNhatKyListQuery<Q extends PgFilterable>(q: Q, query: NhatKyPhunCui
 export async function getNhatKyPageDb(query: NhatKyPhunCuiListServerQuery): Promise<PaginatedTableResult<NhatKyPhunCui>> {
   const idTheoThuoc = await idNhatKyTheoThuoc(query.searchTerm);
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyNhatKyListQuery(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' }), query, idTheoThuoc).range(
+    const res = await applyNhatKyListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' })), query, idTheoThuoc).range(
       from,
       to
     );
@@ -220,7 +220,7 @@ export async function getNhatKyPageDb(query: NhatKyPhunCuiListServerQuery): Prom
 export async function fetchAllNhatKyForListQuery(query: NhatKyPhunCuiListServerQuery): Promise<NhatKyPhunCui[]> {
   const idTheoThuoc = await idNhatKyTheoThuoc(query.searchTerm);
   const rows = await fetchAllRows<DbRow>((from, to) =>
-    applyNhatKyListQuery(db.from(TABLE).select(ROW_COLUMNS), query, idTheoThuoc).range(from, to)
+    applyNhatKyListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS)), query, idTheoThuoc).range(from, to)
   );
   return rows.map(rowToModel);
 }
@@ -262,7 +262,7 @@ export async function getNkpcChiTietPageDb(
 ): Promise<PaginatedTableResult<NhatKyPhunCuiLanRow>> {
   const result = await fetchTablePage<DbLanChiTiet>(query.page, query.pageSize, async (from, to) => {
     const res = await applyNkpcChiTietQuery(
-      db.from(TABLE_LAN).select(CHI_TIET_COLUMNS, { count: 'exact' }),
+      tachBuilder(db.from(TABLE_LAN).select(CHI_TIET_COLUMNS, { count: 'exact' })),
       query
     ).range(from, to);
     return { data: (res.data as DbLanChiTiet[] | null) ?? null, error: res.error, count: res.count };
@@ -273,7 +273,7 @@ export async function getNkpcChiTietPageDb(
 /** Toàn bộ lần pha khớp bộ lọc — chỉ khi Xuất file. */
 export async function fetchAllNkpcChiTietForListQuery(query: NkpcChiTietListServerQuery): Promise<NhatKyPhunCuiLanRow[]> {
   const rows = await fetchAllRows<DbLanChiTiet>((from, to) =>
-    applyNkpcChiTietQuery(db.from(TABLE_LAN).select(CHI_TIET_COLUMNS), query).range(from, to)
+    applyNkpcChiTietQuery(tachBuilder(db.from(TABLE_LAN).select(CHI_TIET_COLUMNS)), query).range(from, to)
   );
   return rows.map(dongChiTietTuDb);
 }
@@ -287,7 +287,7 @@ export interface NhatKyTomTatRow {
 /** Vài cột của toàn bộ nhật ký — chip lọc (đếm trên toàn bộ dữ liệu, không phải trang đang xem). */
 export async function getNhatKyTomTatDb(viewAll: boolean, allowedBranchIds: string[]): Promise<NhatKyTomTatRow[]> {
   return fetchAllRows<NhatKyTomTatRow>((from, to) =>
-    apPhamVi(db.from(TABLE).select('id,ngay,id_chi_nhanh'), viewAll, allowedBranchIds)
+    apPhamVi(tachBuilder(db.from(TABLE).select('id,ngay,id_chi_nhanh')), viewAll, allowedBranchIds)
       .order('ngay', { ascending: false })
       .order('id', { ascending: false })
       .range(from, to)
@@ -409,7 +409,7 @@ export async function getDinhMucDb(
   allowedBranchIds: string[]
 ): Promise<DinhMucThuoc[]> {
   const rows = await fetchAllRows<DmRow>((from, to) => {
-    let sel = apPhamVi(db.from(TABLE_DM).select(DM_COLUMNS), viewAll, allowedBranchIds);
+    let sel = apPhamVi(tachBuilder(db.from(TABLE_DM).select(DM_COLUMNS)), viewAll, allowedBranchIds);
     if (idChiNhanh) sel = sel.eq('id_chi_nhanh', toIntId(idChiNhanh));
     return sel.order('id_chi_nhanh', { ascending: true }).order('thu_tu', { ascending: true }).order('id').range(from, to);
   });

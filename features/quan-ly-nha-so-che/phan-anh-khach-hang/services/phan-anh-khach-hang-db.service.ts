@@ -1,5 +1,5 @@
 import { db, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import {
   BANG_CAI_DAT,
   BANG_DANH_MUC,
@@ -178,7 +178,7 @@ export async function getVuViecPageDb(
   query: PakhListServerQuery
 ): Promise<PaginatedTableResult<VuViecPakh>> {
   const res = await fetchTablePage<Row>(page, pageSize, async (from, to) => {
-    const sel = applyVuViecListQuery(db.from(VIEW_LIST).select('*', { count: 'exact' }), query);
+    const sel = applyVuViecListQuery(tachBuilder(db.from(VIEW_LIST).select('*', { count: 'exact' })), query);
     const r = await sel
       .order('ngay_nhan', { ascending: false })
       .order('ma_vu_viec', { ascending: false })
@@ -233,7 +233,7 @@ export async function getDongLoiPageDb(
   query: PakhListServerQuery
 ): Promise<PaginatedTableResult<DongLoiPakh>> {
   const res = await fetchTablePage<Row>(page, pageSize, async (from, to) => {
-    const sel = applyDongLoiListQuery(db.from(VIEW_DONG_LOI).select('*', { count: 'exact' }), query);
+    const sel = applyDongLoiListQuery(tachBuilder(db.from(VIEW_DONG_LOI).select('*', { count: 'exact' })), query);
     const r = await sel
       .order('ngay_nhan', { ascending: false })
       .order('ma_vu_viec', { ascending: false })

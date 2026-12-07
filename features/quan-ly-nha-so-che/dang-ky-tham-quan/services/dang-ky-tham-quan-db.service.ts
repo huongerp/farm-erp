@@ -4,7 +4,7 @@
  * transaction); đổi trạng thái có điều kiện `trang_thai = từ` chống hai người bấm cùng lúc.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, buildPostgrestSearchOr, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, buildPostgrestSearchOr, dieuKienKyTheoNgay, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { fromDateTimeLocalValue } from '../../dang-ky-nhan-hang/core/thoi-gian';
 import type { DangKyThamQuan, KhachThamQuan, MucDichThamQuan, PhuongTien, TrangThaiDkTq } from '../core/types';
@@ -168,7 +168,7 @@ function applyDkTqListQuery<Q extends PgFilterable>(q: Q, query: DangKyThamQuanL
 export async function getDkTqPageDb(query: DangKyThamQuanListServerQuery): Promise<PaginatedTableResult<DangKyThamQuan>> {
   const idTheoKhach = await idPhieuTheoKhach(query.searchTerm);
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyDkTqListQuery(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' }), query, idTheoKhach).range(
+    const res = await applyDkTqListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' })), query, idTheoKhach).range(
       from,
       to
     );
@@ -181,7 +181,7 @@ export async function getDkTqPageDb(query: DangKyThamQuanListServerQuery): Promi
 export async function fetchAllDkTqForListQuery(query: DangKyThamQuanListServerQuery): Promise<DangKyThamQuan[]> {
   const idTheoKhach = await idPhieuTheoKhach(query.searchTerm);
   const rows = await fetchAllRows<DbRow>((from, to) =>
-    applyDkTqListQuery(db.from(TABLE).select(ROW_COLUMNS), query, idTheoKhach).range(from, to)
+    applyDkTqListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS)), query, idTheoKhach).range(from, to)
   );
   return rows.map(rowToModel);
 }

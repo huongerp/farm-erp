@@ -9,7 +9,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import { postgrestQuotedIlikePattern } from '../../../../lib/postgrest-or-ilike';
 import {
   DIEM_CT_SORTABLE_DB_COLUMNS,
@@ -139,7 +139,7 @@ export async function getDiemCongTruPage(
 
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
     let sel = applyDiemCtListQuery(
-      db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' }),
+      tachBuilder(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' })),
       query,
       null
     );

@@ -8,7 +8,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import {
   HOP_DONG_SORTABLE_DB_COLUMNS,
   HOP_DONG_SORT_MAC_DINH,
@@ -306,7 +306,7 @@ export async function getHopDongPageDb(
 ): Promise<PaginatedTableResult<HopDong>> {
   const result = await fetchTablePage<HopSummaryRow>(query.page, query.pageSize, async (from, to) => {
     const res = await applyHopDongListQuery(
-      db.from(VIEW_SUMMARY).select(VIEW_SUMMARY_SELECT, { count: 'exact' }),
+      tachBuilder(db.from(VIEW_SUMMARY).select(VIEW_SUMMARY_SELECT, { count: 'exact' })),
       query
     ).range(from, to);
     return { data: (res.data as unknown as HopSummaryRow[] | null) ?? null, error: res.error, count: res.count };
@@ -325,7 +325,7 @@ export async function getHopDongPageDb(
 /** Toàn bộ bản ghi khớp bộ lọc — chỉ gọi khi mở hộp thoại Xuất file. */
 export async function fetchAllHopDongForListQuery(query: HopDongListServerQuery): Promise<HopDong[]> {
   const rows = await fetchAllRows<HopSummaryRow>((from, to) =>
-    applyHopDongListQuery(db.from(VIEW_SUMMARY).select(VIEW_SUMMARY_SELECT), query).range(from, to)
+    applyHopDongListQuery(tachBuilder(db.from(VIEW_SUMMARY).select(VIEW_SUMMARY_SELECT)), query).range(from, to)
   );
   const aggMap = await ctAggChoIds(rows.map((r) => r.id));
   return rows.map((row) => {

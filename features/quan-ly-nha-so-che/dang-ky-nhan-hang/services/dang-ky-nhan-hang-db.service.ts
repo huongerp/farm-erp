@@ -3,7 +3,7 @@
  * (cây hàng xuất, mỗi cây 1 dòng), view v_farm_dang_ky_nhan_hang_tong_hh (tổng theo phiếu + hàng).
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import type { DangKyNhanHang, DangKyNhanHangCt, NguonDongHang, TongHangHoaPhieu, TrangThaiDkNh } from '../core/types';
 import type { PhieuXuatCuaXe, TinhTrangPhieuXuat, TrangThaiPhieuKho } from '../core/phieu-xuat';
@@ -253,7 +253,7 @@ export async function getDkNhPageDb(
   query: DangKyNhanHangListServerQuery
 ): Promise<PaginatedTableResult<DangKyNhanHang>> {
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyDkNhListQuery(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' }), query).range(
+    const res = await applyDkNhListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' })), query).range(
       from,
       to
     );
@@ -265,7 +265,7 @@ export async function getDkNhPageDb(
 /** Toàn bộ phiếu khớp bộ lọc — chỉ khi Xuất file hoặc tab Thống kê (lọc theo khoảng ngày). */
 export async function fetchAllDkNhForListQuery(query: DangKyNhanHangListServerQuery): Promise<DangKyNhanHang[]> {
   const rows = await fetchAllRows<DbRow>((from, to) =>
-    applyDkNhListQuery(db.from(TABLE).select(ROW_COLUMNS), query).range(from, to)
+    applyDkNhListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS)), query).range(from, to)
   );
   return ganTongSoLuong(rows.map(rowToModel));
 }

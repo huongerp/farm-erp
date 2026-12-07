@@ -5,7 +5,7 @@
  * id bigint → String() ngay trong mapper; lỗi PostgREST format qua lib/db-errors.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, formatDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import { formatYmdToDisplay } from '../../../../lib/utils';
 import { DGDV_SORTABLE_DB_COLUMNS, DGDV_SORT_MAC_DINH, type DgdvListServerQuery } from './danh-gia-dau-vao-list-query';
@@ -305,7 +305,7 @@ function applyDgdvListQuery<Q extends PgFilterable>(q: Q, query: DgdvListServerQ
 
 export async function getDgdvPageDb(query: DgdvListServerQuery): Promise<PaginatedTableResult<DgdvListRow>> {
   const result = await fetchTablePage<DbListRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyDgdvListQuery(db.from(VIEW_LIST).select(LIST_SELECT, { count: 'exact' }), query).range(from, to);
+    const res = await applyDgdvListQuery(tachBuilder(db.from(VIEW_LIST).select(LIST_SELECT, { count: 'exact' })), query).range(from, to);
     return { data: (res.data as DbListRow[] | null) ?? null, error: res.error, count: res.count };
   });
   return { ...result, data: result.data.map(mapListRow) };
@@ -314,7 +314,7 @@ export async function getDgdvPageDb(query: DgdvListServerQuery): Promise<Paginat
 /** Toàn bộ phiếu khớp bộ lọc — CHỈ dùng khi bấm Xuất file. */
 export async function fetchAllDgdvForListQueryDb(query: DgdvListServerQuery): Promise<DgdvListRow[]> {
   const rows = await fetchAllRows<DbListRow>((from, to) =>
-    applyDgdvListQuery(db.from(VIEW_LIST).select(LIST_SELECT), query).range(from, to)
+    applyDgdvListQuery(tachBuilder(db.from(VIEW_LIST).select(LIST_SELECT)), query).range(from, to)
   );
   return rows.map(mapListRow);
 }
@@ -336,7 +336,7 @@ export interface DgdvTomTat {
 export async function getDgdvTomTatDb(viewAll: boolean, allowedBranchIds: string[]): Promise<DgdvTomTat[]> {
   const rows = await fetchAllRows<DbPhieuRow>((from, to) =>
     locPhamVi(
-      db.from(TABLE).select('id,ngay,chuyen,nam,tuan,id_chi_nhanh,trang_thai,id_nguoi_tao,tg_tao'),
+      tachBuilder(db.from(TABLE).select('id,ngay,chuyen,nam,tuan,id_chi_nhanh,trang_thai,id_nguoi_tao,tg_tao')),
       viewAll,
       allowedBranchIds
     )

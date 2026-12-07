@@ -43,6 +43,15 @@ export interface PgFilterable {
   ): this;
 }
 
+/**
+ * Bọc builder `db.from(…).select(…)` khi truyền THẲNG vào hàm `<Q extends PgFilterable>(q: Q, …)`.
+ * Không bọc, TS suy kiểu generic của `select()` ngược từ ràng buộc `PgFilterable` → TS2589 «excessively deep»
+ * (chỉ lộ khi tsc chạy sạch, không cache — CI đỏ). `NoInfer` cắt suy kiểu theo ngữ cảnh; chạy thật trả nguyên builder.
+ */
+export function tachBuilder<T>(q: T): NoInfer<T> {
+  return q;
+}
+
 export interface SearchColumnSpec {
   /** Cột chữ — so bằng `ilike %từ khoá%`. */
   text?: readonly string[];

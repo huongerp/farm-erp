@@ -7,7 +7,7 @@
  */
 import { db, fetchAllRows, throwDbError } from '../../../../lib/db';
 import type { DgdvLoiNgayRow } from '../core/nhom-loi';
-import type { PgFilterable } from '../../../../lib/postgrest-search';
+import { tachBuilder, type PgFilterable } from '../../../../lib/postgrest-search';
 
 export interface DgdvTongNgay {
   /** Σ số lượng các dây + Σ đứt dây. */
@@ -236,11 +236,11 @@ export async function getDgdvTongChuyenDb(tu: string, den: string, pv: DgdvPhamV
   const rows = await fetchAllRows<Record<string, unknown>>((from, to) =>
     locChiNhanh(
       locKhoang(
-        db
+        tachBuilder(db
           .from(VIEW_TONG_CHUYEN)
           .select(
             'id,ngay,chuyen,id_chi_nhanh,tong_so_luong,tong_dut_day,tong_thu,ksc,trang_thai,gio_can_mau,so_buong_can_mau,tong_can_nang_mau'
-          ),
+          )),
         tu,
         den
       ),
@@ -277,7 +277,7 @@ export function mapLoiNgay(r: Record<string, unknown>): DgdvLoiNgayRow {
 export async function getDgdvLoiNgayDb(tu: string, den: string, pv: DgdvPhamViTong): Promise<DgdvLoiNgayRow[]> {
   if (!khoangHopLe(tu, den)) return [];
   const rows = await fetchAllRows<Record<string, unknown>>((from, to) =>
-    locChiNhanh(locKhoang(db.from(VIEW_LOI_NGAY).select('ngay,id_chi_nhanh,id_lo,loai,ten,so_buong'), tu, den), pv)
+    locChiNhanh(locKhoang(tachBuilder(db.from(VIEW_LOI_NGAY).select('ngay,id_chi_nhanh,id_lo,loai,ten,so_buong')), tu, den), pv)
       .order('ngay')
       .order('id_chi_nhanh')
       .order('id_lo')
@@ -299,7 +299,7 @@ export async function getBcscSoCheDb(tu: string, den: string, pv: DgdvPhamViTong
   if (!khoangHopLe(tu, den)) return new Map();
   const rows = await fetchAllRows<Record<string, unknown>>((from, to) =>
     locChiNhanh(
-      locKhoang(db.from(BANG_BCSC).select('ngay,id_chi_nhanh,ct:fp_farm_bao_cao_so_che_ct(gia_tri)'), tu, den).eq(
+      locKhoang(tachBuilder(db.from(BANG_BCSC).select('ngay,id_chi_nhanh,ct:fp_farm_bao_cao_so_che_ct(gia_tri)')), tu, den).eq(
         'ct.ma_chi_tieu',
         MA_TONG_SO_CHE
       ),

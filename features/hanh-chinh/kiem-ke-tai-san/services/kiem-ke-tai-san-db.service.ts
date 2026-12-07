@@ -4,7 +4,7 @@
  * Kết quả: Chưa kiểm | Khớp | Chênh nơi lưu | Chênh người giữ | Chênh trạng thái | Thiếu.
  */
 import { db, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import type {
   DotKiemKe,
   ChiTietKiemKe,
@@ -251,7 +251,7 @@ export async function getDotKiemKePageDb(
 ): Promise<PaginatedTableResult<DotKiemKe>> {
   const result = await fetchTablePage<DbDotRow>(page, pageSize, async (from, to) => {
     const res = await applyDotKiemKeListQuery(
-      db.from(TABLE_DOT).select(DOT_LIST_SELECT, { count: 'exact' }),
+      tachBuilder(db.from(TABLE_DOT).select(DOT_LIST_SELECT, { count: 'exact' })),
       params,
       idNguoiPhuTrachCuaToi
     ).range(from, to);

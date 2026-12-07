@@ -9,7 +9,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import {
   TAI_SAN_SORTABLE_DB_COLUMNS,
   TAI_SAN_SORT_MAC_DINH,
@@ -156,7 +156,7 @@ export async function getTaiSanPageDb(
 ): Promise<PaginatedTableResult<TaiSan>> {
   const result = await fetchTablePage<DbTaiSanRow>(query.page, query.pageSize, async (from, to) => {
     const res = await applyTaiSanListQuery(
-      db.from(TABLE).select(TAI_SAN_LIST_LITE, { count: 'exact' }),
+      tachBuilder(db.from(TABLE).select(TAI_SAN_LIST_LITE, { count: 'exact' })),
       query
     ).range(from, to);
     return { data: (res.data as unknown as DbTaiSanRow[] | null) ?? null, error: res.error, count: res.count };
@@ -169,7 +169,7 @@ export async function fetchAllTaiSanForListQuery(
   query: DanhSachTaiSanListServerQuery
 ): Promise<TaiSan[]> {
   const rows = await fetchAllRows<DbTaiSanRow>((from, to) =>
-    applyTaiSanListQuery(db.from(TABLE).select(TAI_SAN_LIST_LITE), query).range(from, to)
+    applyTaiSanListQuery(tachBuilder(db.from(TABLE).select(TAI_SAN_LIST_LITE)), query).range(from, to)
   );
   return rows.map(rowToTaiSan);
 }

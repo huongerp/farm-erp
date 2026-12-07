@@ -10,7 +10,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '@/lib/db';
-import { applyPostgrestSearch } from '@/lib/postgrest-search';
+import { applyPostgrestSearch, tachBuilder } from '@/lib/postgrest-search';
 import {
   CPTH_SORTABLE_DB_COLUMNS,
   CPTH_SORT_MAC_DINH,
@@ -228,7 +228,7 @@ export async function getPhieuCapPhatPageDb(
 ): Promise<PaginatedTableResult<PhieuCapPhatThuHoi>> {
   const result = await fetchTablePage<DbPhieuRow>(query.page, query.pageSize, async (from, to) => {
     const res = await applyCpthListQuery(
-      db.from(TABLE).select(PHIEU_CP_TH_PAGE_COLUMNS, { count: 'exact' }),
+      tachBuilder(db.from(TABLE).select(PHIEU_CP_TH_PAGE_COLUMNS, { count: 'exact' })),
       query
     ).range(from, to);
     return { data: (res.data as unknown as DbPhieuRow[] | null) ?? null, error: res.error, count: res.count };
@@ -241,7 +241,7 @@ export async function fetchAllPhieuCapPhatForListQuery(
   query: CapPhatThuHoiListServerQuery
 ): Promise<PhieuCapPhatThuHoi[]> {
   const rows = await fetchAllRows<DbPhieuRow>((from, to) =>
-    applyCpthListQuery(db.from(TABLE).select(PHIEU_CP_TH_COLUMNS), query).range(from, to)
+    applyCpthListQuery(tachBuilder(db.from(TABLE).select(PHIEU_CP_TH_COLUMNS)), query).range(from, to)
   );
   return rows.map((row) => rowToPhieu(row));
 }

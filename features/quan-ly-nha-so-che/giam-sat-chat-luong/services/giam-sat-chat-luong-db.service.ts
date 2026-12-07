@@ -4,7 +4,7 @@
  * fp_farm_gscl_tieu_chi (danh mục tiêu chí).
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import type {
   GiamSatChatLuong,
@@ -254,7 +254,7 @@ export async function getGsclPageDb(
   query: GiamSatChatLuongListServerQuery
 ): Promise<PaginatedTableResult<GiamSatChatLuong>> {
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyGsclListQuery(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' }), query).range(from, to);
+    const res = await applyGsclListQuery(tachBuilder(db.from(TABLE).select(ROW_COLUMNS, { count: 'exact' })), query).range(from, to);
     return { data: (res.data as DbRow[] | null) ?? null, error: res.error, count: res.count };
   });
   return { ...result, data: result.data.map(rowToModel) };
@@ -276,7 +276,7 @@ export interface GsclTomTatRow {
 export async function getGsclTomTatDb(viewAll: boolean, allowedBranchIds: string[]): Promise<GsclTomTatRow[]> {
   return fetchAllRows<GsclTomTatRow>((from, to) =>
     applyPhamVi(
-      db.from(TABLE).select('id,ngay,id_chi_nhanh,id_hang_hoa,trang_thai,ket_luan,id_nguoi_tao,so_loi,tong_nhanh_kiem'),
+      tachBuilder(db.from(TABLE).select('id,ngay,id_chi_nhanh,id_hang_hoa,trang_thai,ket_luan,id_nguoi_tao,so_loi,tong_nhanh_kiem')),
       viewAll,
       allowedBranchIds
     )
@@ -299,7 +299,7 @@ export interface GsclThongKeParams {
 /** Toàn bộ phiếu trong phạm vi + khoảng ngày cho tab Thống kê (tính toán ở client). */
 export async function fetchAllGsclThongKeDb(params: GsclThongKeParams): Promise<GiamSatChatLuong[]> {
   const rows = await fetchAllRows<DbRow>((from, to) => {
-    let q = applyPhamVi(db.from(TABLE).select(ROW_COLUMNS), params.viewAll, params.allowedBranchIds);
+    let q = applyPhamVi(tachBuilder(db.from(TABLE).select(ROW_COLUMNS)), params.viewAll, params.allowedBranchIds);
     if (params.idChiNhanh.length > 0) q = q.in('id_chi_nhanh', nums(params.idChiNhanh));
     if (params.ngayFrom) q = q.gte('ngay', params.ngayFrom);
     if (params.ngayTo) q = q.lte('ngay', params.ngayTo);

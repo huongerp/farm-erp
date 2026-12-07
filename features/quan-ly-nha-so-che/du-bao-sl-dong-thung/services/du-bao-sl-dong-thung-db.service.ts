@@ -9,7 +9,7 @@ import {
   formatDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, dieuKienKyTheoNgay, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import {
   DBDT_SORTABLE_DB_COLUMNS,
   DBDT_SORT_MAC_DINH,
@@ -183,7 +183,7 @@ export async function getDuBaoSlDongThungPageDb(
 ): Promise<PaginatedTableResult<FarmDuBaoSlDongThung>> {
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
     const res = await applyDbdtListQuery(
-      db.from(TABLE).select(ROW_SELECT, { count: 'exact' }),
+      tachBuilder(db.from(TABLE).select(ROW_SELECT, { count: 'exact' })),
       query
     ).range(from, to);
     return { data: (res.data as DbRow[] | null) ?? null, error: res.error, count: res.count };
@@ -196,7 +196,7 @@ export async function fetchAllDuBaoSlDongThungForListQuery(
   query: DuBaoSlDongThungListServerQuery
 ): Promise<FarmDuBaoSlDongThung[]> {
   const rows = await fetchAllRows<DbRow>((from, to) =>
-    applyDbdtListQuery(db.from(TABLE).select(ROW_SELECT), query).range(from, to)
+    applyDbdtListQuery(tachBuilder(db.from(TABLE).select(ROW_SELECT)), query).range(from, to)
   );
   return rows.map(rowToModel);
 }

@@ -10,7 +10,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import {
   BTSC_SORTABLE_DB_COLUMNS,
   BTSC_SORT_MAC_DINH,
@@ -291,7 +291,7 @@ export async function getPhieuChiPhiPageDb(
 ): Promise<PaginatedTableResult<PhieuBaoTriSuaChua>> {
   const result = await fetchTablePage<DbPhieuRow>(query.page, query.pageSize, async (from, to) => {
     const res = await applyBtscListQuery(
-      db.from(TABLE_PHIEU).select(PHIEU_CHI_PHI_ROW_COLUMNS, { count: 'exact' }),
+      tachBuilder(db.from(TABLE_PHIEU).select(PHIEU_CHI_PHI_ROW_COLUMNS, { count: 'exact' })),
       query
     ).range(from, to);
     return { data: (res.data as unknown as DbPhieuRow[] | null) ?? null, error: res.error, count: res.count };
@@ -304,7 +304,7 @@ export async function fetchAllPhieuChiPhiForListQuery(
   query: BaoTriSuaChuaListServerQuery
 ): Promise<PhieuBaoTriSuaChua[]> {
   const rows = await fetchAllRows<DbPhieuRow>((from, to) =>
-    applyBtscListQuery(db.from(TABLE_PHIEU).select(PHIEU_CHI_PHI_ROW_COLUMNS), query).range(from, to)
+    applyBtscListQuery(tachBuilder(db.from(TABLE_PHIEU).select(PHIEU_CHI_PHI_ROW_COLUMNS)), query).range(from, to)
   );
   return rows.map((r) => rowToPhieu(r));
 }

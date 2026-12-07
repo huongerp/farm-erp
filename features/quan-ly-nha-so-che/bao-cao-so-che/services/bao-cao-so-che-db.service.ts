@@ -9,7 +9,7 @@ import {
   formatDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch, dieuKienKyTheoNgay, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, dieuKienKyTheoNgay, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import {
   BCSC_SORTABLE_DB_COLUMNS,
   BCSC_SORT_MAC_DINH,
@@ -479,7 +479,7 @@ export async function getBaoCaoSoChePageDb(
 ): Promise<PaginatedTableResult<FarmBaoCaoSoChe>> {
   const result = await fetchTablePage<DbRowChaEmbed>(query.page, query.pageSize, async (from, to) => {
     const sel = applyBcscListQuery(
-      db.from(TABLE_CHA).select(bcscListSelect(query), { count: 'exact' }),
+      tachBuilder(db.from(TABLE_CHA).select(bcscListSelect(query), { count: 'exact' })),
       query
     );
     const res = await sel.range(from, to);
@@ -493,7 +493,7 @@ export async function fetchAllBaoCaoSoCheForListQuery(
   query: BaoCaoSoCheListServerQuery
 ): Promise<FarmBaoCaoSoChe[]> {
   const rows = await fetchAllRows<DbRowChaEmbed>((from, to) =>
-    applyBcscListQuery(db.from(TABLE_CHA).select(bcscListSelect(query)), query).range(from, to)
+    applyBcscListQuery(tachBuilder(db.from(TABLE_CHA).select(bcscListSelect(query))), query).range(from, to)
   );
   return rows.map(embedRowToModel);
 }

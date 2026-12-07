@@ -4,7 +4,7 @@
  * rpc_cl_huy / rpc_cl_mo_lai — trigger DB chặn `.update({ trang_thai })`.
  */
 import { db, fetchAllRows, fetchTablePage, throwDbError, type PaginatedTableResult } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import i18n from '../../../../lib/i18n';
 import type { LoaiMauCl } from '../../checklist-mau/core/types';
 import { parseTanSuat, type KqNgay } from '../../checklist-mau/core/ve-sinh-tuan';
@@ -242,7 +242,7 @@ const LIST_SELECT =
 
 export async function getPhieuPageDb(query: ChecklistBanGiaoListServerQuery): Promise<PaginatedTableResult<PhieuChecklistListItem>> {
   const result = await fetchTablePage<DbPhieuRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyListQuery(db.from(TABLE).select(LIST_SELECT, { count: 'exact' }), query).range(from, to);
+    const res = await applyListQuery(tachBuilder(db.from(TABLE).select(LIST_SELECT, { count: 'exact' })), query).range(from, to);
     return { data: (res.data as DbPhieuRow[] | null) ?? null, error: res.error, count: res.count };
   });
   return { ...result, data: result.data.map(rowToModel) };
@@ -251,7 +251,7 @@ export async function getPhieuPageDb(query: ChecklistBanGiaoListServerQuery): Pr
 /** Toàn bộ phiếu theo bộ lọc (bấm Xuất file) — tên người chưa enrich. */
 export async function fetchAllPhieuForListQueryDb(query: ChecklistBanGiaoListServerQuery): Promise<PhieuChecklistListItem[]> {
   const rows = await fetchAllRows<DbPhieuRow>((from, to) =>
-    applyListQuery(db.from(TABLE).select(LIST_SELECT), query).range(from, to)
+    applyListQuery(tachBuilder(db.from(TABLE).select(LIST_SELECT)), query).range(from, to)
   );
   return rows.map(rowToModel);
 }

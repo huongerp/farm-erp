@@ -211,11 +211,9 @@ export async function getAdminFormPage(
 ): Promise<PaginatedTableResult<AdminFormRequest>> {
   const loaiPhieuIds = query.type.length > 0 ? await timLoaiPhieuIds(query.type) : null;
   const result = await fetchTablePage<Row>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyAdminFormListQuery(
-      db.from(TABLE).select(ADMIN_FORM_ROW_COLUMNS, { count: 'exact' }),
-      query,
-      loaiPhieuIds
-    ).range(from, to);
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(TABLE).select(ADMIN_FORM_ROW_COLUMNS, { count: 'exact' });
+    const res = await applyAdminFormListQuery(base, query, loaiPhieuIds).range(from, to);
     return { data: (res.data as Row[] | null) ?? null, error: res.error, count: res.count };
   });
   const maps = await fetchMaps(result.data);
@@ -227,9 +225,11 @@ export async function fetchAllAdminFormsForListQuery(
   query: AdminFormListServerQuery
 ): Promise<AdminFormRequest[]> {
   const loaiPhieuIds = query.type.length > 0 ? await timLoaiPhieuIds(query.type) : null;
-  const rows = await fetchAllRows<Row>((from, to) =>
-    applyAdminFormListQuery(db.from(TABLE).select(ADMIN_FORM_ROW_COLUMNS), query, loaiPhieuIds).range(from, to)
-  );
+  const rows = await fetchAllRows<Row>((from, to) => {
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(TABLE).select(ADMIN_FORM_ROW_COLUMNS);
+    return applyAdminFormListQuery(base, query, loaiPhieuIds).range(from, to);
+  });
   const maps = await fetchMaps(rows);
   return rows.map((r) => rowToRequest(r, maps));
 }
@@ -290,14 +290,13 @@ export async function getAdminFormById(id: string): Promise<AdminFormRequest | n
  * đếm trên TOÀN BỘ phạm vi xem, không theo trang đang xem.
  */
 export async function getAdminFormTomTat(nguoiTaoIds: string[] | null): Promise<AdminFormTomTat[]> {
-  const rows = await fetchAllRows<Row>((from, to) =>
-    locTheoNguoiTao(
-      db.from(TABLE).select('id,nguoi_tao_id,loai_phieu_id,trang_thai,ngay,den_ngay'),
-      nguoiTaoIds
-    )
+  const rows = await fetchAllRows<Row>((from, to) => {
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(TABLE).select('id,nguoi_tao_id,loai_phieu_id,trang_thai,ngay,den_ngay');
+    return locTheoNguoiTao(base, nguoiTaoIds)
       .order('id', { ascending: false })
-      .range(from, to)
-  );
+      .range(from, to);
+  });
   const { mapLoaiPhieu, mapTenNhanVien } = await fetchMaps(rows);
   return rows.map((r) => {
     const ngay = toDateString(r.ngay);
@@ -319,7 +318,9 @@ export async function getAdminFormTomTat(nguoiTaoIds: string[] | null): Promise<
 export async function getAdminFormsCuaNguoi(userId: string, month: string): Promise<AdminFormRequest[]> {
   const thang = khoangNgayCuaThang(month);
   const rows = await fetchAllRows<Row>((from, to) => {
-    let q = locTheoNguoiTao(db.from(TABLE).select(ADMIN_FORM_ROW_COLUMNS), [userId]);
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(TABLE).select(ADMIN_FORM_ROW_COLUMNS);
+    let q = locTheoNguoiTao(base, [userId]);
     if (thang) q = q.lte('ngay', thang.to).gte('den_ngay', thang.from);
     return q.order('ngay', { ascending: false }).order('id', { ascending: false }).range(from, to);
   });

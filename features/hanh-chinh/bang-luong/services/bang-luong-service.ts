@@ -15,7 +15,7 @@ import {
   throwDbError,
   type PaginatedTableResult,
 } from '../../../../lib/db';
-import { applyPostgrestSearch, type PgFilterable } from '../../../../lib/postgrest-search';
+import { applyPostgrestSearch, type PgFilterable, tachBuilder } from '../../../../lib/postgrest-search';
 import { postgrestQuotedIlikePattern } from '../../../../lib/postgrest-or-ilike';
 import {
   BANG_LUONG_SORTABLE_DB_COLUMNS,
@@ -351,7 +351,7 @@ export async function getBangLuongPage(
   const nhanVienIds = await nhanVienIdsChoQuery(query);
   const result = await fetchTablePage<Row>(query.page, query.pageSize, async (from, to) => {
     const res = await applyBangLuongListQuery(
-      db.from(TABLE).select(BANG_LUONG_ROW_COLUMNS, { count: 'exact' }),
+      tachBuilder(db.from(TABLE).select(BANG_LUONG_ROW_COLUMNS, { count: 'exact' })),
       query,
       nhanVienIds
     ).range(from, to);
@@ -368,7 +368,7 @@ export async function fetchAllBangLuongForListQuery(
 ): Promise<BangLuongRecord[]> {
   const nhanVienIds = await nhanVienIdsChoQuery(query);
   const rows = await fetchAllRows<Row>((from, to) =>
-    applyBangLuongListQuery(db.from(TABLE).select(BANG_LUONG_ROW_COLUMNS), query, nhanVienIds).range(from, to)
+    applyBangLuongListQuery(tachBuilder(db.from(TABLE).select(BANG_LUONG_ROW_COLUMNS)), query, nhanVienIds).range(from, to)
   );
   const ids = rows.map((r) => Number(r.nhan_vien_id)).filter((n) => !Number.isNaN(n));
   const { nhanVienMap, phongBanMap } = await fetchNhanVienPhongBanMaps(ids);
