@@ -28,6 +28,8 @@ interface Props {
   selectedCount: number;
   canCreate?: boolean;
   onAdd?: () => void;
+  /** Xoá các dòng đang chọn (chỉ tab Vụ việc). */
+  onDeleteMany?: () => void;
   onExport?: () => void;
   exportDisabled?: boolean;
   /** Tab Chi tiết lỗi không nằm trên route gốc → có nút quay lại. */
@@ -41,6 +43,7 @@ const PakhToolbar: React.FC<Props> = ({
   selectedCount,
   canCreate = false,
   onAdd,
+  onDeleteMany,
   onExport,
   exportDisabled = false,
   showBack = false,
@@ -203,6 +206,7 @@ const PakhToolbar: React.FC<Props> = ({
       searchTerm={searchInput}
       onSearchChange={setSearchInput}
       onClearSelection={clearSelection}
+      onDeleteMany={onDeleteMany}
       actions={actions}
       bulkActions={exportBtn}
       filters={<ResponsiveFilterChips items={filterItems} />}

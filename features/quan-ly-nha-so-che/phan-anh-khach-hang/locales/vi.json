@@ -141,6 +141,9 @@
   "phanAnhKhachHang.toast.createSuccess": "Đã thêm vụ phản ánh",
   "phanAnhKhachHang.toast.updateSuccess": "Đã lưu vụ phản ánh",
   "phanAnhKhachHang.toast.deleteSuccess": "Đã xóa vụ phản ánh",
+  "phanAnhKhachHang.toast.deleteManySuccess": "Đã xóa các vụ phản ánh đã chọn",
+  "phanAnhKhachHang.toast.deleteManyNoneAllowed": "Không có vụ nào trong lựa chọn được phép xóa (vụ đã xử lý chỉ quản trị xóa được).",
+  "phanAnhKhachHang.toast.deleteManyPartial": "Đã bỏ qua các vụ đã xử lý — chỉ quản trị xóa được.",
   "phanAnhKhachHang.toast.chuyenSuccess": "Đã chuyển trạng thái",
   "phanAnhKhachHang.toast.caiDatSuccess": "Đã lưu cài đặt"
 }

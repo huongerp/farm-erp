@@ -5,6 +5,7 @@ import { stableListQueryKeyPart } from '../../../../lib/list-query-key';
 import {
   chuyenTrangThaiDb,
   createVuViecDb,
+  deleteManyVuViecDb,
   deleteVuViecDb,
   getCaiDatDb,
   getDanhMucDb,
@@ -145,6 +146,19 @@ export function useDeletePakhVuViec(onSuccess?: () => void) {
     onSuccess: () => {
       invalidate();
       toast.success(i18n.t('phanAnhKhachHang.toast.deleteSuccess'));
+      onSuccess?.();
+    },
+    onError: onErr,
+  });
+}
+
+export function useDeleteManyPakhVuViec(onSuccess?: () => void) {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (ids: string[]) => deleteManyVuViecDb(ids),
+    onSuccess: () => {
+      invalidate();
+      toast.success(i18n.t('phanAnhKhachHang.toast.deleteManySuccess'));
       onSuccess?.();
     },
     onError: onErr,

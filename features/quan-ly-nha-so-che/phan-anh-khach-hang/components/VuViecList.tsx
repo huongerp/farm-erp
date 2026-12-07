@@ -117,6 +117,36 @@ const VuViecList: React.FC<Props> = ({
     }
   };
 
+  const renderMobileActions = (it: VuViecPakh) => {
+    const coSua = !!onEdit && (!canEditItem || canEditItem(it));
+    const coXoa = !!onDelete && (!canDeleteItem || canDeleteItem(it));
+    if (!coSua && !coXoa) return null;
+    return (
+      <div className="flex justify-end gap-3 mt-2.5 pt-2.5 border-t border-border">
+        {coSua && (
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onEdit?.(it); }}
+            className="h-10 w-10 flex items-center justify-center text-primary bg-primary/5 hover:bg-primary/10 rounded-lg transition-all active:scale-90"
+            aria-label={t('common.edit')}
+          >
+            <Edit size={16} />
+          </button>
+        )}
+        {coXoa && (
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onDelete?.(it); }}
+            className="h-10 w-10 flex items-center justify-center text-rose-500 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50 rounded-lg transition-all active:scale-90"
+            aria-label={t('common.delete')}
+          >
+            <Trash2 size={16} />
+          </button>
+        )}
+      </div>
+    );
+  };
+
   const renderMobileCard = (it: VuViecPakh, isSelected: boolean) => (
     <div
       role="button"
@@ -158,6 +188,7 @@ const VuViecList: React.FC<Props> = ({
           </div>
         )}
       </div>
+      {renderMobileActions(it)}
     </div>
   );
 

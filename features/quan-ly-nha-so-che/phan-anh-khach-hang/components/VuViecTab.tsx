@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { AnimatePresence } from 'framer-motion';
 import { useModulePermissionFromContext } from '../../../../components/shared/ModulePermissionGuard';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
-import { CONFIRM_DELETE } from '../../../../lib/button-labels';
+import { CONFIRM_DELETE, CONFIRM_DELETE_ALL } from '../../../../lib/button-labels';
 import { stableListQueryKeyPart } from '../../../../lib/list-query-key';
 import { suaDuocNoiDung, xoaDuoc, type QuyenNguoiDung } from '../core/trang-thai';
 import type { VuViecPakh } from '../core/types';
 import { usePakhBoLocOptions } from '../hooks/use-pakh-bo-loc-options';
 import {
+  useDeleteManyPakhVuViec,
   useDeletePakhVuViec,
   usePakhDongLoiCuaVu,
   usePakhVuViecById,
@@ -47,6 +49,7 @@ const VuViecTab: React.FC = () => {
     resizeColumn,
     toggleSelection,
     toggleAllSelection,
+    clearSelection,
     pagination,
     setPage,
     setPageSize,
@@ -71,6 +74,7 @@ const VuViecTab: React.FC = () => {
   const viewing = viewingRaw ? (viewingFresh ?? rows.find((r) => r.id === viewingRaw.id) ?? viewingRaw) : null;
 
   const deleteMutation = useDeletePakhVuViec();
+  const deleteManyMutation = useDeleteManyPakhVuViec();
 
   useEffect(() => () => resetState(), [resetState]);
   useEffect(() => {
@@ -104,6 +108,33 @@ const VuViecTab: React.FC = () => {
     });
   };
 
+  const coXoaVu = (it: VuViecPakh) => xoaDuoc(it.trang_thai, !!canDelete, !!canAdmin);
+
+  const handleDeleteMany = () => {
+    const ids = Array.from(selectedIds);
+    const allowedIds = ids.filter((id) => {
+      const it = rows.find((r) => r.id === id);
+      return !!it && coXoaVu(it);
+    });
+    if (allowedIds.length === 0) {
+      toast.message(t('phanAnhKhachHang.toast.deleteManyNoneAllowed'));
+      return;
+    }
+    const skipped = ids.length - allowedIds.length;
+    confirm({
+      title: t('phanAnhKhachHang.deleteTitle'),
+      message: t('common.deleteManyConfirm', { count: allowedIds.length }),
+      variant: 'danger',
+      confirmText: CONFIRM_DELETE_ALL(),
+      onConfirm: async () => {
+        await deleteManyMutation.mutateAsync(allowedIds);
+        if (skipped > 0) toast.message(t('phanAnhKhachHang.toast.deleteManyPartial'));
+        clearSelection();
+        setViewing((cur) => (cur && allowedIds.includes(cur.id) ? null : cur));
+      },
+    });
+  };
+
   const quyenChiTiet = useMemo(() => ({ ...quyen, canDelete: !!canDelete }), [quyen, canDelete]);
 
   return (
@@ -114,6 +145,7 @@ const VuViecTab: React.FC = () => {
         loaiLoiOptions={loaiLoiOptions}
         selectedCount={selectedIds.size}
         canCreate={!!canCreate}
+        onDeleteMany={canDelete || canAdmin ? handleDeleteMany : undefined}
         onAdd={() => {
           setEditing(null);
           setShowForm(true);
@@ -139,7 +171,7 @@ const VuViecTab: React.FC = () => {
           onEdit={canUpdate || canApprove || canAdmin ? openEdit : undefined}
           canEditItem={(it) => suaDuocNoiDung(it.trang_thai, quyen) || !!canUpdate || !!canApprove}
           onDelete={canDelete || canAdmin ? handleDelete : undefined}
-          canDeleteItem={(it) => xoaDuoc(it.trang_thai, !!canDelete, !!canAdmin)}
+          canDeleteItem={coXoaVu}
           serverTotalCount={totalCount}
         />
       </div>

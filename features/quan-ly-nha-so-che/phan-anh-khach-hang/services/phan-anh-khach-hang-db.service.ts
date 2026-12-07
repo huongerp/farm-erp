@@ -453,3 +453,10 @@ export async function deleteVuViecDb(id: string): Promise<void> {
   const { error } = await db.from(BANG_VU_VIEC).delete().eq('id', Number(id));
   if (error) throwDbError(error);
 }
+
+/** Xoá nhiều vụ một lần — trigger `fn_pakh_kiem_sua` vẫn chặn vụ đã xử lý nếu không phải quản trị. */
+export async function deleteManyVuViecDb(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const { error } = await db.from(BANG_VU_VIEC).delete().in('id', ids.map(Number));
+  if (error) throwDbError(error);
+}
