@@ -4,14 +4,14 @@
  */
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useThuHoachList } from './use-thu-hoach';
+import { useDuThuThangList, useThuHoachList } from './use-thu-hoach';
 import { useThuHoachViewScope } from './use-thu-hoach-view-scope';
 import { filterThuHoachListByViewScope } from '../utils/thu-hoach-view-scope-filter';
 import { useBranches } from '../../../he-thong/chi-nhanh/hooks/use-chi-nhanh';
 import { formatYmdToDisplay } from '../../../../lib/utils';
 import { DAY_FORM_LABEL_KEY } from '../core/form-mappers';
 import { FARM_KHONG_GAN, traiPhangNgay } from '../core/ngay-thu-hoach';
-import { pivotThongKe, type CotPivot } from '../core/stats-pivot';
+import { khoaKeHoachThang, pivotThongKe, type CotPivot } from '../core/stats-pivot';
 import { locDongNgay, type ThongKeLoc } from '../core/thong-ke-loc';
 
 export function useThongKeThuHoach(loc: ThongKeLoc) {
@@ -23,7 +23,30 @@ export function useThongKeThuHoach(loc: ThongKeLoc) {
 
   const dong = useMemo(() => traiPhangNgay(list), [list]);
   const dongLoc = useMemo(() => locDongNgay(dong, loc), [dong, loc]);
-  const pivot = useMemo(() => pivotThongKe(dongLoc, loc.cheDo), [dongLoc, loc.cheDo]);
+
+  // Dự thu tháng chỉ dùng ở chế độ tháng. Tháng lịch của tuần vắt năm có thể thuộc năm kề bên → nạp ±1 năm.
+  const namCanNap = useMemo(() => {
+    if (loc.cheDo !== 'thang') return [];
+    const nams = new Set<number>();
+    for (const r of list) for (const n of [r.nam - 1, r.nam, r.nam + 1]) nams.add(n);
+    return [...nams];
+  }, [list, loc.cheDo]);
+  const { data: duThuThang = [], isLoading: dangNapDuThu } = useDuThuThangList(namCanNap);
+  const keHoachThang = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of duThuThang) {
+      if (r.id_chi_nhanh == null || r.du_thu_thang == null) continue;
+      m.set(khoaKeHoachThang(r.id_chi_nhanh, r.nam, r.thang), r.du_thu_thang);
+    }
+    return m;
+  }, [duThuThang]);
+
+  const pivot = useMemo(
+    () => pivotThongKe(dongLoc, loc.cheDo, keHoachThang),
+    [dongLoc, loc.cheDo, keHoachThang]
+  );
+  // Chế độ tháng mà đang lọc theo Tuần: KH vẫn là dự thu cả tháng → cần ghi chú dưới bảng.
+  const ghiChuKhThang = loc.cheDo === 'thang' && loc.tuan.length > 0 && keHoachThang.size > 0;
 
   const branchLabelMap = useMemo(
     () => new Map(branches.map((b) => [String(b.id), b.ten_chi_nhanh])),
@@ -66,11 +89,12 @@ export function useThongKeThuHoach(loc: ThongKeLoc) {
     rawList,
     branches,
     pivot,
+    ghiChuKhThang,
     tenFarm,
     nhanCot,
     tieuDe,
     moTaLoc,
-    isLoading: isLoading || viewScope.isLoading,
+    isLoading: isLoading || viewScope.isLoading || dangNapDuThu,
     isError,
     error,
     refetch,

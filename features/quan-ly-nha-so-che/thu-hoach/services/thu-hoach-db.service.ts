@@ -15,7 +15,7 @@ import {
   type ThuHoachListServerQuery,
 } from './thu-hoach-list-query';
 import i18n from '../../../../lib/i18n';
-import type { FarmThuHoach } from '../core/types';
+import type { FarmThuHoach, FarmThuHoachThang } from '../core/types';
 import { THU_HOACH_DAY_SUFFIXES } from '../core/types';
 import type { ThuHoachKeHoachFormValues, ThuHoachThucTeFormValues } from '../core/schema';
 import { parseIdToInt8, parseThuDuKienFromDb } from '../core/utils';
@@ -189,10 +189,9 @@ export async function getThuHoachPageDb(
   query: ThuHoachListServerQuery
 ): Promise<PaginatedTableResult<FarmThuHoach>> {
   const result = await fetchTablePage<DbRow>(query.page, query.pageSize, async (from, to) => {
-    const res = await applyThuHoachListQuery(
-      db.from(TABLE).select(THU_HOACH_ROW_COLUMNS, { count: 'exact' }),
-      query
-    ).range(from, to);
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(TABLE).select(THU_HOACH_ROW_COLUMNS, { count: 'exact' });
+    const res = await applyThuHoachListQuery(base, query).range(from, to);
     return { data: (res.data as DbRow[] | null) ?? null, error: res.error, count: res.count };
   });
   return { ...result, data: result.data.map(rowToModel) };
@@ -202,9 +201,10 @@ export async function getThuHoachPageDb(
 export async function fetchAllThuHoachForListQuery(
   query: ThuHoachListServerQuery
 ): Promise<FarmThuHoach[]> {
-  const rows = await fetchAllRows<DbRow>((from, to) =>
-    applyThuHoachListQuery(db.from(TABLE).select(THU_HOACH_ROW_COLUMNS), query).range(from, to)
-  );
+  const rows = await fetchAllRows<DbRow>((from, to) => {
+    const base = db.from(TABLE).select(THU_HOACH_ROW_COLUMNS);
+    return applyThuHoachListQuery(base, query).range(from, to);
+  });
   return rows.map(rowToModel);
 }
 
@@ -304,6 +304,98 @@ export async function deleteThuHoachManyDb(ids: string[]): Promise<void> {
   if (numIds.length === 0) return;
   const { error } = await db.from(TABLE).delete().in('id', numIds);
   if (error) throwDbError(error);
+}
+
+// ---------- Dự thu tháng (fp_farm_thu_hoach_thang) ----------
+
+const TABLE_THANG = 'fp_farm_thu_hoach_thang';
+const THANG_COLUMNS = 'id,nam,thang,id_chi_nhanh,ten_chi_nhanh,du_thu_thang,ghi_chu';
+
+interface DbRowThang {
+  id: number | string;
+  nam: number;
+  thang: number;
+  id_chi_nhanh: number | string | null;
+  ten_chi_nhanh: string | null;
+  du_thu_thang: string | number | null;
+  ghi_chu: string | null;
+}
+
+function rowThangToModel(row: DbRowThang): FarmThuHoachThang {
+  const duThu = row.du_thu_thang == null || row.du_thu_thang === '' ? null : Number(row.du_thu_thang);
+  return {
+    id: String(row.id),
+    nam: Number(row.nam),
+    thang: Number(row.thang),
+    id_chi_nhanh: row.id_chi_nhanh != null ? String(row.id_chi_nhanh) : null,
+    ten_chi_nhanh: row.ten_chi_nhanh ?? null,
+    du_thu_thang: duThu != null && Number.isFinite(duThu) ? duThu : null,
+    ghi_chu: row.ghi_chu ?? null,
+  };
+}
+
+/** Dự thu tháng của một farm; `null` khi chưa nhập hoặc chi nhánh không hợp lệ. */
+export async function getDuThuThangDb(
+  nam: number,
+  thang: number,
+  idChiNhanh: string | number
+): Promise<FarmThuHoachThang | null> {
+  const cn = parseIdToInt8(String(idChiNhanh));
+  if (cn == null) return null;
+  const { data, error } = await db
+    .from(TABLE_THANG)
+    .select(THANG_COLUMNS)
+    .eq('nam', nam)
+    .eq('thang', thang)
+    .eq('id_chi_nhanh', cn)
+    .maybeSingle();
+  if (error) throwDbError(error);
+  return data ? rowThangToModel(data as unknown as DbRowThang) : null;
+}
+
+/** Ghi (thêm hoặc đè) dự thu tháng theo khoá (năm, tháng, chi nhánh). */
+export async function upsertDuThuThangDb(values: {
+  nam: number;
+  thang: number;
+  id_chi_nhanh: string;
+  ten_chi_nhanh?: string | null;
+  du_thu_thang: number;
+}): Promise<FarmThuHoachThang> {
+  const cn = parseIdToInt8(values.id_chi_nhanh);
+  if (cn == null) throw new Error(i18n.t('thuHoach.validation.branchRequired'));
+  const { data, error } = await db
+    .from(TABLE_THANG)
+    .upsert(
+      {
+        nam: values.nam,
+        thang: values.thang,
+        id_chi_nhanh: cn,
+        ten_chi_nhanh: values.ten_chi_nhanh ?? null,
+        du_thu_thang: values.du_thu_thang,
+      },
+      { onConflict: 'nam,thang,id_chi_nhanh' }
+    )
+    .select(THANG_COLUMNS)
+    .single();
+  if (error) throwDbError(error);
+  return rowThangToModel(data as unknown as DbRowThang);
+}
+
+/** Dự thu tháng của các năm cho tab Thống kê (bảng nhỏ: tối đa 12 dòng × farm × năm). */
+export async function listDuThuThangDb(namList: number[]): Promise<FarmThuHoachThang[]> {
+  const nams = [...new Set(namList.filter(Number.isFinite))];
+  if (nams.length === 0) return [];
+  const rows = await fetchAllRows<DbRowThang>((from, to) =>
+    db
+      .from(TABLE_THANG)
+      .select(THANG_COLUMNS)
+      .in('nam', nams)
+      .order('nam', { ascending: true })
+      .order('thang', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+  );
+  return rows.map(rowThangToModel);
 }
 
 /** Một ngày của tuần ISO: Tổng thu Đánh giá đầu vào + ngày đó có dữ liệu ĐGĐV chưa (migration 109). */

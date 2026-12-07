@@ -5,6 +5,18 @@ export type ThuHoachDaySuffix = (typeof THU_HOACH_DAY_SUFFIXES)[number];
 export type KeHoachDayKey = `ke_hoach_${ThuHoachDaySuffix}`;
 export type ThucTeDayKey = `thuc_te_${ThuHoachDaySuffix}`;
 
+/** Dự thu cả tháng của một farm (bảng fp_farm_thu_hoach_thang) — dùng chung cho mọi tuần của tháng. */
+export interface FarmThuHoachThang {
+  id: string;
+  nam: number;
+  thang: number;
+  id_chi_nhanh: string | null;
+  ten_chi_nhanh: string | null;
+  /** null = chưa nhập. */
+  du_thu_thang: number | null;
+  ghi_chu: string | null;
+}
+
 export interface FarmThuHoach {
   id: string;
   nam: number;

@@ -10,7 +10,13 @@ import DateRangePicker from '../../../../components/ui/DateRangePicker';
 import { MobileFilterField } from '../../../../components/ui/MobileFilterSheet';
 import TabGroup from '../../../../components/ui/TabGroup';
 import { cn, formatNumberVN } from '../../../../lib/utils';
-import { CHE_DO_THONG_KE, TINH_TRANG_DAT_KH, type CheDoThongKe, type FarmDayAgg } from '../core/stats-pivot';
+import {
+  CHE_DO_THONG_KE,
+  TINH_TRANG_DAT_KH,
+  chenhLech,
+  type CheDoThongKe,
+  type FarmDayAgg,
+} from '../core/stats-pivot';
 import { LOC_TRONG, demBoLoc, ghiThamSo, type ThongKeLoc } from '../core/thong-ke-loc';
 import { useThongKeThuHoach } from '../hooks/use-thong-ke-thu-hoach';
 import { useKyChip } from '../hooks/use-ky-chip';
@@ -19,22 +25,23 @@ import { taiXlsxThongKe } from '../utils/export-thong-ke';
 const DEFAULT_AGG: FarmDayAgg = { keHoach: 0, thucTe: 0 };
 const DEFAULT_METRIC_LABELS = { kh: 'KH', tt: 'TT', cl: 'CL' };
 
-function chenhLech(agg: FarmDayAgg): number {
-  return agg.thucTe - agg.keHoach;
-}
-
 function AggCell({
   agg,
   className,
   labels,
+  cheDo,
 }: {
   agg?: FarmDayAgg | null;
   className?: string;
   labels?: { kh: string; tt: string; cl: string } | null;
+  cheDo: CheDoThongKe;
 }) {
   const a = agg ?? DEFAULT_AGG;
   const L = labels ?? DEFAULT_METRIC_LABELS;
-  const cl = chenhLech(a);
+  const cl = chenhLech(a, cheDo);
+  // Tháng: CL = KH − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
+  const thieu = cheDo === 'thang' ? cl > 0 : cl < 0;
+  const vuot = cheDo === 'thang' ? cl < 0 : cl > 0;
   return (
     <div className={cn('text-right text-caption leading-snug tabular-nums space-y-0.5', className)}>
       <div>
@@ -48,8 +55,8 @@ function AggCell({
       <div
         className={cn(
           'font-medium',
-          cl > 0 && 'text-emerald-600 dark:text-emerald-500',
-          cl < 0 && 'text-destructive'
+          vuot && 'text-emerald-600 dark:text-emerald-500',
+          thieu && 'text-destructive'
         )}
       >
         <span className="text-muted-foreground font-normal">{L.cl} </span>
@@ -79,7 +86,7 @@ const ThongKeTab: React.FC = () => {
   const datLoc = <K extends keyof typeof boLoc>(key: K) => (v: (typeof boLoc)[K]) =>
     setBoLoc((s) => ({ ...s, [key]: v }));
 
-  const { list, rawList, branches, pivot, tenFarm, nhanCot, tieuDe, moTaLoc, isLoading, isError } =
+  const { list, rawList, branches, pivot, ghiChuKhThang, tenFarm, nhanCot, tieuDe, moTaLoc, isLoading, isError } =
     useThongKeThuHoach(loc);
   const ky = useKyChip(boLoc.tuNgay, boLoc.denNgay, (tuNgay, denNgay) =>
     setBoLoc((s) => ({ ...s, tuNgay, denNgay }))
@@ -274,11 +281,11 @@ const ThongKeTab: React.FC = () => {
                       </td>
                       {pivot.cot.map((c) => (
                         <td key={c.key} className="p-2 border-r border-border align-top">
-                          <AggCell agg={line.get(c.key)} labels={metricLabels} />
+                          <AggCell agg={line.get(c.key)} labels={metricLabels} cheDo={cheDo} />
                         </td>
                       ))}
                       <td className="p-2 align-top bg-muted/20">
-                        <AggCell agg={pivot.rowTotals.get(fk)} labels={metricLabels} />
+                        <AggCell agg={pivot.rowTotals.get(fk)} labels={metricLabels} cheDo={cheDo} />
                       </td>
                     </tr>
                   );
@@ -289,16 +296,22 @@ const ThongKeTab: React.FC = () => {
                   </td>
                   {pivot.cot.map((c) => (
                     <td key={c.key} className="p-2 border-r border-border align-top">
-                      <AggCell agg={pivot.colTotals.get(c.key)} labels={metricLabels} />
+                      <AggCell agg={pivot.colTotals.get(c.key)} labels={metricLabels} cheDo={cheDo} />
                     </td>
                   ))}
                   <td className="p-2 align-top bg-muted/40">
-                    <AggCell agg={pivot.grandTotal} labels={metricLabels} />
+                    <AggCell agg={pivot.grandTotal} labels={metricLabels} cheDo={cheDo} />
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
+        )}
+        {!thongBaoTrong && cheDo === 'thang' && (
+          <p className="text-caption text-muted-foreground">
+            <span className="font-medium">{t('thuHoach.stats.metricCLThang')}</span>: {t('thuHoach.stats.ghiChuClThang')}
+            {ghiChuKhThang ? ` ${t('thuHoach.stats.ghiChuKhThangLocTuan')}` : ''}
+          </p>
         )}
       </div>
     </div>

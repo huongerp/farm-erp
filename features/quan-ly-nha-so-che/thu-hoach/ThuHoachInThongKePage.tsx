@@ -19,7 +19,8 @@ const ThuHoachInThongKePage: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const loc = useMemo(() => docThamSo(searchParams), [searchParams]);
-  const { pivot, nhanCot, tenFarm, tieuDe, moTaLoc, isLoading, isError, error, refetch } = useThongKeThuHoach(loc);
+  const { pivot, ghiChuKhThang, nhanCot, tenFarm, tieuDe, moTaLoc, isLoading, isError, error, refetch } =
+    useThongKeThuHoach(loc);
   const nhan = pivot.cot.map(nhanCot);
 
   return (
@@ -49,6 +50,7 @@ const ThuHoachInThongKePage: React.FC = () => {
         pivot={pivot}
         nhanCot={nhan}
         tenFarm={tenFarm}
+        ghiChuKhThang={ghiChuKhThang}
       />
     </PhieuInPage>
   );

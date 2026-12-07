@@ -24,12 +24,12 @@ describe('taoAoaThongKe', () => {
       ] as unknown as FarmThuHoach[]),
       'thang'
     );
-    const aoa = taoAoaThongKe(pivot, ['T4/2026', 'T5/2026'], (fk) => `F${fk}`, NHAN);
+    const aoa = taoAoaThongKe(pivot, ['T4/2026', 'T5/2026'], (fk) => `F${fk}`, NHAN, 'thang');
     expect(aoa[3]).toEqual(['Farm', 'Chỉ tiêu', 'T4/2026', 'T5/2026', 'Tổng']);
     expect(aoa.slice(4, 7)).toEqual([
       ['F1', 'KH', 10, 20, 30],
       ['', 'TT', 12, 15, 27],
-      ['', 'CL', 2, -5, -3],
+      ['', 'CL', -2, 5, 3], // chế độ tháng: CL = KH − TT
     ]);
     expect(aoa[7]).toEqual(['Tổng cộng', 'KH', 10, 20, 30]);
     expect(aoa).toHaveLength(10);

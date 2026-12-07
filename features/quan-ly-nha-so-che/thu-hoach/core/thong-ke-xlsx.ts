@@ -1,7 +1,7 @@
 /**
  * Bảng XLSX của báo cáo thống kê thu hoạch: mỗi farm 3 dòng KH / TT / CL, cùng cột với bản in.
  */
-import type { PivotThongKe, FarmDayAgg } from './stats-pivot';
+import { chenhLech, type CheDoThongKe, type PivotThongKe, type FarmDayAgg } from './stats-pivot';
 
 export interface NhanXlsxThongKe {
   tieuDe: string;
@@ -17,7 +17,14 @@ export interface NhanXlsxThongKe {
 
 export type OXlsx = string | number;
 
-function baDong(nhan: string, nhanCot: NhanXlsxThongKe, o: (key: string) => FarmDayAgg, keys: string[], tong: FarmDayAgg): OXlsx[][] {
+function baDong(
+  nhan: string,
+  nhanCot: NhanXlsxThongKe,
+  o: (key: string) => FarmDayAgg,
+  keys: string[],
+  tong: FarmDayAgg,
+  cheDo: CheDoThongKe
+): OXlsx[][] {
   const dong = (ten: string, gia: (a: FarmDayAgg) => number, dau: string): OXlsx[] => [
     dau,
     ten,
@@ -27,7 +34,7 @@ function baDong(nhan: string, nhanCot: NhanXlsxThongKe, o: (key: string) => Farm
   return [
     dong(nhanCot.kh, (a) => a.keHoach, nhan),
     dong(nhanCot.tt, (a) => a.thucTe, ''),
-    dong(nhanCot.cl, (a) => a.thucTe - a.keHoach, ''),
+    dong(nhanCot.cl, (a) => chenhLech(a, cheDo), ''),
   ];
 }
 
@@ -36,7 +43,8 @@ export function taoAoaThongKe(
   pivot: PivotThongKe,
   nhanCot: string[],
   tenFarm: (fk: string) => string,
-  nhan: NhanXlsxThongKe
+  nhan: NhanXlsxThongKe,
+  cheDo: CheDoThongKe
 ): OXlsx[][] {
   const keys = pivot.cot.map((c) => c.key);
   const rong: FarmDayAgg = { keHoach: 0, thucTe: 0 };
@@ -48,8 +56,8 @@ export function taoAoaThongKe(
   ];
   for (const fk of pivot.farmKeys) {
     const line = pivot.matrix.get(fk)!;
-    aoa.push(...baDong(tenFarm(fk), nhan, (k) => line.get(k) ?? rong, keys, pivot.rowTotals.get(fk)!));
+    aoa.push(...baDong(tenFarm(fk), nhan, (k) => line.get(k) ?? rong, keys, pivot.rowTotals.get(fk)!, cheDo));
   }
-  aoa.push(...baDong(nhan.tongHang, nhan, (k) => pivot.colTotals.get(k) ?? rong, keys, pivot.grandTotal));
+  aoa.push(...baDong(nhan.tongHang, nhan, (k) => pivot.colTotals.get(k) ?? rong, keys, pivot.grandTotal, cheDo));
   return aoa;
 }

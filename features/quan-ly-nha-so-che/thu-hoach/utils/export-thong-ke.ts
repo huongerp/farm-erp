@@ -21,17 +21,23 @@ export async function taiXlsxThongKe(
   t: TFunction
 ): Promise<void> {
   const XLSX = await import('xlsx');
-  const aoa = taoAoaThongKe(pivot, nhanCot, tenFarm, {
-    tieuDe,
-    moTaLoc,
-    farm: t('thuHoach.stats.colFarm'),
-    chiTieu: t('thuHoach.stats.colChiTieu'),
-    kh: t('thuHoach.stats.metricKH'),
-    tt: t('thuHoach.stats.metricTT'),
-    cl: t('thuHoach.stats.metricCL'),
-    tongCot: t('thuHoach.stats.colTotalKy'),
-    tongHang: t(`thuHoach.stats.rowTotal.${cheDo}`),
-  });
+  const aoa = taoAoaThongKe(
+    pivot,
+    nhanCot,
+    tenFarm,
+    {
+      tieuDe,
+      moTaLoc,
+      farm: t('thuHoach.stats.colFarm'),
+      chiTieu: t('thuHoach.stats.colChiTieu'),
+      kh: t('thuHoach.stats.metricKH'),
+      tt: t('thuHoach.stats.metricTT'),
+      cl: t(cheDo === 'thang' ? 'thuHoach.stats.metricCLThang' : 'thuHoach.stats.metricCL'),
+      tongCot: t('thuHoach.stats.colTotalKy'),
+      tongHang: t(`thuHoach.stats.rowTotal.${cheDo}`),
+    },
+    cheDo
+  );
   const soCot = nhanCot.length + 3;
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!merges'] = [

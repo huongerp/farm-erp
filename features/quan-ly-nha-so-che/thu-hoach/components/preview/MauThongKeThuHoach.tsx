@@ -6,7 +6,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, formatNumberVN } from '../../../../../lib/utils';
 import { KhungPhieu } from '../../../../../components/shared/phieu-in/PhieuInParts';
-import type { CheDoThongKe, FarmDayAgg, PivotThongKe } from '../../core/stats-pivot';
+import { chenhLech, type CheDoThongKe, type FarmDayAgg, type PivotThongKe } from '../../core/stats-pivot';
 
 interface Props {
   tieuDe: string;
@@ -15,6 +15,8 @@ interface Props {
   pivot: PivotThongKe;
   nhanCot: string[];
   tenFarm: (fk: string) => string;
+  /** Chế độ tháng đang lọc theo Tuần: KH vẫn là dự thu cả tháng → ghi chú dưới bảng. */
+  ghiChuKhThang?: boolean;
 }
 
 const RONG: FarmDayAgg = { keHoach: 0, thucTe: 0 };
@@ -26,20 +28,24 @@ function BaDong({
   o,
   tong,
   cot,
+  cheDo,
   dam,
 }: {
   nhan: React.ReactNode;
   o: (key: string) => FarmDayAgg;
   tong: FarmDayAgg;
   cot: string[];
+  cheDo: CheDoThongKe;
   dam?: boolean;
 }) {
   const { t } = useTranslation();
   const chiTieu: [string, (a: FarmDayAgg) => number][] = [
     [t('thuHoach.stats.abbrKH'), (a) => a.keHoach],
     [t('thuHoach.stats.abbrTT'), (a) => a.thucTe],
-    [t('thuHoach.stats.abbrCL'), (a) => a.thucTe - a.keHoach],
+    [t('thuHoach.stats.abbrCL'), (a) => chenhLech(a, cheDo)],
   ];
+  // Tháng: CL = KH − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
+  const dauThieu = cheDo === 'thang' ? 1 : -1;
   return (
     <>
       {chiTieu.map(([ten, gia], i) => (
@@ -53,7 +59,14 @@ function BaDong({
           {cot.map((k) => {
             const v = gia(o(k));
             return (
-              <td key={k} className={cn(td, i === 2 && v < 0 && 'text-red-600', i === 2 && v > 0 && 'text-emerald-700')}>
+              <td
+                key={k}
+                className={cn(
+                  td,
+                  i === 2 && v * dauThieu > 0 && 'text-red-600',
+                  i === 2 && v * dauThieu < 0 && 'text-emerald-700'
+                )}
+              >
                 {formatNumberVN(v)}
               </td>
             );
@@ -65,7 +78,7 @@ function BaDong({
   );
 }
 
-const MauThongKeThuHoach: React.FC<Props> = ({ tieuDe, moTaLoc, cheDo, pivot, nhanCot, tenFarm }) => {
+const MauThongKeThuHoach: React.FC<Props> = ({ tieuDe, moTaLoc, cheDo, pivot, nhanCot, tenFarm, ghiChuKhThang }) => {
   const { t } = useTranslation();
   const keys = pivot.cot.map((c) => c.key);
   return (
@@ -96,6 +109,7 @@ const MauThongKeThuHoach: React.FC<Props> = ({ tieuDe, moTaLoc, cheDo, pivot, nh
                   o={(k) => line.get(k) ?? RONG}
                   tong={pivot.rowTotals.get(fk)!}
                   cot={keys}
+                  cheDo={cheDo}
                 />
               );
             })}
@@ -104,10 +118,17 @@ const MauThongKeThuHoach: React.FC<Props> = ({ tieuDe, moTaLoc, cheDo, pivot, nh
               o={(k) => pivot.colTotals.get(k) ?? RONG}
               tong={pivot.grandTotal}
               cot={keys}
+              cheDo={cheDo}
               dam
             />
           </tbody>
         </table>
+      )}
+      {cheDo === 'thang' && pivot.farmKeys.length > 0 && (
+        <p className="mt-2 text-[0.85em] italic text-gray-600">
+          {t('thuHoach.stats.metricCLThang')}: {t('thuHoach.stats.ghiChuClThang')}
+          {ghiChuKhThang ? ` ${t('thuHoach.stats.ghiChuKhThangLocTuan')}` : ''}
+        </p>
       )}
     </KhungPhieu>
   );

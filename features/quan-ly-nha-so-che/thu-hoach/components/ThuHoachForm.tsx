@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import type { PhieuTomTatTrung } from '../core/form-mappers';
 import { useTranslation } from 'react-i18next';
 import { useForm, useWatch, Controller, type SubmitHandler } from 'react-hook-form';
@@ -8,6 +8,7 @@ import Input from '../../../../components/ui/Input';
 import Textarea from '../../../../components/ui/Textarea';
 import Combobox from '../../../../components/ui/Combobox';
 import NumberInput from '../../../../components/ui/NumberInput';
+import Select from '../../../../components/ui/Select';
 import { thuHoachKeHoachFormSchema, type ThuHoachKeHoachFormValues } from '../core/schema';
 import type { FarmThuHoach } from '../core/types';
 import { sumKeHoachWeek } from '../core/utils';
@@ -19,7 +20,13 @@ import {
   farmThuHoachToKeHoachForm,
   findThuHoachDuplicateByBranchYearWeek,
 } from '../core/form-mappers';
-import { useCreateThuHoach, useUpdateThuHoachKeHoach } from '../hooks/use-thu-hoach';
+import { thangCuaTuan } from '../core/ngay-thu-hoach';
+import {
+  useCreateThuHoach,
+  useDuThuThang,
+  useUpdateThuHoachKeHoach,
+  useUpsertDuThuThang,
+} from '../hooks/use-thu-hoach';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import type { Branch } from '../../../he-thong/chi-nhanh/core/types';
 import { TRANG_THAI } from '../../../../lib/constants';
@@ -27,6 +34,8 @@ import GenericDrawer, { DRAWER_WIDTH_FORM } from '../../../../components/shared/
 import FormSection from '../../../../components/shared/FormSection';
 import FormGrid from '../../../../components/shared/FormGrid';
 import FormDrawerFooter from '../../../../components/shared/FormDrawerFooter';
+
+const THANG_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 interface Props {
   branches: Branch[];
@@ -105,16 +114,47 @@ const ThuHoachForm: React.FC<Props> = ({
   });
 
   const idChiNhanh = useWatch({ control, name: 'id_chi_nhanh' });
+  const nam = useWatch({ control, name: 'nam' });
+  const tuan = useWatch({ control, name: 'tuan' });
+  const thangKeHoach = useWatch({ control, name: 'thang_ke_hoach' });
   const watchedForm = useWatch({ control });
   const tongKeHoachTuan = useMemo(
     () => sumKeHoachWeek(watchedForm as unknown as Pick<FarmThuHoach, `ke_hoach_${(typeof THU_HOACH_DAY_SUFFIXES)[number]}`>),
     [watchedForm]
   );
 
+  // ----- Dự thu tháng: dùng chung cho mọi tuần của (năm, tháng, chi nhánh) -----
+  const upsertDuThuThang = useUpsertDuThuThang();
+  const duThuQuery = useDuThuThang(nam, thangKeHoach, idChiNhanh);
+  /** Người dùng đã tự chọn tháng → thôi tự đổi theo năm/tuần. */
+  const thangTuChon = useRef(false);
+  /** Số dự thu đã nạp từ DB cho khoá nào — để biết có đổi hay không khi lưu. */
+  const duDaNap = useRef<{ key: string; value: number | undefined } | null>(null);
+  const duThuKey = `${nam}|${thangKeHoach}|${idChiNhanh}`;
+
+  // Tháng mặc định theo Thứ 5 của tuần (đổi năm/tuần thì cập nhật lại nếu chưa tự chọn).
+  useEffect(() => {
+    if (thangTuChon.current) return;
+    if (!Number.isInteger(nam) || !Number.isInteger(tuan) || tuan < 1 || tuan > 53) return;
+    setValue('thang_ke_hoach', thangCuaTuan(nam, tuan).thang);
+  }, [nam, tuan, setValue]);
+
+  // Nạp số đang có khi khoá (năm, tháng, chi nhánh) đổi và dữ liệu đã về.
+  useEffect(() => {
+    if (!duThuQuery.isSuccess) {
+      if (!duThuQuery.isFetching) duDaNap.current = null;
+      return;
+    }
+    if (duThuQuery.isFetching || duDaNap.current?.key === duThuKey) return;
+    const value = duThuQuery.data?.du_thu_thang ?? undefined;
+    duDaNap.current = { key: duThuKey, value };
+    setValue('du_thu_thang', value);
+  }, [duThuQuery.isSuccess, duThuQuery.isFetching, duThuQuery.data, duThuKey, setValue]);
+
   useEffect(() => {
     // Không reset nếu người dùng đã bắt đầu sửa — cùng lý do đã sửa ở BaoCaoSoCheForm.
     if (isDirty) return;
-    reset(defaultValues);
+    reset({ ...defaultValues, du_thu_thang: duDaNap.current?.value });
   }, [defaultValues, reset, isDirty]);
 
   useEffect(() => {
@@ -126,9 +166,33 @@ const ThuHoachForm: React.FC<Props> = ({
     if (b) setValue('ten_chi_nhanh', b.ten_chi_nhanh);
   }, [idChiNhanh, branches, setValue]);
 
-  const onSubmit: SubmitHandler<ThuHoachKeHoachFormValues> = (data) => {
+  /** Lưu phiếu tuần xong mới ghi dự thu tháng (chỉ khi có số và khác số đã nạp; để trống thì không ghi). */
+  const luuTuanRoiGhiThang = async (luuTuan: () => Promise<unknown>, data: ThuHoachKeHoachFormValues) => {
+    try {
+      await luuTuan();
+    } catch {
+      return; // hook đã báo lỗi bằng toast
+    }
+    const { thang_ke_hoach: thang, du_thu_thang: duThu } = data;
+    if (thang == null || duThu == null) return;
+    const daNap = duDaNap.current?.key === `${data.nam}|${thang}|${data.id_chi_nhanh}` ? duDaNap.current.value : undefined;
+    if (daNap === duThu) return;
+    try {
+      await upsertDuThuThang.mutateAsync({
+        nam: data.nam,
+        thang,
+        id_chi_nhanh: data.id_chi_nhanh,
+        ten_chi_nhanh: data.ten_chi_nhanh ?? null,
+        du_thu_thang: duThu,
+      });
+    } catch {
+      // hook đã báo lỗi bằng toast
+    }
+  };
+
+  const onSubmit: SubmitHandler<ThuHoachKeHoachFormValues> = async (data) => {
     if (isEdit && initialData) {
-      updateMutation.mutate({ id: initialData.id, data });
+      await luuTuanRoiGhiThang(() => updateMutation.mutateAsync({ id: initialData.id, data }), data);
       return;
     }
     const dup = findThuHoachDuplicateByBranchYearWeek(
@@ -150,15 +214,16 @@ const ThuHoachForm: React.FC<Props> = ({
         confirmText: t('thuHoach.form.duplicateWarningConfirm'),
         cancelText: t('common.cancel'),
         onConfirm: () => {
-          createMutation.mutate(data);
+          void luuTuanRoiGhiThang(() => createMutation.mutateAsync(data), data);
         },
       });
       return;
     }
-    createMutation.mutate(data);
+    await luuTuanRoiGhiThang(() => createMutation.mutateAsync(data), data);
   };
 
-  const pending = isSubmitting || createMutation.isPending || updateMutation.isPending;
+  const pending =
+    isSubmitting || createMutation.isPending || updateMutation.isPending || upsertDuThuThang.isPending;
 
   return (
     <GenericDrawer
@@ -180,7 +245,7 @@ const ThuHoachForm: React.FC<Props> = ({
         />
       }
     >
-      <form id="thu-hoach-form" className="space-y-6 pb-4" onSubmit={handleSubmit(onSubmit)}>
+      <form id="thu-hoach-form" className="space-y-6 pb-4" onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
         <FormSection title={t('thuHoach.detail.title')}>
           <FormGrid cols={2}>
             <Controller
@@ -214,6 +279,48 @@ const ThuHoachForm: React.FC<Props> = ({
               )}
             />
           </FormGrid>
+          <FormGrid cols={2} className="mt-3">
+            <Controller
+              name="thang_ke_hoach"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  label={t('thuHoach.form.thangKeHoach')}
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  value={field.value == null ? '' : String(field.value)}
+                  onChange={(e) => {
+                    thangTuChon.current = true;
+                    field.onChange(e.target.value === '' ? undefined : Number(e.target.value));
+                  }}
+                  options={THANG_OPTIONS.map((m) => ({ value: String(m), label: t('thuHoach.form.thangOption', { thang: m }) }))}
+                  error={errors.thang_ke_hoach?.message}
+                />
+              )}
+            />
+            <Controller
+              name="du_thu_thang"
+              control={control}
+              render={({ field }) => (
+                <NumberInput
+                  label={t('thuHoach.form.duThuThang')}
+                  value={field.value ?? 0}
+                  // Ô trống = 0 = chưa nhập → không ghi bảng dự thu tháng.
+                  onChange={(n) => field.onChange(n === 0 ? undefined : n)}
+                  onBlur={field.onBlur}
+                  min={0}
+                  maxFractionDigits={2}
+                  error={errors.du_thu_thang?.message}
+                />
+              )}
+            />
+          </FormGrid>
+          {thangKeHoach != null && Number.isInteger(nam) && (
+            <p className="mt-1.5 text-caption text-muted-foreground">
+              {t('thuHoach.form.duThuThangHint', { thang: thangKeHoach, nam })}
+            </p>
+          )}
           <div className="mt-3">
             <Controller
               name="du_thu_tuan"

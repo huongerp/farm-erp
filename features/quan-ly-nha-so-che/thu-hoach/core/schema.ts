@@ -48,6 +48,18 @@ export const thuHoachKeHoachFormSchema = z.object({
   ),
   id_chi_nhanh: z.string().min(1, { message: reqMsg('thuHoach.validation.branchRequired') }),
   ten_chi_nhanh: z.string().optional(),
+  // Tháng dùng chung cho «Dự thu tháng» (mặc định theo Thứ 5 của tuần, sửa được). Không lưu vào bảng tuần.
+  thang_ke_hoach: z.preprocess(
+    preprocessOptionalNumber,
+    z
+      .number()
+      .int()
+      .min(1, { message: reqMsg('thuHoach.validation.thangRange') })
+      .max(12, { message: reqMsg('thuHoach.validation.thangRange') })
+      .optional()
+  ),
+  // Rỗng được: để trống thì không ghi bảng dự thu tháng.
+  du_thu_thang: z.preprocess(preprocessOptionalNumber, z.coerce.number().finite().min(0).optional()),
   du_thu_tuan: dayNum,
   thu_du_kien: z.array(z.enum(['t2', 't3', 't4', 't5', 't6', 't7', 'cn'])).default([]),
   ghi_chu: z.string().optional(),

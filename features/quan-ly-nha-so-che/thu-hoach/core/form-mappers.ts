@@ -1,6 +1,7 @@
 import type { FarmThuHoach } from './types';
 import { THU_HOACH_DAY_SUFFIXES } from './types';
 import type { ThuHoachKeHoachFormValues, ThuHoachThucTeFormValues } from './schema';
+import { thangCuaTuan } from './ngay-thu-hoach';
 
 /** Chi nhánh từ bản ghi thu hoạch gần nhất do cùng user tạo (theo tg_tao). */
 /** Chỉ cần bốn trường này để đoán chi nhánh người dùng hay nhập. */
@@ -56,9 +57,12 @@ export const DAY_FORM_LABEL_KEY: Record<(typeof THU_HOACH_DAY_SUFFIXES)[number],
 };
 
 export function defaultKeHoachFormValues(): ThuHoachKeHoachFormValues {
+  const nam = new Date().getFullYear();
   const base: Record<string, unknown> = {
-    nam: new Date().getFullYear(),
+    nam,
     tuan: 1,
+    thang_ke_hoach: thangCuaTuan(nam, 1).thang,
+    du_thu_thang: undefined,
     id_chi_nhanh: '',
     ten_chi_nhanh: '',
     du_thu_tuan: 0,
@@ -76,6 +80,9 @@ export function farmThuHoachToKeHoachForm(row: FarmThuHoach): ThuHoachKeHoachFor
   const v: Record<string, unknown> = {
     nam: row.nam,
     tuan: row.tuan,
+    // Dự thu tháng không nằm trên bản ghi tuần: form tự nạp theo (năm, tháng, chi nhánh).
+    thang_ke_hoach: thangCuaTuan(row.nam, row.tuan).thang,
+    du_thu_thang: undefined,
     id_chi_nhanh: row.id_chi_nhanh ?? '',
     ten_chi_nhanh: row.ten_chi_nhanh ?? '',
     du_thu_tuan: row.du_thu_tuan ?? 0,

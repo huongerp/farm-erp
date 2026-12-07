@@ -18,6 +18,15 @@ export function ngayCuaThu(nam: number, tuan: number, thu: ThuHoachDaySuffix): s
   return new Date(thu2Tuan1 + lech * MOT_NGAY).toISOString().slice(0, 10);
 }
 
+/**
+ * Tháng mặc định của tuần ISO theo ngày Thứ 5 (tuần vắt hai tháng rơi vào tháng chứa nhiều
+ * ngày hơn). Năm trả về là năm lịch của Thứ 5 (tuần 1 có thể bắt đầu từ cuối năm trước).
+ */
+export function thangCuaTuan(nam: number, tuan: number): { nam: number; thang: number } {
+  const thu5 = ngayCuaThu(nam, tuan, 't5');
+  return { nam: Number(thu5.slice(0, 4)), thang: Number(thu5.slice(5, 7)) };
+}
+
 /** Khoảng ngày của tuần ISO để hiện cạnh số tuần, vd "05/10 – 11/10" (thứ Hai → Chủ nhật, không kèm năm). */
 export function khoangNgayTuan(nam: number, tuan: number): string {
   const dd_mm = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;

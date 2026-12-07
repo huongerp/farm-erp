@@ -16,10 +16,44 @@ import {
   getThuHoachTomTat,
 } from '../services/thu-hoach-service';
 import type { ThuHoachKeHoachFormValues, ThuHoachThucTeFormValues } from '../core/schema';
-import { getThuHoachDgdvTuanDb } from '../services/thu-hoach-db.service';
+import {
+  getDuThuThangDb,
+  getThuHoachDgdvTuanDb,
+  listDuThuThangDb,
+  upsertDuThuThangDb,
+} from '../services/thu-hoach-db.service';
 import { idChiNhanhChoRpc } from '../../danh-gia-dau-vao/services/danh-gia-dau-vao-tong-ngay.service';
 
 export const QUERY_KEY_THU_HOACH = ['thuHoach'] as const;
+
+/** Gốc key «Dự thu tháng» — nằm dưới `QUERY_KEY_THU_HOACH` nên lưu phiếu tuần cũng làm tải lại. */
+export const QUERY_KEY_DU_THU_THANG = [...QUERY_KEY_THU_HOACH, 'duThuThang'] as const;
+
+/** Dự thu tháng của một farm trong (năm, tháng); data = null khi chưa nhập. */
+export function useDuThuThang(
+  nam: number | null | undefined,
+  thang: number | null | undefined,
+  idChiNhanh: string | number | null | undefined
+) {
+  const cn = idChiNhanhChoRpc(idChiNhanh);
+  return useQuery({
+    queryKey: [...QUERY_KEY_DU_THU_THANG, 'one', nam, thang, cn],
+    queryFn: () => getDuThuThangDb(nam!, thang!, cn!),
+    enabled: !!nam && !!thang && cn != null,
+    staleTime: 1000 * 30,
+  });
+}
+
+/** Dự thu tháng của các năm (tab Thống kê). */
+export function useDuThuThangList(namList: number[]) {
+  const nams = [...new Set(namList)].sort((a, b) => a - b);
+  return useQuery({
+    queryKey: [...QUERY_KEY_DU_THU_THANG, 'list', nams.join(',')],
+    queryFn: () => listDuThuThangDb(nams),
+    enabled: nams.length > 0,
+    staleTime: 1000 * 60 * 2,
+  });
+}
 
 /**
  * Tổng thu Đánh giá đầu vào theo 7 ngày của tuần (migration 109) — ngày có ĐGĐV thì ô thực tế khoá.
@@ -36,6 +70,22 @@ export function useThuHoachDgdvTuan(
     queryFn: () => getThuHoachDgdvTuanDb(nam!, tuan!, cn!),
     enabled: !!nam && !!tuan && cn != null,
     staleTime: 1000 * 30,
+  });
+}
+
+/**
+ * Ghi dự thu tháng (upsert theo năm + tháng + chi nhánh). Callback nằm ở hook nên vẫn chạy khi
+ * form đã đóng trước lúc ghi xong (form gọi sau khi lưu phiếu tuần).
+ */
+export function useUpsertDuThuThang() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: upsertDuThuThangDb,
+    onSuccess: (_row, v) => {
+      qc.invalidateQueries({ queryKey: QUERY_KEY_DU_THU_THANG });
+      toast.success(i18n.t('thuHoach.toast.duThuThangSuccess', { thang: v.thang, nam: v.nam }));
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 }
 

@@ -40,11 +40,23 @@ function cong(dich: FarmDayAgg, them: FarmDayAgg) {
   dich.thucTe += them.thucTe;
 }
 
+/** Khoá tra «dự thu tháng» của một farm trong một tháng lịch (map truyền vào `pivotThongKe`). */
+export function khoaKeHoachThang(farmKey: string, nam: number, thang: number): string {
+  return `${farmKey}|${nam}-${pad2(thang)}`;
+}
+
 /**
  * Gộp các ô ngày (đã lọc) thành bảng farm × cột. Chế độ `thu` luôn đủ 7 cột; `tuan` / `thang`
  * chỉ có các cột có dữ liệu, sắp tăng dần theo thời gian.
+ *
+ * Chế độ `thang` + `keHoachThang`: ô (farm × tháng) có khoá trong map thì KH = dự thu tháng, không
+ * có thì giữ Σ KH ngày. Mọi tổng cộng lại từ ma trận nên khớp số đã thay. Chế độ khác bỏ qua map.
  */
-export function pivotThongKe(dong: DongNgay[], cheDo: CheDoThongKe): PivotThongKe {
+export function pivotThongKe(
+  dong: DongNgay[],
+  cheDo: CheDoThongKe,
+  keHoachThang?: ReadonlyMap<string, number>
+): PivotThongKe {
   const cotMap = new Map<string, CotPivot>();
   if (cheDo === 'thu') {
     for (const thu of THU_HOACH_DAY_SUFFIXES) cotMap.set(thu, { key: thu, loai: 'thu', thu });
@@ -64,6 +76,17 @@ export function pivotThongKe(dong: DongNgay[], cheDo: CheDoThongKe): PivotThongK
     const o = line.get(c.key) ?? { keHoach: 0, thucTe: 0 };
     cong(o, d);
     line.set(c.key, o);
+  }
+
+  if (cheDo === 'thang' && keHoachThang && keHoachThang.size > 0) {
+    for (const [farmKey, line] of matrix) {
+      for (const c of cotMap.values()) {
+        if (c.loai !== 'thang') continue;
+        const o = line.get(c.key);
+        const duThu = keHoachThang.get(khoaKeHoachThang(farmKey, c.nam, c.thang));
+        if (o && duThu !== undefined) o.keHoach = duThu;
+      }
+    }
   }
 
   // Khoá tuần/tháng đã đệm 0 nên sắp chuỗi = sắp thời gian; chế độ thứ giữ thứ tự T2…CN.
@@ -89,6 +112,14 @@ export function pivotThongKe(dong: DongNgay[], cheDo: CheDoThongKe): PivotThongK
   }
 
   return { cot, farmKeys, farmLabels, matrix, rowTotals, colTotals, grandTotal };
+}
+
+/**
+ * Chênh lệch hiển thị: tháng = KH − TT (còn thiếu bao nhiêu, dương là chưa đạt); thứ / tuần = TT − KH
+ * (dương là vượt kế hoạch).
+ */
+export function chenhLech(agg: FarmDayAgg, cheDo: CheDoThongKe): number {
+  return cheDo === 'thang' ? agg.keHoach - agg.thucTe : agg.thucTe - agg.keHoach;
 }
 
 /** Tình trạng đạt kế hoạch của một tổng KH/TT. `null` khi cả KH lẫn TT bằng 0. */
