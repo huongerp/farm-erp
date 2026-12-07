@@ -284,7 +284,6 @@ function sheetTongHopNhom(XLSX: XlsxModule, data: FarmBaoCaoNhanCong, tv: Thuong
       t('baoCaoNhanCong.nv.gioCong'),
       t('baoCaoNhanCong.nv.gioTc'),
       t('baoCaoNhanCong.vuot.colGioTinh'),
-      t('baoCaoNhanCong.vuot.colXuongSom'),
       t('baoCaoNhanCong.vuot.heSoNhom'),
       t('baoCaoNhanCong.vuot.thuongVuotNhom'),
     ],
@@ -305,7 +304,6 @@ function sheetTongHopNhom(XLSX: XlsxModule, data: FarmBaoCaoNhanCong, tv: Thuong
         ngoaiLe ? EMPTY : g.gioCong,
         ngoaiLe ? EMPTY : g.gioTc,
         vuot ? Math.round(vuot.gioCong * 100) / 100 : '',
-        vuot ? vuot.soXuongSom : '',
         vuot ? vuot.heSoNhom : '',
         vuot && vuotPhieu.quy ? Math.round(vuot.tien) : '',
       ]);

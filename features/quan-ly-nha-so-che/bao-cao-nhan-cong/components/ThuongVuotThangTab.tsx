@@ -10,8 +10,9 @@ import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinner
 import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { cn, formatDateTime, formatNumberVN, formatYmdToDisplay, nowTz } from '../../../../lib/utils';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
-import { docHeSo, lyDoChuaTinhVuot, quyVuotNgay, type DongThuongThang } from '../core/thuong-vuot-thung';
+import { bangThuongNgay, cacNgayCoDuLieu, docHeSo, lyDoChuaTinhVuot, quyVuotNgay, type DongThuongThang } from '../core/thuong-vuot-thung';
 import { tongThuongThang } from '../core/chot-thuong-thang';
+import { laNgayYmdHopLe } from '../core/tong-hop-ngay';
 import { duongDanInThuongThang } from '../core/preview-url';
 import {
   useBangThuongThang,
@@ -21,12 +22,14 @@ import {
   useNhaSoCheTrongPhamVi,
 } from '../hooks/use-thuong-vuot';
 import { useBaoCaoNhanCongPermissions } from '../hooks/use-bao-cao-nhan-cong-permissions';
-import { exportThuongVuotThangToXLSX } from '../utils/export-thuong-vuot-thang';
+import { exportThuongVuotNgayToXLSX, exportThuongVuotThangToXLSX } from '../utils/export-thuong-vuot-thang';
+import ThuongVuotNgayBang from './ThuongVuotNgayBang';
 
 const KI_TOI_DA = 2;
 const th = 'px-3 py-2 font-medium text-right whitespace-nowrap border-b border-border';
 const td = 'px-3 py-2 text-right tabular-nums whitespace-nowrap';
 const thangHienTai = () => nowTz().format('YYYY-MM');
+const homNay = () => nowTz().format('YYYY-MM-DD');
 const fmt2 = (v: number) => formatNumberVN(v, { maxFractionDigits: 2 });
 
 /** Ô Ki: gõ «0,95» rồi rời ô / Enter mới lưu; trống = về 1. */
@@ -57,27 +60,37 @@ const OKi: React.FC<{ dong: DongThuongThang; disabled: boolean; onLuu: (ki: numb
   );
 };
 
-/** Tab «Thưởng vượt tháng»: cộng thưởng vượt thùng từng ngày của mỗi công nhân trong tháng × Ki. */
+/**
+ * Tab «Thưởng vượt tháng»: cộng thưởng vượt thùng từng ngày của mỗi công nhân trong tháng × Ki, kèm lương / tiền TC
+ * theo đơn giá giờ. Chế độ «Ngày» (`?xem=ngay&ngay=yyyy-mm-dd`) cắt bảng tháng ra một ngày để đưa công nhân xem.
+ */
 const ThuongVuotThangTab: React.FC = () => {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const thangParam = searchParams.get('thang');
-  const thang = thangParam && /^\d{4}-\d{2}$/.test(thangParam) ? thangParam : thangHienTai();
+  const xemNgay = searchParams.get('xem') === 'ngay';
+  const ngayParam = searchParams.get('ngay');
+  const ngay = laNgayYmdHopLe(ngayParam) ? ngayParam : homNay();
+  const thang = xemNgay ? ngay.slice(0, 7) : thangParam && /^\d{4}-\d{2}$/.test(thangParam) ? thangParam : thangHienTai();
   const { options, scope, isLoading: dangTaiNha } = useNhaSoCheTrongPhamVi();
   const cnParam = searchParams.get('cn') ?? '';
   const idChiNhanh = options.some((o) => o.value === cnParam) ? cnParam : (options[0]?.value ?? '');
   const tenNhaSoChe = options.find((o) => o.value === idChiNhanh)?.label ?? '';
 
-  const datParam = (k: string, v: string) =>
+  const datParams = (doi: Record<string, string | null>) =>
     setSearchParams(
       (prev) => {
         const p = new URLSearchParams(prev);
-        p.set(k, v);
+        for (const [k, v] of Object.entries(doi)) {
+          if (v == null) p.delete(k);
+          else p.set(k, v);
+        }
         return p;
       },
       { replace: true }
     );
+  const datParam = (k: string, v: string) => datParams({ [k]: v });
 
   const { canUpdate, canAdmin, canChotThuongThang, canMoChotThuongThang } = useBaoCaoNhanCongPermissions();
   const bang = useBangThuongThang(idChiNhanh, thang, scope);
@@ -92,6 +105,14 @@ const ThuongVuotThangTab: React.FC = () => {
   const [moRong, setMoRong] = useState<string | null>(null);
 
   const tong = useMemo(() => tongThuongThang(ds), [ds]);
+  const dsNgay = useMemo(() => bangThuongNgay(ds, ngay), [ds, ngay]);
+  /** Sang chế độ Ngày: tháng đang xem có hôm nay → hôm nay, không thì ngày cuối có dữ liệu. */
+  const moXemNgay = (n?: string) => {
+    const homNayYmd = homNay();
+    const macDinh = homNayYmd.startsWith(thang) ? homNayYmd : (cacNgayCoDuLieu(ds).at(-1) ?? `${thang}-01`);
+    datParams({ xem: 'ngay', ngay: n ?? macDinh });
+  };
+  const moXemThang = () => datParams({ xem: null, ngay: null, thang });
   /** Tóm tắt quỹ của một ngày từ KPI Báo cáo sơ chế (tháng đã chốt không tải KPI → «—»). */
   const moTaQuyNgay = (ngay: string) => {
     if (!bang.kpiTheoNgay) return '—';
@@ -134,6 +155,21 @@ const ThuongVuotThangTab: React.FC = () => {
     if (options.length === 0) return <EmptyState title={t('baoCaoNhanCong.vuot.chuaCoNhaSoChe')} />;
     if (bang.isError) return <ErrorState onRetry={bang.refetch} />;
     if (ds.length === 0) return <EmptyState title={t('baoCaoNhanCong.vuot.thangTrong')} />;
+    if (xemNgay) {
+      return (
+        <div className="flex flex-col gap-2">
+          <p className="m-0 text-sm">
+            <span className="text-muted-foreground">{t('baoCaoNhanCong.vuot.colQuyNgay')}: </span>
+            <span className="font-medium">{moTaQuyNgay(ngay)}</span>
+          </p>
+          {dsNgay.length === 0 ? (
+            <EmptyState title={t('baoCaoNhanCong.vuot.ngayTrong')} />
+          ) : (
+            <ThuongVuotNgayBang ds={dsNgay} isMobile={isMobile} isFetching={bang.isFetching} />
+          )}
+        </div>
+      );
+    }
     if (isMobile) {
       const o = (nhan: string, giaTri: string) => (
         <div className="rounded-lg bg-muted/40 px-2.5 py-1.5">
@@ -167,10 +203,16 @@ const ThuongVuotThangTab: React.FC = () => {
                   </span>
                 </button>
                 <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  {o(t('baoCaoNhanCong.vuot.colLuong'), formatNumberVN(d.luong))}
+                  {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(d.tienTc))}
                   {o(t('baoCaoNhanCong.vuot.colSoNgay'), String(d.soNgay))}
                   {o(t('baoCaoNhanCong.vuot.colGioTinh'), fmt2(d.gioCong))}
                   {o(t('baoCaoNhanCong.vuot.colThungQuyDoi'), fmt2(d.thungVuotQuyDoi))}
                   {o(t('baoCaoNhanCong.vuot.colTruocKi'), formatNumberVN(Math.round(d.tienTruocKi)))}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2 text-sm font-semibold">
+                  <span>{t('baoCaoNhanCong.vuot.colTongThuNhap')}</span>
+                  <span className="tabular-nums text-emerald-600 dark:text-emerald-400">{formatNumberVN(d.tongThuNhap)}</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <span className="text-caption text-muted-foreground">{t('baoCaoNhanCong.vuot.colKi')}</span>
@@ -185,12 +227,20 @@ const ThuongVuotThangTab: React.FC = () => {
                     {d.ngay.map((n, j) => (
                       <div key={j} className="rounded-lg bg-muted/30 px-2.5 py-1.5 text-caption">
                         <div className="flex items-center justify-between gap-2 font-medium">
-                          <span>{formatYmdToDisplay(n.ngay)} · {t(`baoCaoNhanCong.chuyen.${n.loai_chuyen}`)} · {t('baoCaoNhanCong.nsNhom.nhomN', { n: n.soNhom })}</span>
+                          <span>
+                            <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => moXemNgay(n.ngay)}>
+                              {formatYmdToDisplay(n.ngay)}
+                            </button>{' '}
+                            · {t(`baoCaoNhanCong.chuyen.${n.loai_chuyen}`)} · {t('baoCaoNhanCong.nsNhom.nhomN', { n: n.soNhom })}
+                          </span>
                           <span className="tabular-nums">{formatNumberVN(Math.round(n.tien))}</span>
                         </div>
                         <div className="text-muted-foreground">{moTaQuyNgay(n.ngay)}</div>
                         <div className="tabular-nums text-muted-foreground">
                           {t('baoCaoNhanCong.vuot.colGioTinh')}: {fmt2(n.gioCong)} · {t('baoCaoNhanCong.vuot.colThungQuyDoi')}: {fmt2(n.thungVuotQuyDoi)}
+                        </div>
+                        <div className="tabular-nums text-muted-foreground">
+                          {t('baoCaoNhanCong.vuot.colLuong')}: {formatNumberVN(Math.round(n.luong ?? 0))} · {t('baoCaoNhanCong.vuot.colTienTc')}: {formatNumberVN(Math.round(n.tienTc ?? 0))}
                         </div>
                       </div>
                     ))}
@@ -205,6 +255,9 @@ const ThuongVuotThangTab: React.FC = () => {
               <span className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatNumberVN(tong.tien)}</span>
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
+              {o(t('baoCaoNhanCong.vuot.colLuong'), formatNumberVN(tong.luong))}
+              {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(tong.tienTc))}
+              {o(t('baoCaoNhanCong.vuot.colTongThuNhap'), formatNumberVN(tong.tongThuNhap))}
               {o(t('baoCaoNhanCong.vuot.colGioTinh'), fmt2(tong.gio))}
               {o(t('baoCaoNhanCong.vuot.colThungQuyDoi'), fmt2(tong.thung))}
               {o(t('baoCaoNhanCong.vuot.colTruocKi'), formatNumberVN(Math.round(tong.truocKi)))}
@@ -221,12 +274,15 @@ const ThuongVuotThangTab: React.FC = () => {
               <th className={cn(th, 'text-left w-10')}>{t('baoCaoNhanCong.vuot.colStt')}</th>
               <th className={cn(th, 'text-left sticky left-0 z-[1] bg-muted min-w-[10rem]')}>{t('baoCaoNhanCong.nsNhom.colHoTen')}</th>
               <th className={cn(th, 'text-left')}>{t('baoCaoNhanCong.vuot.colViTri')}</th>
+              <th className={th}>{t('baoCaoNhanCong.vuot.colLuong')}</th>
+              <th className={th}>{t('baoCaoNhanCong.vuot.colTienTc')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colSoNgay')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colGioTinh')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colThungQuyDoi')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colTruocKi')}</th>
               <th className={th} title={t('baoCaoNhanCong.vuot.kiHint')}>{t('baoCaoNhanCong.vuot.colKi')}</th>
               <th className={cn(th, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{t('baoCaoNhanCong.vuot.colThuong')}</th>
+              <th className={cn(th, 'font-semibold')}>{t('baoCaoNhanCong.vuot.colTongThuNhap')}</th>
             </tr>
           </thead>
           <tbody>
@@ -244,6 +300,8 @@ const ThuongVuotThangTab: React.FC = () => {
                       <span className="block text-caption text-muted-foreground">{d.chuyen.map((l) => t(`baoCaoNhanCong.chuyen.${l}`)).join(' · ')}</span>
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">{d.vi_tri ?? '—'}</td>
+                    <td className={td}>{formatNumberVN(d.luong)}</td>
+                    <td className={td}>{formatNumberVN(d.tienTc)}</td>
                     <td className={td}>{d.soNgay}</td>
                     <td className={td}>{fmt2(d.gioCong)}</td>
                     <td className={td}>{fmt2(d.thungVuotQuyDoi)}</td>
@@ -256,11 +314,12 @@ const ThuongVuotThangTab: React.FC = () => {
                       />
                     </td>
                     <td className={cn(td, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(d.tien)}</td>
+                    <td className={cn(td, 'font-semibold')}>{formatNumberVN(d.tongThuNhap)}</td>
                   </tr>
                   {mo && (
                     <tr className="bg-muted/20">
                       <td />
-                      <td colSpan={8} className="px-3 py-2">
+                      <td colSpan={11} className="px-3 py-2">
                         <table className="text-xs">
                           <thead className="text-muted-foreground">
                             <tr>
@@ -269,6 +328,8 @@ const ThuongVuotThangTab: React.FC = () => {
                               <th className="pr-4 text-left font-medium">{t('baoCaoNhanCong.nsNhom.colNhom')}</th>
                               <th className="pr-4 text-left font-medium">{t('baoCaoNhanCong.vuot.colQuyNgay')}</th>
                               <th className="pr-4 text-right font-medium">{t('baoCaoNhanCong.vuot.colGioTinh')}</th>
+                              <th className="pr-4 text-right font-medium">{t('baoCaoNhanCong.vuot.colLuong')}</th>
+                              <th className="pr-4 text-right font-medium">{t('baoCaoNhanCong.vuot.colTienTc')}</th>
                               <th className="pr-4 text-right font-medium">{t('baoCaoNhanCong.vuot.colThungQuyDoi')}</th>
                               <th className="text-right font-medium">{t('baoCaoNhanCong.vuot.colTruocKi')}</th>
                             </tr>
@@ -276,11 +337,25 @@ const ThuongVuotThangTab: React.FC = () => {
                           <tbody>
                             {d.ngay.map((n, j) => (
                               <tr key={j}>
-                                <td className="pr-4">{formatYmdToDisplay(n.ngay)}</td>
+                                <td className="pr-4">
+                                  <button
+                                    type="button"
+                                    className="text-primary underline-offset-2 hover:underline"
+                                    title={t('baoCaoNhanCong.vuot.xemNgayNay')}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      moXemNgay(n.ngay);
+                                    }}
+                                  >
+                                    {formatYmdToDisplay(n.ngay)}
+                                  </button>
+                                </td>
                                 <td className="pr-4">{t(`baoCaoNhanCong.chuyen.${n.loai_chuyen}`)}</td>
                                 <td className="pr-4">{t('baoCaoNhanCong.nsNhom.nhomN', { n: n.soNhom })}</td>
                                 <td className="pr-4">{moTaQuyNgay(n.ngay)}</td>
                                 <td className="pr-4 text-right tabular-nums">{fmt2(n.gioCong)}</td>
+                                <td className="pr-4 text-right tabular-nums">{formatNumberVN(Math.round(n.luong ?? 0))}</td>
+                                <td className="pr-4 text-right tabular-nums">{formatNumberVN(Math.round(n.tienTc ?? 0))}</td>
                                 <td className="pr-4 text-right tabular-nums">{fmt2(n.thungVuotQuyDoi)}</td>
                                 <td className="text-right tabular-nums">{formatNumberVN(Math.round(n.tien))}</td>
                               </tr>
@@ -297,14 +372,18 @@ const ThuongVuotThangTab: React.FC = () => {
           <tfoot>
             <tr className="bg-muted/60 font-semibold">
               <td className="px-3 py-2" />
-              <td className="px-3 py-2 sticky left-0 z-[1] bg-muted" colSpan={3}>
+              <td className="px-3 py-2 sticky left-0 z-[1] bg-muted" colSpan={2}>
                 {t('baoCaoNhanCong.vuot.tongCongNhan', { n: ds.length })}
               </td>
+              <td className={td}>{formatNumberVN(tong.luong)}</td>
+              <td className={td}>{formatNumberVN(tong.tienTc)}</td>
+              <td />
               <td className={td}>{fmt2(tong.gio)}</td>
               <td className={td}>{fmt2(tong.thung)}</td>
               <td className={td}>{formatNumberVN(Math.round(tong.truocKi))}</td>
               <td />
               <td className={cn(td, 'text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(tong.tien)}</td>
+              <td className={td}>{formatNumberVN(tong.tongThuNhap)}</td>
             </tr>
           </tfoot>
         </table>
@@ -316,15 +395,45 @@ const ThuongVuotThangTab: React.FC = () => {
     <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-card shadow-sm overflow-hidden">
       <div className="shrink-0 flex flex-col gap-2 px-4 py-3 border-b border-border sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-wrap items-end gap-2">
+          <div className="inline-flex h-9 rounded-lg border border-border/60 bg-muted/40 p-0.5" role="tablist" aria-label={t('baoCaoNhanCong.vuot.cheDoXem')}>
+            {([
+              ['thang', t('baoCaoNhanCong.vuot.xemThang')],
+              ['ngay', t('baoCaoNhanCong.vuot.xemNgay')],
+            ] as const).map(([k, nhan]) => {
+              const chon = (k === 'ngay') === xemNgay;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={chon}
+                  onClick={() => (k === 'ngay' ? !xemNgay && moXemNgay() : xemNgay && moXemThang())}
+                  className={cn('rounded-md px-3 text-sm font-medium', chon ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                >
+                  {nhan}
+                </button>
+              );
+            })}
+          </div>
           <div className="relative w-full sm:w-[160px]">
             <Calendar className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <input
-              type="month"
-              value={thang}
-              onChange={(e) => e.target.value && datParam('thang', e.target.value)}
-              aria-label={t('baoCaoNhanCong.vuot.thang')}
-              className="w-full h-9 pl-8 pr-2 bg-muted/40 border border-border/60 rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40"
-            />
+            {xemNgay ? (
+              <input
+                type="date"
+                value={ngay}
+                onChange={(e) => laNgayYmdHopLe(e.target.value) && datParam('ngay', e.target.value)}
+                aria-label={t('baoCaoNhanCong.vuot.colNgay')}
+                className="w-full h-9 pl-8 pr-2 bg-muted/40 border border-border/60 rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40"
+              />
+            ) : (
+              <input
+                type="month"
+                value={thang}
+                onChange={(e) => e.target.value && datParam('thang', e.target.value)}
+                aria-label={t('baoCaoNhanCong.vuot.thang')}
+                className="w-full h-9 pl-8 pr-2 bg-muted/40 border border-border/60 rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40"
+              />
+            )}
           </div>
           {options.length > 0 && (
             <div className="w-full sm:w-64">
@@ -333,20 +442,20 @@ const ThuongVuotThangTab: React.FC = () => {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!daChot && canChotThuongThang && (
+          {!xemNgay && !daChot && canChotThuongThang && (
             <Button type="button" size="sm" disabled={ds.length === 0 || isLoading || chotM.isPending} onClick={hoiChot}>
               <Lock size={14} className="mr-1.5" />
               {t('baoCaoNhanCong.vuot.chotThang')}
             </Button>
           )}
-          {daChot && canMoChotThuongThang && (
+          {!xemNgay && daChot && canMoChotThuongThang && (
             <Button type="button" variant="outline" size="sm" disabled={moChotM.isPending} onClick={hoiMoChot}>
               <LockOpen size={14} className="mr-1.5" />
               {t('baoCaoNhanCong.vuot.moChot')}
             </Button>
           )}
-          {ds.length > 0 && idChiNhanh !== '' && (
-            <Button type="button" variant="outline" size="sm" onClick={() => navigate(duongDanInThuongThang(idChiNhanh, thang))}>
+          {(xemNgay ? dsNgay.length > 0 : ds.length > 0) && idChiNhanh !== '' && (
+            <Button type="button" variant="outline" size="sm" onClick={() => navigate(duongDanInThuongThang(idChiNhanh, thang, xemNgay ? ngay : undefined))}>
               <Printer size={14} className="mr-1.5" />
               {t('baoCaoNhanCong.vuot.inBangThuong')}
             </Button>
@@ -355,8 +464,12 @@ const ThuongVuotThangTab: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            disabled={ds.length === 0}
-            onClick={() => void exportThuongVuotThangToXLSX({ ds, thang, tenNhaSoChe, caiDat })}
+            disabled={xemNgay ? dsNgay.length === 0 : ds.length === 0}
+            onClick={() =>
+              void (xemNgay
+                ? exportThuongVuotNgayToXLSX({ ds: dsNgay, ngay, tenNhaSoChe, caiDat })
+                : exportThuongVuotThangToXLSX({ ds, thang, tenNhaSoChe, caiDat }))
+            }
           >
             <FileSpreadsheet size={14} className="mr-1.5" />
             {t('baoCaoNhanCong.vuot.xuatExcel')}
@@ -372,10 +485,17 @@ const ThuongVuotThangTab: React.FC = () => {
           })}
         </p>
       )}
+      {!daChot && idChiNhanh !== '' && !isLoading && caiDat.donGiaGioCong === 0 && caiDat.donGiaGioTc === 0 && (
+        <p className="shrink-0 m-0 mx-4 mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+          {t('baoCaoNhanCong.vuot.chuaCaiDonGiaGio')}
+        </p>
+      )}
       <p className="shrink-0 m-0 px-4 pt-2 text-caption text-muted-foreground">
-        {t('baoCaoNhanCong.vuot.ghiChuThang', {
+        {t(xemNgay ? 'baoCaoNhanCong.vuot.ghiChuNgay' : 'baoCaoNhanCong.vuot.ghiChuThang', {
           nguongPct: formatNumberVN(caiDat.nguongPct, { maxFractionDigits: 2 }),
           donGia: formatNumberVN(caiDat.donGia),
+          donGiaGioCong: formatNumberVN(caiDat.donGiaGioCong),
+          donGiaGioTc: formatNumberVN(caiDat.donGiaGioTc),
         })}
       </p>
       <div className="flex-1 min-h-0 overflow-auto p-4">{renderBody()}</div>

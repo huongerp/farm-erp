@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bangThuongNgay,
+  cacNgayCoDuLieu,
   caiDatThuongVuotMacDinh,
   caiDatTuDb,
   chuanHoaHeSoNhom,
@@ -13,6 +15,7 @@ import {
   lyDoChuaTinhVuot,
   quyVuotNgay,
   thuongVuotCuaPhieu,
+  tongBangNgay,
   tongHopThuongThang,
   viTriKhongThuongVuot,
   type CaiDatThuongVuot,
@@ -79,15 +82,15 @@ describe('quỹ ngày từ KPI Báo cáo sơ chế', () => {
   });
 });
 
-describe('giờ tính thưởng (công + TC, bỏ người xuống sớm)', () => {
-  it('nhóm có tăng ca: người không TC bị loại; người TC tính công + TC', () => {
+describe('giờ tính thưởng (công + TC)', () => {
+  it('nhóm có tăng ca: người không TC vẫn tính giờ công; người TC tính công + TC', () => {
     const r = gioTinhThuong([nv('A', 1, { so_gio_tc: 2 }), nv('B', 1), nv('C', 1, { cham_cong: 'NGHI', so_gio_cong: 0 })]);
-    expect(r.map((p) => [p.gio, p.xuongSom])).toEqual([[9.5, false], [0, true], [0, false]]);
+    expect(r.map((p) => p.gio)).toEqual([9.5, 7.5, 0]);
   });
 
   it('nhóm không ai tăng ca: tính đủ giờ công', () => {
     const r = gioTinhThuong([nv('A', 1), nv('B', 1, { cham_cong: 'SANG', so_gio_cong: 3.75 })]);
-    expect(r.map((p) => [p.gio, p.xuongSom])).toEqual([[7.5, false], [3.75, false]]);
+    expect(r.map((p) => p.gio)).toEqual([7.5, 3.75]);
   });
 });
 
@@ -112,8 +115,23 @@ describe('hệ số', () => {
       { loai_chuyen: 'TIA_DANH_GIA', so_nhom: 2, he_so: 1.1 },
       { loai_chuyen: 'NGOAI_LE', so_nhom: null, he_so: 5 },
     ]);
-    expect(cd).toEqual({ donGia: 1000, nguongPct: 90, heSoChuyen: { TIA_DANH_GIA: 1.2 }, heSoNhom: { TIA_DANH_GIA: { '2': 1.1 } } });
+    expect(cd).toEqual({
+      donGia: 1000,
+      nguongPct: 90,
+      heSoChuyen: { TIA_DANH_GIA: 1.2 },
+      heSoNhom: { TIA_DANH_GIA: { '2': 1.1 } },
+      donGiaGioCong: 0,
+      donGiaGioTc: 0,
+    });
     expect(caiDatTuDb({ don_gia_vuot: '1500.00', nguong_ns_pct: '95' }, []).donGia).toBe(1500);
+    expect(caiDatTuDb({ don_gia_vuot: 1000, nguong_ns_pct: 90, don_gia_gio_cong: '30000.00', don_gia_gio_tc: 45000 }, [])).toMatchObject({
+      donGiaGioCong: 30_000,
+      donGiaGioTc: 45_000,
+    });
+    expect(caiDatTuDb({ don_gia_vuot: 1000, nguong_ns_pct: 90, don_gia_gio_cong: -1, don_gia_gio_tc: null }, [])).toMatchObject({
+      donGiaGioCong: 0,
+      donGiaGioTc: 0,
+    });
   });
 });
 
@@ -140,7 +158,7 @@ describe('thuongVuotCuaPhieu', () => {
     expect(tia.nhom[0].nguoi.map((p) => Math.round(p.tien))).toEqual([4286, 2143]);
   });
 
-  it('nhóm có TC: người xuống sớm 0 giờ, 0 tiền; nhóm trưởng có TC không làm nhóm thành «có TC»', () => {
+  it('nhóm có TC: người không TC vẫn nhận theo giờ công; nhóm trưởng không tính', () => {
     const loai = viTriKhongThuongVuot([{ ten: 'NT TỈA', khong_thuong_vuot: true }]);
     const r = thuongVuotCuaPhieu(
       {
@@ -154,9 +172,9 @@ describe('thuongVuotCuaPhieu', () => {
       loai
     );
     const [tia, xan] = r.chuyen;
-    expect(tia.nhom[0]).toMatchObject({ gioCong: 9.5, soXuongSom: 1 });
-    expect(tia.nhom[0].nguoi.map((p) => [p.nv.ho_ten, p.xuongSom, p.gioCong])).toEqual([['A', false, 9.5], ['B', true, 0]]);
-    expect(tia.nhom[0].nguoi[1].tien).toBe(0);
+    expect(tia.nhom[0]).toMatchObject({ gioCong: 17 });
+    expect(tia.nhom[0].nguoi.map((p) => [p.nv.ho_ten, p.gioCong])).toEqual([['A', 9.5], ['B', 7.5]]);
+    expect(tia.nhom[0].nguoi[1].tien).toBeCloseTo((15_000 * 7.5) / 24.5);
     expect(xan.nhom[0].nguoi.map((p) => [p.nv.ho_ten, p.gioCong])).toEqual([['C', 7.5]]);
     expect(tia.nhom[0].tien + xan.nhom[0].tien).toBeCloseTo(15_000);
   });
@@ -246,5 +264,47 @@ describe('tongHopThuongThang', () => {
     expect(chuoiKhoangHeSo(ds[0].ngay, 'heSoNhom', fmt)).toBe('1–1.2');
     expect(khoangHeSo([{ ngay: '2026-11-01', loai_chuyen: 'TIA_DANH_GIA', soNhom: 1, gioCong: 7.5, thungVuotQuyDoi: 0, tien: 0 }], 'heSoNhom')).toBeNull();
     expect(chuoiKhoangHeSo([], 'heSoNhom', fmt)).toBe('—');
+  });
+
+  it('lương = giờ công × đơn giá, tiền TC = giờ TC × đơn giá TC; tổng = lương + TC + thưởng sau Ki', () => {
+    const a = (p: Partial<FarmBaoCaoNhanCongNv> = {}) => nv('Lan', 1, { id_nhan_vien: '7', ...p });
+    const ds = tongHopThuongThang(
+      [phieu('2026-12-01', [ct('TIA_DANH_GIA', [a({ so_gio_tc: 2 })])]), phieu('2026-12-02', [ct('TIA_DANH_GIA', [a({ cham_cong: 'SANG', so_gio_cong: 3.75 })])])],
+      new Map([['2026-12-01', kpi(10)]]),
+      caiDat({ donGiaGioCong: 25_000, donGiaGioTc: 37_500.5 }),
+      KHONG_LOAI,
+      { 'nv:7': 0.5 }
+    );
+    expect(ds[0].ngay.map((n) => [n.gioLam, n.gioTc, n.luong, n.tienTc])).toEqual([
+      [7.5, 2, 187_500, 75_001],
+      [3.75, 0, 93_750, 0],
+    ]);
+    expect(ds[0]).toMatchObject({ luong: 281_250, tienTc: 75_001, tien: 5_000, tongThuNhap: 361_251 });
+  });
+});
+
+describe('bangThuongNgay', () => {
+  const ngay = (n: string, patch: object = {}) => ({ ngay: n, loai_chuyen: 'TIA_DANH_GIA' as LoaiChuyen, soNhom: 1, gioCong: 7.5, thungVuotQuyDoi: 1.2, tien: 1200.4, gioLam: 7.5, gioTc: 0, luong: 187_500, tienTc: 0, ...patch });
+  const dong = (khoa: string, ngays: ReturnType<typeof ngay>[]) =>
+    ({ khoa, ho_ten: khoa, id_nhan_vien: null, vi_tri: 'Tỉa', chuyen: ['TIA_DANH_GIA'], soNgay: 1, gioCong: 0, thungVuotQuyDoi: 0, tienTruocKi: 0, ki: 1, tien: 0, luong: 0, tienTc: 0, tongThuNhap: 0, ngay: ngays }) as Parameters<typeof bangThuongNgay>[0][number];
+
+  it('chỉ người làm ngày đó; gộp 2 chuyền cùng ngày; thưởng trước Ki làm tròn; tổng = lương + TC + thưởng', () => {
+    const ds = [
+      dong('A', [ngay('2026-12-01'), ngay('2026-12-02')]),
+      dong('B', [ngay('2026-12-02', { soNhom: 2, gioTc: 2, tienTc: 75_000 }), ngay('2026-12-02', { loai_chuyen: 'XAN_NAI', gioLam: 2, gioCong: 2, luong: 50_000, tien: 300 })]),
+      dong('C', [ngay('2026-12-02', { gioLam: 0, gioCong: 0, luong: 0, tien: 0 })]), // nghỉ → bỏ
+    ];
+    const r = bangThuongNgay(ds, '2026-12-02');
+    expect(r.map((d) => d.khoa)).toEqual(['A', 'B']);
+    expect(r[1]).toMatchObject({ gioLam: 9.5, gioTc: 2, luong: 237_500, tienTc: 75_000, thuong: 1500, tong: 314_000 });
+    expect(r[1].viec).toEqual([{ loai_chuyen: 'TIA_DANH_GIA', soNhom: 2 }, { loai_chuyen: 'XAN_NAI', soNhom: 1 }]);
+    expect(tongBangNgay(r)).toMatchObject({ luong: 425_000, thuong: 2700, tong: 502_700 });
+    expect(cacNgayCoDuLieu(ds)).toEqual(['2026-12-01', '2026-12-02']);
+  });
+
+  it('ảnh chụp cũ không có giờ gốc / lương: giờ công lấy giờ tính thưởng, lương 0', () => {
+    const cu = { ngay: '2026-11-03', loai_chuyen: 'TIA_DANH_GIA' as LoaiChuyen, soNhom: 1, gioCong: 7.5, thungVuotQuyDoi: 0, tien: 0 };
+    const [r] = bangThuongNgay([{ ...dong('A', []), ngay: [cu] }], '2026-11-03');
+    expect(r).toMatchObject({ gioLam: 7.5, gioTc: 0, luong: 0, tienTc: 0, tong: 0 });
   });
 });

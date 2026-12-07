@@ -19,6 +19,8 @@ export function docNoiDungIn(v: string | null | undefined): NoiDungIn {
 export const DUONG_DAN_IN_THUONG_THANG = '/quan-ly-nha-so-che/bao-cao-nhan-cong/thuong-vuot-thang/in';
 
 /** URL trang in bảng thưởng vượt tháng của một nhà sơ chế ("yyyy-mm"). */
-export function duongDanInThuongThang(idChiNhanh: string, thang: string): string {
-  return `${DUONG_DAN_IN_THUONG_THANG}?cn=${encodeURIComponent(idChiNhanh)}&thang=${encodeURIComponent(thang)}`;
+/** `ngay` (yyyy-mm-dd) → in bảng của một ngày thay vì cả tháng. */
+export function duongDanInThuongThang(idChiNhanh: string, thang: string, ngay?: string): string {
+  const goc = `${DUONG_DAN_IN_THUONG_THANG}?cn=${encodeURIComponent(idChiNhanh)}&thang=${encodeURIComponent(thang)}`;
+  return ngay ? `${goc}&ngay=${encodeURIComponent(ngay)}` : goc;
 }

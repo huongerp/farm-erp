@@ -14,6 +14,9 @@ const dong = (over: Partial<DongThuongThang> = {}): DongThuongThang => ({
   tienTruocKi: 4126.4,
   ki: 0.95,
   tien: 3920,
+  luong: 0,
+  tienTc: 0,
+  tongThuNhap: 3920,
   ngay: [{ ngay: '2026-11-03', loai_chuyen: 'TIA_DANH_GIA', soNhom: 2, gioCong: 7.666666, thungVuotQuyDoi: 2.063, tien: 2063.2 }],
   ...over,
 });
@@ -49,12 +52,24 @@ describe('chốt thưởng tháng — ảnh chụp', () => {
     expect(b.ngay[0]).not.toHaveProperty('heSoNhom');
   });
 
+  it('ảnh chụp mới giữ giờ gốc + lương/TC từng ngày, đọc lại cộng ra lương/TC/tổng tháng', () => {
+    const n = { ...dong().ngay[0], gioLam: 7.5, gioTc: 2, luong: 187_500.333, tienTc: 75_000 };
+    const p = dongChotTuThuongThang([dong({ ngay: [n, { ...n, ngay: '2026-11-04' }] })])[0];
+    expect(p.chi_tiet_ngay[0]).toMatchObject({ gioLam: 7.5, gioTc: 2, luong: 187_500.33, tienTc: 75_000 });
+    const [d] = dongThuongTuChot([{ ...p, chi_tiet_ngay: JSON.parse(JSON.stringify(p.chi_tiet_ngay)) }]);
+    expect(d).toMatchObject({ luong: 375_001, tienTc: 150_000, tien: 3920, tongThuNhap: 528_921 });
+    expect(d.ngay[0]).toMatchObject({ gioLam: 7.5, gioTc: 2 });
+  });
+
   it('tổng tháng cộng đúng các cột', () => {
-    expect(tongThuongThang([dong(), dong({ khoa: 'nv:8', gioCong: 8, thungVuotQuyDoi: 1, tienTruocKi: 1000, tien: 1000 })])).toEqual({
+    expect(tongThuongThang([dong(), dong({ khoa: 'nv:8', gioCong: 8, thungVuotQuyDoi: 1, tienTruocKi: 1000, tien: 1000, tongThuNhap: 1000 })])).toEqual({
       gio: 23.333333,
       thung: 5.126,
       truocKi: 5126.4,
       tien: 4920,
+      luong: 0,
+      tienTc: 0,
+      tongThuNhap: 4920,
     });
   });
 });

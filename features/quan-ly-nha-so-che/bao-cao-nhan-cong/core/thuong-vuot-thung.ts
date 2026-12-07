@@ -1,14 +1,15 @@
 /**
- * Thưởng vượt thùng cho công nhân (chốt với NSC 21/11/2026, thay bản 20/11).
+ * Thưởng vượt thùng cho công nhân (chốt với NSC 21/11/2026, thay bản 20/11; bỏ luật «xuống sớm» 07/12/2026).
  *
  *   Thùng vượt ngày = max(0, thu hồi thực tế − mục tiêu) — dòng KPI «Tỷ lệ thu hồi» của Báo cáo sơ chế
  *                     cùng ngày + nhà sơ chế (vd 211 − 196 = 15).
  *   Quỹ ngày        = thùng vượt × đơn giá (1.000đ), CHỈ khi KPI «Năng suất sơ chế» ≥ ngưỡng% mục tiêu
  *                     (`nguongPct`, mặc định 90); không đạt → 0.
- *   Giờ một người   = giờ công + giờ TC. Nhóm có người tăng ca → người không tăng ca («xuống sớm») không tính.
+ *   Giờ một người   = giờ công + giờ TC (không tăng ca vẫn tính giờ công).
  *                     Bỏ vị trí nhóm trưởng / QL (`khong_thuong_vuot` trong danh mục Vị trí).
  *   Chia quỹ        = về từng nhóm (5 chuyền) theo giờ nhóm × hệ số chuyền × hệ số nhóm, trong nhóm theo giờ.
  *   Cuối tháng cộng các ngày × hệ số lỗi Ki rồi mới làm tròn. Tiền KHÔNG lưu DB (trừ ảnh chụp khi chốt tháng).
+ *   Lương / tiền TC (chỉ để công nhân thấy tổng thu nhập) = giờ công / giờ TC × đơn giá giờ chung của nhà sơ chế.
  */
 import { gonTen, khoaTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { SO_NHOM_TOI_DA } from './tong-hop-nhom';
@@ -30,6 +31,9 @@ export interface CaiDatThuongVuot {
   heSoChuyen: Partial<Record<LoaiChuyen, number>>;
   /** Hệ số nhóm mặc định theo chuyền. */
   heSoNhom: Partial<Record<LoaiChuyen, HeSoNhom>>;
+  /** Đơn giá 1 giờ công / 1 giờ tăng ca (đ) — cột Lương, Tiền TC; 0 = chưa cài. */
+  donGiaGioCong: number;
+  donGiaGioTc: number;
 }
 
 export const caiDatThuongVuotMacDinh = (): CaiDatThuongVuot => ({
@@ -37,6 +41,8 @@ export const caiDatThuongVuotMacDinh = (): CaiDatThuongVuot => ({
   nguongPct: NGUONG_NS_PCT_MAC_DINH,
   heSoChuyen: {},
   heSoNhom: {},
+  donGiaGioCong: 0,
+  donGiaGioTc: 0,
 });
 
 const soHopLe = (v: unknown, min: number, max: number): number | null => {
@@ -75,13 +81,23 @@ export interface DongHeSoDb {
 
 /** Ghép cài đặt từ 2 bảng Cài đặt (chưa có dòng = mặc định). */
 export function caiDatTuDb(
-  caiDat: { don_gia_vuot: number | string; nguong_ns_pct: number | string } | null | undefined,
+  caiDat:
+    | {
+        don_gia_vuot: number | string;
+        nguong_ns_pct: number | string;
+        don_gia_gio_cong?: number | string | null;
+        don_gia_gio_tc?: number | string | null;
+      }
+    | null
+    | undefined,
   heSo: readonly DongHeSoDb[]
 ): CaiDatThuongVuot {
   const kq = caiDatThuongVuotMacDinh();
   kq.donGia = soHopLe(caiDat?.don_gia_vuot, 0, Number.MAX_SAFE_INTEGER) ?? DON_GIA_VUOT_MAC_DINH;
   const nguong = soHopLe(caiDat?.nguong_ns_pct, 0, 200);
   kq.nguongPct = nguong != null && nguong > 0 ? nguong : NGUONG_NS_PCT_MAC_DINH;
+  kq.donGiaGioCong = soHopLe(caiDat?.don_gia_gio_cong, 0, Number.MAX_SAFE_INTEGER) ?? 0;
+  kq.donGiaGioTc = soHopLe(caiDat?.don_gia_gio_tc, 0, Number.MAX_SAFE_INTEGER) ?? 0;
   const laChuyen = (s: string): s is LoaiChuyen => (CHUYEN_PRODUCTION_CODES as readonly string[]).includes(s);
   for (const r of heSo) {
     const hs = docHeSo(r.he_so);
@@ -202,24 +218,16 @@ type DongNvVuot = {
 
 /**
  * Giờ tính thưởng của từng người trong một nhóm (đã bỏ nhóm trưởng / QL): giờ công + giờ TC.
- * Nhóm có người tăng ca → người đi làm mà không tăng ca («xuống sớm») = 0 giờ, không nhận.
- * Nhóm không ai tăng ca → tính đủ.
+ * Không tăng ca vẫn tính giờ công (bỏ luật «xuống sớm» 07/12/2026).
  */
-export function gioTinhThuong<T extends Pick<DongNvVuot, 'so_gio_cong' | 'so_gio_tc'>>(ds: readonly T[]): { nv: T; gio: number; xuongSom: boolean }[] {
-  const nhomCoTc = ds.some((r) => num(r.so_gio_tc) > 0);
-  return ds.map((nv) => {
-    const cong = num(nv.so_gio_cong);
-    const tc = num(nv.so_gio_tc);
-    const xuongSom = nhomCoTc && tc <= 0 && cong > 0;
-    return { nv, gio: xuongSom ? 0 : cong + tc, xuongSom };
-  });
+export function gioTinhThuong<T extends Pick<DongNvVuot, 'so_gio_cong' | 'so_gio_tc'>>(ds: readonly T[]): { nv: T; gio: number }[] {
+  return ds.map((nv) => ({ nv, gio: num(nv.so_gio_cong) + num(nv.so_gio_tc) }));
 }
 
 export interface NguoiThuongVuot<T extends DongNvVuot = DongNvVuot> {
   nv: T;
-  /** Giờ tính thưởng (công + TC; xuống sớm = 0). */
+  /** Giờ tính thưởng (công + TC). */
   gioCong: number;
-  xuongSom: boolean;
   /** Phần thùng vượt quy đổi của người này = tiền ÷ đơn giá (chưa làm tròn). */
   thungVuotQuyDoi: number;
   /** Tiền ngày (chưa làm tròn). */
@@ -229,8 +237,7 @@ export interface NguoiThuongVuot<T extends DongNvVuot = DongNvVuot> {
 export interface NhomThuongVuot<T extends DongNvVuot = DongNvVuot> {
   soNhom: number;
   soCongNhan: number;
-  soXuongSom: number;
-  /** Tổng giờ tính thưởng của công nhân (công + TC, đã bỏ NT / QL / xuống sớm). */
+  /** Tổng giờ tính thưởng của công nhân (công + TC, đã bỏ NT / QL). */
   gioCong: number;
   heSoChuyen: number;
   heSoNhom: number;
@@ -303,7 +310,6 @@ export function thuongVuotCuaPhieu<T extends DongNvVuot>(
         return {
           soNhom: g.soNhom,
           soCongNhan: g.gio.length,
-          soXuongSom: g.gio.filter((p) => p.xuongSom).length,
           gioCong: g.gioCong,
           heSoChuyen: g.hs.heSoChuyen,
           heSoNhom: g.hs.heSoNhom,
@@ -313,7 +319,7 @@ export function thuongVuotCuaPhieu<T extends DongNvVuot>(
           tienMoiGio: g.gioCong > 0 ? tien / g.gioCong : 0,
           nguoi: g.gio.map((p) => {
             const tienNguoi = tien * phan(p.gio);
-            return { nv: p.nv, gioCong: p.gio, xuongSom: p.xuongSom, tien: tienNguoi, thungVuotQuyDoi: donGia > 0 ? tienNguoi / donGia : 0 };
+            return { nv: p.nv, gioCong: p.gio, tien: tienNguoi, thungVuotQuyDoi: donGia > 0 ? tienNguoi / donGia : 0 };
           }),
         };
       }),
@@ -336,6 +342,11 @@ export interface NgayThuongVuot {
   /** Hệ số đã áp ngày đó; ảnh chụp tháng chốt trước khi có trường này thì không có. */
   heSoChuyen?: number;
   heSoNhom?: number;
+  /** Giờ công / giờ TC gốc trên phiếu và tiền lương / TC (chưa làm tròn); ảnh chụp chốt trước 07/12/2026 không có. */
+  gioLam?: number;
+  gioTc?: number;
+  luong?: number;
+  tienTc?: number;
 }
 
 /** Khoảng hệ số một người được áp trong tháng (bỏ ngày giờ 0 / thiếu hệ số); không còn ngày nào → null. */
@@ -366,7 +377,20 @@ export interface DongThuongThang {
   ki: number;
   /** round(tiền trước Ki × Ki). */
   tien: number;
+  /** round(Σ lương ngày), round(Σ tiền TC ngày). */
+  luong: number;
+  tienTc: number;
+  /** Lương + tiền TC + thưởng (sau Ki). */
+  tongThuNhap: number;
   ngay: NgayThuongVuot[];
+}
+
+/** Lương + tiền TC của các ngày (ảnh chụp cũ thiếu khoá → 0), làm tròn đồng. */
+export function luongTcTuNgay(ngay: readonly NgayThuongVuot[]): { luong: number; tienTc: number } {
+  return {
+    luong: Math.round(ngay.reduce((s, n) => s + (n.luong ?? 0), 0)),
+    tienTc: Math.round(ngay.reduce((s, n) => s + (n.tienTc ?? 0), 0)),
+  };
 }
 
 /**
@@ -400,6 +424,9 @@ export function tongHopThuongThang(
               tienTruocKi: 0,
               ki: 1,
               tien: 0,
+              luong: 0,
+              tienTc: 0,
+              tongThuNhap: 0,
               ngay: [],
               _ngay: new Set(),
               _ngayGanNhat: '',
@@ -416,7 +443,22 @@ export function tongHopThuongThang(
           d.gioCong += p.gioCong;
           d.thungVuotQuyDoi += p.thungVuotQuyDoi;
           d.tienTruocKi += p.tien;
-          d.ngay.push({ ngay: phieu.ngay, loai_chuyen: c.loai_chuyen, soNhom: g.soNhom, gioCong: p.gioCong, thungVuotQuyDoi: p.thungVuotQuyDoi, tien: p.tien, heSoChuyen: g.heSoChuyen, heSoNhom: g.heSoNhom });
+          const gioLam = num(p.nv.so_gio_cong);
+          const gioTc = num(p.nv.so_gio_tc);
+          d.ngay.push({
+            ngay: phieu.ngay,
+            loai_chuyen: c.loai_chuyen,
+            soNhom: g.soNhom,
+            gioCong: p.gioCong,
+            thungVuotQuyDoi: p.thungVuotQuyDoi,
+            tien: p.tien,
+            heSoChuyen: g.heSoChuyen,
+            heSoNhom: g.heSoNhom,
+            gioLam,
+            gioTc,
+            luong: gioLam * caiDat.donGiaGioCong,
+            tienTc: gioTc * caiDat.donGiaGioTc,
+          });
         }
       }
     }
@@ -425,9 +467,84 @@ export function tongHopThuongThang(
   return [...theoNguoi.values()]
     .map(({ _ngay, _ngayGanNhat: _bo, ...d }) => {
       const ki = docHeSo(heSoLoi[d.khoa]) ?? 1;
-      return { ...d, chuyen: [...d.chuyen].sort((a, b) => thuTu(a) - thuTu(b)), soNgay: _ngay.size, ki, tien: Math.round(d.tienTruocKi * ki) };
+      const tien = Math.round(d.tienTruocKi * ki);
+      const { luong, tienTc } = luongTcTuNgay(d.ngay);
+      return { ...d, chuyen: [...d.chuyen].sort((a, b) => thuTu(a) - thuTu(b)), soNgay: _ngay.size, ki, tien, luong, tienTc, tongThuNhap: luong + tienTc + tien };
     })
     .sort((a, b) => thuTu(a.chuyen[0]) - thuTu(b.chuyen[0]) || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
+}
+
+export interface DongThuongNgay {
+  khoa: string;
+  ho_ten: string;
+  vi_tri: string | null;
+  /** Chuyền · nhóm đã làm trong ngày (thường 1). */
+  viec: { loai_chuyen: LoaiChuyen; soNhom: number }[];
+  gioLam: number;
+  gioTc: number;
+  gioCong: number;
+  thungVuotQuyDoi: number;
+  /** Đã làm tròn đồng. Thưởng là tiền trước Ki (Ki chỉ áp cuối tháng). */
+  luong: number;
+  tienTc: number;
+  thuong: number;
+  tong: number;
+}
+
+/**
+ * Bảng một ngày từ bảng tháng: mỗi công nhân có làm ngày đó (giờ > 0 hoặc có thưởng) một dòng, giữ thứ tự bảng tháng.
+ * Ảnh chụp cũ không có giờ gốc → giờ công lấy theo giờ tính thưởng, giờ TC 0.
+ */
+export function bangThuongNgay(ds: readonly DongThuongThang[], ngay: string): DongThuongNgay[] {
+  return ds.flatMap((d) => {
+    const cacNgay = d.ngay.filter((n) => n.ngay === ngay);
+    if (cacNgay.length === 0) return [];
+    const cong = (f: (n: NgayThuongVuot) => number) => cacNgay.reduce((s, n) => s + f(n), 0);
+    const gioLam = cong((n) => n.gioLam ?? n.gioCong);
+    const gioTc = cong((n) => n.gioTc ?? 0);
+    const thuongTho = cong((n) => n.tien);
+    if (gioLam + gioTc <= 0 && thuongTho <= 0) return [];
+    const { luong, tienTc } = luongTcTuNgay(cacNgay);
+    const thuong = Math.round(thuongTho);
+    return [
+      {
+        khoa: d.khoa,
+        ho_ten: d.ho_ten,
+        vi_tri: d.vi_tri,
+        viec: cacNgay.map((n) => ({ loai_chuyen: n.loai_chuyen, soNhom: n.soNhom })),
+        gioLam,
+        gioTc,
+        gioCong: cong((n) => n.gioCong),
+        thungVuotQuyDoi: cong((n) => n.thungVuotQuyDoi),
+        luong,
+        tienTc,
+        thuong,
+        tong: luong + tienTc + thuong,
+      },
+    ];
+  });
+}
+
+/** Tổng của bảng ngày. */
+export function tongBangNgay(ds: readonly DongThuongNgay[]) {
+  return ds.reduce(
+    (s, d) => ({
+      gioLam: s.gioLam + d.gioLam,
+      gioTc: s.gioTc + d.gioTc,
+      gio: s.gio + d.gioCong,
+      thung: s.thung + d.thungVuotQuyDoi,
+      luong: s.luong + d.luong,
+      tienTc: s.tienTc + d.tienTc,
+      thuong: s.thuong + d.thuong,
+      tong: s.tong + d.tong,
+    }),
+    { gioLam: 0, gioTc: 0, gio: 0, thung: 0, luong: 0, tienTc: 0, thuong: 0, tong: 0 }
+  );
+}
+
+/** Các ngày trong tháng có dữ liệu (tăng dần) — gợi ý cho ô chọn ngày. */
+export function cacNgayCoDuLieu(ds: readonly DongThuongThang[]): string[] {
+  return [...new Set(ds.flatMap((d) => d.ngay.map((n) => n.ngay)))].sort();
 }
 
 /** Tra nhanh kết quả vượt theo chuyền → số nhóm (bảng tổng hợp nhóm của bản in / Excel; phiếu đã lưu mỗi chuyền một dòng). */

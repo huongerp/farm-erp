@@ -451,10 +451,9 @@ export async function getBaoCaoNhanCongPageDb(
   query: BaoCaoNhanCongListServerQuery
 ): Promise<PaginatedTableResult<FarmBaoCaoNhanCong>> {
   const result = await fetchTablePage<DbRowChaEmbed>(query.page, query.pageSize, async (from, to) => {
-    const sel = applyBcncListQuery(
-      db.from(TABLE_CHA).select(BCNC_LIST_SELECT, { count: 'exact' }),
-      query
-    );
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(TABLE_CHA).select(BCNC_LIST_SELECT, { count: 'exact' });
+    const sel = applyBcncListQuery(base, query);
     const res = await sel.range(from, to);
     return { data: (res.data as unknown as DbRowChaEmbed[] | null) ?? null, error: res.error, count: res.count };
   });
@@ -469,9 +468,10 @@ export async function getBaoCaoNhanCongPageDb(
 export async function fetchAllBaoCaoNhanCongForListQuery(
   query: BaoCaoNhanCongListServerQuery
 ): Promise<FarmBaoCaoNhanCong[]> {
-  const rows = await fetchAllRows<DbRowChaEmbed>((from, to) =>
-    applyBcncListQuery(db.from(TABLE_CHA).select(BCNC_LIST_SELECT), query).range(from, to)
-  );
+  const rows = await fetchAllRows<DbRowChaEmbed>((from, to) => {
+    const base = db.from(TABLE_CHA).select(BCNC_LIST_SELECT);
+    return applyBcncListQuery(base, query).range(from, to);
+  });
   return rows.map(embedRowToModel);
 }
 
@@ -484,11 +484,10 @@ export async function getBaoCaoNhanCongTheoNgayDb(
   viewAll: boolean,
   allowedBranchIds: string[]
 ): Promise<FarmBaoCaoNhanCong[]> {
-  const rows = await fetchAllRows<DbRowChaEmbed>((from, to) =>
-    applyBcncPhamViXem(db.from(TABLE_CHA).select(BCNC_LIST_SELECT).eq('ngay', ngay), viewAll, allowedBranchIds)
-      .order('id', { ascending: true })
-      .range(from, to)
-  );
+  const rows = await fetchAllRows<DbRowChaEmbed>((from, to) => {
+    const base = db.from(TABLE_CHA).select(BCNC_LIST_SELECT).eq('ngay', ngay);
+    return applyBcncPhamViXem(base, viewAll, allowedBranchIds).order('id', { ascending: true }).range(from, to);
+  });
   return rows.map(embedRowToModel);
 }
 
@@ -516,9 +515,10 @@ const BCNC_XUAT_NV_SELECT = `${ROW_CHA_LIST},${TABLE_CT}(${ROW_CT},${TABLE_CT_SU
 export async function fetchBaoCaoNhanCongKemNvForListQuery(
   query: BaoCaoNhanCongListServerQuery
 ): Promise<FarmBaoCaoNhanCong[]> {
-  const rows = await fetchAllRows<DbRowChaEmbed>((from, to) =>
-    applyBcncListQuery(db.from(TABLE_CHA).select(BCNC_XUAT_NV_SELECT), query).range(from, to)
-  );
+  const rows = await fetchAllRows<DbRowChaEmbed>((from, to) => {
+    const base = db.from(TABLE_CHA).select(BCNC_XUAT_NV_SELECT);
+    return applyBcncListQuery(base, query).range(from, to);
+  });
   return rows.map(embedRowToModel);
 }
 

@@ -13,11 +13,11 @@ import { useBaoCaoNhanCongPermissions } from '../../hooks/use-bao-cao-nhan-cong-
 const NHOM = Array.from({ length: SO_NHOM_TOI_DA }, (_, i) => i + 1);
 const hienSo = (v: number | null | undefined) => (v == null ? '' : String(v).replace('.', ','));
 
-/** Ô đang gõ của cả bảng: khoá "donGia" | "nguong" | "<chuyền>|0" (hệ số chuyền) | "<chuyền>|<nhóm>". */
+/** Ô đang gõ của cả bảng: khoá "donGia" | "nguong" | "gioCong" | "gioTc" | "<chuyền>|0" (hệ số chuyền) | "<chuyền>|<nhóm>". */
 type Nhap = Record<string, string>;
 
 function caiDatSangNhap(cd: CaiDatThuongVuot): Nhap {
-  const out: Nhap = { donGia: hienSo(cd.donGia), nguong: hienSo(cd.nguongPct) };
+  const out: Nhap = { donGia: hienSo(cd.donGia), nguong: hienSo(cd.nguongPct), gioCong: hienSo(cd.donGiaGioCong), gioTc: hienSo(cd.donGiaGioTc) };
   for (const loai of CHUYEN_PRODUCTION_CODES) {
     out[`${loai}|0`] = hienSo(cd.heSoChuyen[loai]);
     for (const n of NHOM) out[`${loai}|${n}`] = hienSo(cd.heSoNhom[loai]?.[String(n)]);
@@ -25,12 +25,23 @@ function caiDatSangNhap(cd: CaiDatThuongVuot): Nhap {
   return out;
 }
 
+/** Ô tiền (đ): «30.000» → 30000; trống → 0 khi `trongLa0`, ngược lại null; sai → null. */
+function docTien(raw: string | undefined, trongLa0 = false): number | null {
+  const s = (raw ?? '').trim();
+  if (s === '') return trongLa0 ? 0 : null;
+  const n = Number(s.replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
 function nhapSangCaiDat(nhap: Nhap): CaiDatThuongVuot | null {
   const donGia = Number((nhap.donGia ?? '').trim().replace(/\./g, '').replace(',', '.'));
   const nguong = Number((nhap.nguong ?? '').trim().replace(',', '.'));
   if (!Number.isFinite(donGia) || donGia < 0 || (nhap.donGia ?? '').trim() === '') return null;
   if (!Number.isFinite(nguong) || nguong <= 0 || nguong > 200) return null;
-  const kq: CaiDatThuongVuot = { donGia, nguongPct: nguong, heSoChuyen: {}, heSoNhom: {} };
+  const donGiaGioCong = docTien(nhap.gioCong, true);
+  const donGiaGioTc = docTien(nhap.gioTc, true);
+  if (donGiaGioCong == null || donGiaGioTc == null) return null;
+  const kq: CaiDatThuongVuot = { donGia, nguongPct: nguong, heSoChuyen: {}, heSoNhom: {}, donGiaGioCong, donGiaGioTc };
   for (const loai of CHUYEN_PRODUCTION_CODES) {
     const raw = (nhap[`${loai}|0`] ?? '').trim();
     if (raw !== '') {
@@ -80,7 +91,14 @@ const BangHeSo: React.FC<{ idChiNhanh: string; caiDat: CaiDatThuongVuot; coQuyen
         <div className="w-40">
           <Input label={t('baoCaoNhanCong.vuot.nguongPct')} inputMode="decimal" value={nhap.nguong ?? ''} onChange={(e) => doi('nguong', e.target.value)} disabled={!coQuyen} />
         </div>
+        <div className="w-40">
+          <Input label={t('baoCaoNhanCong.vuot.donGiaGioCong')} inputMode="decimal" placeholder="0" value={nhap.gioCong ?? ''} onChange={(e) => doi('gioCong', e.target.value)} disabled={!coQuyen} />
+        </div>
+        <div className="w-40">
+          <Input label={t('baoCaoNhanCong.vuot.donGiaGioTc')} inputMode="decimal" placeholder="0" value={nhap.gioTc ?? ''} onChange={(e) => doi('gioTc', e.target.value)} disabled={!coQuyen} />
+        </div>
       </div>
+      <p className="text-xs text-muted-foreground m-0">{t('baoCaoNhanCong.vuot.donGiaGioHint')}</p>
 
       {/* Chọn một nhóm rồi nhập hệ số của nhóm đó cho từng chuyền — thay bảng 9 cột phải kéo ngang trên điện thoại. */}
       <div className="space-y-1.5">

@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 06/12/2026
+Cập nhật lần cuối: 07/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -27,6 +27,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Báo cáo nhân công: thưởng vượt thùng cho công nhân (1.000đ × hệ số chuyền × hệ số nhóm, ngưỡng 90% mục tiêu, Ki tháng), tab «Thưởng vượt tháng», Cài đặt hệ số; Báo cáo sơ chế: ngưỡng KPI Năng suất 90% | ✅ xong (migration 087 đã chạy 20/11/2026) |
 | Báo cáo nhân công: chốt thưởng vượt tháng (ảnh chụp số tiền, khoá phiếu + Ki tháng đã chốt, quản trị mở chốt) và in «Bảng thưởng vượt thùng tháng» có cột ký nhận + hàng ký | ✅ xong (migration 089 đã chạy 20/11/2026) |
 | Báo cáo nhân công: đổi thưởng vượt (chốt 21/11/2026) — thùng vượt lấy từ KPI «Tỷ lệ thu hồi» của Báo cáo sơ chế, chỉ khi NS sơ chế ≥ 90%; chia theo giờ công + TC × hệ số, bỏ người xuống sớm; bỏ NS nhóm / số thùng nhóm. 03/12/2026: thực tế dòng «Tỷ lệ thu hồi» = số thùng thật (không quy đổi, migration 120 đã chạy); Dự báo SL đóng thùng dòng 12 (% thu hồi TT) + 14 (quy cách TT) mở cho người sửa được phiếu | 🔨 code xong, chờ soát trên phiếu thật |
+| Báo cáo nhân công 07/12/2026 (chị Hương): bỏ luật «xuống sớm» (không tăng ca vẫn được thưởng); tab «Thưởng vượt tháng» thêm cột Lương, Tiền tăng ca, Tổng theo đơn giá giờ công / giờ TC chung của nhà sơ chế (Cài đặt) và chế độ xem «Ngày» (in / Excel bảng một ngày cho công nhân) | 🔨 code xong, migration 127 đã chạy 07/12/2026; chờ nhập đơn giá giờ ở Cài đặt |
 | Báo cáo sơ chế: hệ số quy đổi cho từng phẩm cấp / loại thùng (Tổng quy đổi = số thùng × hệ số, hệ số gõ một lần rồi bấm chọn, phiếu mới tự điền theo phẩm cấp) | ✅ xong (migration 086 đã chạy 20/11/2026) |
 | Báo cáo nhân công: dòng II đổi tên «QL, nhóm trưởng» (vẫn cộng vào IV), dòng V thành «Công định biên không sản xuất, chuyền kho» | ✅ xong 22/11/2026 (chỉ đổi nhãn) |
 | Báo cáo nhân công dùng chung Danh sách nhân viên: tên / trạng thái lấy từ `fp_var_nhan_vien`, bảng `fp_var_nhan_vien_so_che` còn là thiết lập vị trí / nhóm / chuyền theo chi nhánh; nhân viên có thể không có email / SĐT (không tài khoản đăng nhập); nhập Excel chỉ nhận tên có trong danh sách | ✅ xong 23/11/2026 (migration 099 đã chạy: +172 nhân viên, 301 thiết lập đã gắn) |

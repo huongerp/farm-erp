@@ -120,8 +120,7 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
             <div className="col-span-2 sm:col-span-1 min-w-0 flex flex-wrap items-baseline gap-x-2">
               <span className="text-sm font-semibold">{t('baoCaoNhanCong.nsNhom.nhomN', { n: g.soNhom })}</span>
               <span className="text-caption text-muted-foreground">
-                {t('baoCaoNhanCong.vuot.soNguoiTinh', { n: g.soCongNhan - g.soXuongSom })} · {t('baoCaoNhanCong.vuot.gioGomTc', { gio: fmtSo(g.gioCong) })}
-                {g.soXuongSom > 0 && <> · {t('baoCaoNhanCong.vuot.xuongSomKhongTinh', { n: g.soXuongSom })}</>}
+                {t('baoCaoNhanCong.vuot.soNguoiTinh', { n: g.soCongNhan })} · {t('baoCaoNhanCong.vuot.gioGomTc', { gio: fmtSo(g.gioCong) })}
               </span>
             </div>
             <div className="min-w-0">

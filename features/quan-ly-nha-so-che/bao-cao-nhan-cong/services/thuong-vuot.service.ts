@@ -23,12 +23,13 @@ const idSo = (idChiNhanh: string) => {
 export async function getCaiDatThuongVuot(idChiNhanh: string): Promise<CaiDatThuongVuot> {
   const id = idSo(idChiNhanh);
   const [cd, hs] = await Promise.all([
-    db.from(TABLE_CAI_DAT).select('don_gia_vuot,nguong_ns_pct').eq('id_chi_nhanh', id).maybeSingle(),
+    // `*` thay vì liệt kê cột: DB chưa chạy migration 127 (đơn giá giờ) vẫn đọc được, đơn giá giờ = 0.
+    db.from(TABLE_CAI_DAT).select('*').eq('id_chi_nhanh', id).maybeSingle(),
     db.from(TABLE_HE_SO).select('loai_chuyen,so_nhom,he_so').eq('id_chi_nhanh', id),
   ]);
   if (cd.error) throwDbError(cd.error, { resource: TABLE_CAI_DAT });
   if (hs.error) throwDbError(hs.error, { resource: TABLE_HE_SO });
-  return caiDatTuDb(cd.data as { don_gia_vuot: number; nguong_ns_pct: number } | null, (hs.data ?? []) as DongHeSoDb[]);
+  return caiDatTuDb(cd.data as Parameters<typeof caiDatTuDb>[0], (hs.data ?? []) as DongHeSoDb[]);
 }
 
 /** Lưu cả bộ cài đặt: upsert đơn giá + ngưỡng, thay toàn bộ hệ số của nhà sơ chế (ô trống = xoá dòng = 1). */
@@ -58,7 +59,16 @@ export async function luuCaiDatThuongVuot(idChiNhanh: string, caiDat: CaiDatThuo
   const id = idSo(idChiNhanh);
   const { error: e1 } = await db
     .from(TABLE_CAI_DAT)
-    .upsert({ id_chi_nhanh: id, don_gia_vuot: caiDat.donGia, nguong_ns_pct: caiDat.nguongPct }, { onConflict: 'id_chi_nhanh' });
+    .upsert(
+      {
+        id_chi_nhanh: id,
+        don_gia_vuot: caiDat.donGia,
+        nguong_ns_pct: caiDat.nguongPct,
+        don_gia_gio_cong: caiDat.donGiaGioCong,
+        don_gia_gio_tc: caiDat.donGiaGioTc,
+      },
+      { onConflict: 'id_chi_nhanh' }
+    );
   if (e1) throwDbError(e1, { resource: `${TABLE_CAI_DAT}.upsert` });
 
   const dong: { id_chi_nhanh: number; loai_chuyen: string; so_nhom: number | null; he_so: number }[] = [];

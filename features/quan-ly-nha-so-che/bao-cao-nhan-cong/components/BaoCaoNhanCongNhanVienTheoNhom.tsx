@@ -93,12 +93,7 @@ export const NsNhomTongHop: React.FC<{ data: FarmBaoCaoNhanCong; c: LopBangNv }>
                     <td className={num}>{gio(ngoaiLe, g.gioTc)}</td>
                     {coVuot && (
                       <>
-                        <td className={num}>
-                          {vuot ? formatNumberVN(vuot.gioCong, { maxFractionDigits: 2 }) : '—'}
-                          {vuot && vuot.soXuongSom > 0 && (
-                            <span className="block text-[0.85em] opacity-75">{t('baoCaoNhanCong.vuot.xuongSomNgan', { n: vuot.soXuongSom })}</span>
-                          )}
-                        </td>
+                        <td className={num}>{vuot ? formatNumberVN(vuot.gioCong, { maxFractionDigits: 2 }) : '—'}</td>
                         <td className={num}>{vuot ? formatNumberVN(vuot.heSoNhom, { maxFractionDigits: 3 }) : '—'}</td>
                         <td className={num}>{vuot && vuotPhieu.quy ? formatNumberVN(Math.round(vuot.tien)) : '—'}</td>
                       </>
