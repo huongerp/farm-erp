@@ -1,9 +1,10 @@
 /**
- * Thưởng vượt thùng (migration 087): cài đặt đơn giá / ngưỡng / hệ số theo nhà sơ chế và
- * hệ số lỗi Ki theo tháng. Tiền tính ở `core/thuong-vuot-thung.ts`; chỉ lưu ảnh chụp khi chốt tháng (089).
+ * Thưởng vượt thùng (migration 087): cài đặt đơn giá / ngưỡng / hệ số theo nhà sơ chế — nhiều mốc «áp dụng từ
+ * ngày» (migration 130) — và hệ số lỗi Ki theo tháng. Tiền tính ở `core/thuong-vuot-thung.ts`; chỉ lưu ảnh chụp khi chốt tháng (089).
  */
 import { db, throwDbError } from '../../../../lib/db';
-import { caiDatTuDb, docHeSo, kpiSoCheTuDong, type CaiDatThuongVuot, type DongHeSoDb, type DongThuongThang, type KpiSoCheNgay } from '../core/thuong-vuot-thung';
+import { docHeSo, kpiSoCheTuDong, type CaiDatThuongVuot, type DongThuongThang, type KpiSoCheNgay } from '../core/thuong-vuot-thung';
+import { lichCaiDatTuDb, type MocCaiDat } from '../core/lich-cai-dat';
 import { dongChotTuThuongThang, dongThuongTuChot, type DongChotDb } from '../core/chot-thuong-thang';
 import { CHUYEN_PRODUCTION_CODES } from '../core/types';
 import { SO_NHOM_TOI_DA } from '../core/tong-hop-nhom';
@@ -20,19 +21,19 @@ const idSo = (idChiNhanh: string) => {
   return n;
 };
 
-export async function getCaiDatThuongVuot(idChiNhanh: string): Promise<CaiDatThuongVuot> {
+/** Lịch cài đặt (các mốc tăng dần) của một nhà sơ chế. */
+export async function getLichCaiDatThuongVuot(idChiNhanh: string): Promise<MocCaiDat[]> {
   const id = idSo(idChiNhanh);
   const [cd, hs] = await Promise.all([
-    // `*` thay vì liệt kê cột: DB chưa chạy migration 127 (đơn giá giờ) vẫn đọc được, đơn giá giờ = 0.
-    db.from(TABLE_CAI_DAT).select('*').eq('id_chi_nhanh', id).maybeSingle(),
-    db.from(TABLE_HE_SO).select('loai_chuyen,so_nhom,he_so').eq('id_chi_nhanh', id),
+    // `*` thay vì liệt kê cột: DB chưa chạy migration 127 / 130 vẫn đọc được (đơn giá giờ = 0, một mốc «từ đầu»).
+    db.from(TABLE_CAI_DAT).select('*').eq('id_chi_nhanh', id),
+    db.from(TABLE_HE_SO).select('*').eq('id_chi_nhanh', id),
   ]);
   if (cd.error) throwDbError(cd.error, { resource: TABLE_CAI_DAT });
   if (hs.error) throwDbError(hs.error, { resource: TABLE_HE_SO });
-  return caiDatTuDb(cd.data as Parameters<typeof caiDatTuDb>[0], (hs.data ?? []) as DongHeSoDb[]);
+  return lichCaiDatTuDb((cd.data ?? []) as Parameters<typeof lichCaiDatTuDb>[0], (hs.data ?? []) as Parameters<typeof lichCaiDatTuDb>[1]);
 }
 
-/** Lưu cả bộ cài đặt: upsert đơn giá + ngưỡng, thay toàn bộ hệ số của nhà sơ chế (ô trống = xoá dòng = 1). */
 type DongBcscKpi = { ngay: string; [TABLE_BCSC_KPI]?: { ten_hang_muc: string | null; muc_tieu: unknown; thuc_te: unknown }[] | null };
 
 /**
@@ -55,38 +56,50 @@ export async function getKpiSoChe(idChiNhanh: string, tuNgay: string, denNgay: s
   return out;
 }
 
-export async function luuCaiDatThuongVuot(idChiNhanh: string, caiDat: CaiDatThuongVuot): Promise<void> {
+/**
+ * Lưu một mốc: upsert đơn giá / ngưỡng / lương giờ ở ngày `tuNgay`, thay toàn bộ hệ số của mốc đó
+ * (ô trống = không có dòng = 1). Mốc khác của nhà sơ chế không đổi.
+ */
+export async function luuMocCaiDatThuongVuot(idChiNhanh: string, tuNgay: string, caiDat: CaiDatThuongVuot): Promise<void> {
   const id = idSo(idChiNhanh);
-  const { error: e1 } = await db
-    .from(TABLE_CAI_DAT)
-    .upsert(
-      {
-        id_chi_nhanh: id,
-        don_gia_vuot: caiDat.donGia,
-        nguong_ns_pct: caiDat.nguongPct,
-        don_gia_gio_cong: caiDat.donGiaGioCong,
-        don_gia_gio_tc: caiDat.donGiaGioTc,
-      },
-      { onConflict: 'id_chi_nhanh' }
-    );
+  const { error: e1 } = await db.from(TABLE_CAI_DAT).upsert(
+    {
+      id_chi_nhanh: id,
+      tu_ngay: tuNgay,
+      don_gia_vuot: caiDat.donGia,
+      nguong_ns_pct: caiDat.nguongPct,
+      don_gia_gio_cong: caiDat.donGiaGioCong,
+      don_gia_gio_tc: caiDat.donGiaGioTc,
+    },
+    { onConflict: 'id_chi_nhanh,tu_ngay' }
+  );
   if (e1) throwDbError(e1, { resource: `${TABLE_CAI_DAT}.upsert` });
 
-  const dong: { id_chi_nhanh: number; loai_chuyen: string; so_nhom: number | null; he_so: number }[] = [];
+  const dong: { id_chi_nhanh: number; tu_ngay: string; loai_chuyen: string; so_nhom: number | null; he_so: number }[] = [];
   for (const loai of CHUYEN_PRODUCTION_CODES) {
     const hsChuyen = docHeSo(caiDat.heSoChuyen[loai]);
-    if (hsChuyen != null) dong.push({ id_chi_nhanh: id, loai_chuyen: loai, so_nhom: null, he_so: hsChuyen });
+    if (hsChuyen != null) dong.push({ id_chi_nhanh: id, tu_ngay: tuNgay, loai_chuyen: loai, so_nhom: null, he_so: hsChuyen });
     for (let n = 1; n <= SO_NHOM_TOI_DA; n++) {
       const hs = docHeSo(caiDat.heSoNhom[loai]?.[String(n)]);
-      if (hs != null) dong.push({ id_chi_nhanh: id, loai_chuyen: loai, so_nhom: n, he_so: hs });
+      if (hs != null) dong.push({ id_chi_nhanh: id, tu_ngay: tuNgay, loai_chuyen: loai, so_nhom: n, he_so: hs });
     }
   }
-  // Index unique dùng biểu thức coalesce(so_nhom,0) nên không upsert được → xoá rồi chèn lại.
-  const { error: e2 } = await db.from(TABLE_HE_SO).delete().eq('id_chi_nhanh', id);
+  // Index unique dùng biểu thức coalesce(so_nhom,0) nên không upsert được → xoá hệ số của mốc rồi chèn lại.
+  const { error: e2 } = await db.from(TABLE_HE_SO).delete().eq('id_chi_nhanh', id).eq('tu_ngay', tuNgay);
   if (e2) throwDbError(e2, { resource: `${TABLE_HE_SO}.delete` });
   if (dong.length > 0) {
     const { error: e3 } = await db.from(TABLE_HE_SO).insert(dong);
     if (e3) throwDbError(e3, { resource: `${TABLE_HE_SO}.insert` });
   }
+}
+
+/** Xoá một mốc (cả hệ số của mốc); các ngày của mốc đó quay về mốc trước. */
+export async function xoaMocCaiDatThuongVuot(idChiNhanh: string, tuNgay: string): Promise<void> {
+  const id = idSo(idChiNhanh);
+  const { error: e1 } = await db.from(TABLE_HE_SO).delete().eq('id_chi_nhanh', id).eq('tu_ngay', tuNgay);
+  if (e1) throwDbError(e1, { resource: `${TABLE_HE_SO}.delete` });
+  const { error: e2 } = await db.from(TABLE_CAI_DAT).delete().eq('id_chi_nhanh', id).eq('tu_ngay', tuNgay);
+  if (e2) throwDbError(e2, { resource: `${TABLE_CAI_DAT}.delete` });
 }
 
 /** Ngày đầu tháng từ "yyyy-mm". */

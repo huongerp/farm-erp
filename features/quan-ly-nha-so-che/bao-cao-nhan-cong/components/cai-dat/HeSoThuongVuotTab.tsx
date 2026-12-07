@@ -1,17 +1,32 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Save } from 'lucide-react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 import Button from '../../../../../components/ui/Button';
 import Input from '../../../../../components/ui/Input';
 import Select from '../../../../../components/ui/Select';
 import { CHUYEN_PRODUCTION_CODES, type LoaiChuyen } from '../../core/types';
 import { SO_NHOM_TOI_DA } from '../../core/tong-hop-nhom';
 import { docHeSo, type CaiDatThuongVuot } from '../../core/thuong-vuot-thung';
-import { useCaiDatThuongVuot, useLuuCaiDatThuongVuot, useNhaSoCheTrongPhamVi } from '../../hooks/use-thuong-vuot';
+import { caiDatTaiNgay, heSoThat, mocKeTiep, mocTaiNgay, TU_NGAY_TU_DAU } from '../../core/lich-cai-dat';
+import {
+  useLichCaiDatThuongVuot,
+  useLuuMocCaiDatThuongVuot,
+  useNhaSoCheTrongPhamVi,
+  useXoaMocCaiDatThuongVuot,
+} from '../../hooks/use-thuong-vuot';
 import { useBaoCaoNhanCongPermissions } from '../../hooks/use-bao-cao-nhan-cong-permissions';
+import { formatNumberVN, formatYmdToDisplay, getTodayISO } from '../../../../../lib/utils';
+import { useConfirmStore } from '../../../../../store/useConfirmStore';
 
 const NHOM = Array.from({ length: SO_NHOM_TOI_DA }, (_, i) => i + 1);
 const hienSo = (v: number | null | undefined) => (v == null ? '' : String(v).replace('.', ','));
+
+/** "yyyy-mm-dd" lùi một ngày (ngày cuối của mốc trước mốc kế tiếp). */
+function ngayTruoc(ymd: string): string {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
 
 /** Ô đang gõ của cả bảng: khoá "donGia" | "nguong" | "gioCong" | "gioTc" | "<chuyền>|0" (hệ số chuyền) | "<chuyền>|<nhóm>". */
 type Nhap = Record<string, string>;
@@ -60,12 +75,18 @@ function nhapSangCaiDat(nhap: Nhap): CaiDatThuongVuot | null {
   return kq;
 }
 
-/** Bảng nhập của một nhà sơ chế — remount khi đổi nhà / tải xong để lấy giá trị ban đầu. */
-const BangHeSo: React.FC<{ idChiNhanh: string; caiDat: CaiDatThuongVuot; coQuyen: boolean }> = ({ idChiNhanh, caiDat, coQuyen }) => {
+/** Bảng nhập một mốc cài đặt của một nhà sơ chế — remount khi đổi nhà / mốc / tải xong để lấy giá trị ban đầu. */
+const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThuongVuot; coQuyen: boolean; onDaLuu: () => void }> = ({
+  idChiNhanh,
+  tuNgay,
+  caiDat,
+  coQuyen,
+  onDaLuu,
+}) => {
   const { t } = useTranslation();
   const [nhap, setNhap] = useState<Nhap>(() => caiDatSangNhap(caiDat));
   const [nhom, setNhom] = useState(1);
-  const luu = useLuuCaiDatThuongVuot();
+  const luu = useLuuMocCaiDatThuongVuot(onDaLuu);
   const ketQua = nhapSangCaiDat(nhap);
   const doi = (k: string, v: string) => setNhap((d) => ({ ...d, [k]: v }));
   const o = (k: string, label: string) => (
@@ -126,6 +147,10 @@ const BangHeSo: React.FC<{ idChiNhanh: string; caiDat: CaiDatThuongVuot; coQuyen
         </div>
       </div>
 
+      <p className="m-0 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+        {t('baoCaoNhanCong.vuot.heSoGiaiThich')}
+      </p>
+
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-caption text-muted-foreground">
@@ -133,6 +158,9 @@ const BangHeSo: React.FC<{ idChiNhanh: string; caiDat: CaiDatThuongVuot; coQuyen
               <th className="px-2 py-1.5 text-left font-medium">{t('baoCaoNhanCong.nsNhom.colChuyen')}</th>
               <th className="px-1 py-1.5 font-medium w-[4.5rem]">{t('baoCaoNhanCong.vuot.heSoChuyen')}</th>
               <th className="px-1 py-1.5 font-medium w-[4.5rem] text-primary">{t('baoCaoNhanCong.vuot.heSoNhomN', { n: nhom })}</th>
+              <th className="px-2 py-1.5 font-medium w-[5.5rem] text-right" title={t('baoCaoNhanCong.vuot.heSoThatHint')}>
+                {t('baoCaoNhanCong.vuot.heSoThat')}
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -141,6 +169,19 @@ const BangHeSo: React.FC<{ idChiNhanh: string; caiDat: CaiDatThuongVuot; coQuyen
                 <td className="px-2 py-1 text-xs">{tenChuyen(loai)}</td>
                 <td className="px-1 py-1">{o(`${loai}|0`, `${tenChuyen(loai)} — ${t('baoCaoNhanCong.vuot.heSoChuyen')}`)}</td>
                 <td className="px-1 py-1">{o(`${loai}|${nhom}`, `${tenChuyen(loai)} — ${t('baoCaoNhanCong.vuot.heSoNhomN', { n: nhom })}`)}</td>
+                <td className="px-2 py-1 text-right tabular-nums">
+                  {(() => {
+                    const hsChuyen = docHeSo(nhap[`${loai}|0`]);
+                    const hsNhom = docHeSo(nhap[`${loai}|${nhom}`]);
+                    // Cả hai cùng khác 1 → nhân chồng (1,25 × 1,25 = 1,56): tô nổi cho người cài thấy.
+                    const chong = hsChuyen != null && hsNhom != null && hsChuyen !== 1 && hsNhom !== 1;
+                    return (
+                      <span className={chong ? 'rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 'text-muted-foreground'}>
+                        {formatNumberVN(heSoThat(hsChuyen, hsNhom), { maxFractionDigits: 3 })}
+                      </span>
+                    );
+                  })()}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -150,7 +191,7 @@ const BangHeSo: React.FC<{ idChiNhanh: string; caiDat: CaiDatThuongVuot; coQuyen
       {coQuyen && (
         <div className="flex items-center justify-end gap-2">
           {!ketQua && <span className="text-xs text-rose-600">{t('baoCaoNhanCong.vuot.loiNhap')}</span>}
-          <Button type="button" size="sm" disabled={!ketQua || luu.isPending} onClick={() => ketQua && luu.mutate({ idChiNhanh, caiDat: ketQua })}>
+          <Button type="button" size="sm" disabled={!ketQua || luu.isPending} onClick={() => ketQua && luu.mutate({ idChiNhanh, tuNgay, caiDat: ketQua })}>
             <Save size={14} className="mr-1.5" />
             {t('common.save')}
           </Button>
@@ -160,14 +201,67 @@ const BangHeSo: React.FC<{ idChiNhanh: string; caiDat: CaiDatThuongVuot; coQuyen
   );
 };
 
-/** Tab «Hệ số thưởng vượt»: đơn giá, ngưỡng và hệ số chuyền / nhóm mặc định, riêng từng nhà sơ chế. */
+const nhanMoc = (t: (k: string, o?: Record<string, unknown>) => string, tuNgay: string) =>
+  tuNgay === TU_NGAY_TU_DAU ? t('baoCaoNhanCong.vuot.mocTuDau') : t('baoCaoNhanCong.vuot.mocTuNgay', { ngay: formatYmdToDisplay(tuNgay) });
+
+/**
+ * Tab «Hệ số thưởng vượt»: đơn giá, ngưỡng, lương giờ và hệ số chuyền / nhóm mặc định, riêng từng nhà sơ chế,
+ * theo các mốc «áp dụng từ ngày» — đổi giữa tháng không tính lại các ngày đã qua.
+ */
 const HeSoThuongVuotTab: React.FC = () => {
   const { t } = useTranslation();
   const { options, isLoading } = useNhaSoCheTrongPhamVi();
   const { canUpdate, canAdmin } = useBaoCaoNhanCongPermissions();
+  const coQuyen = canUpdate || canAdmin;
+  const confirm = useConfirmStore((s) => s.confirm);
   const [chon, setChon] = useState('');
   const idChiNhanh = chon || options[0]?.value || '';
-  const { caiDat, isPending, dataUpdatedAt } = useCaiDatThuongVuot(idChiNhanh);
+  const { lich, isPending, dataUpdatedAt } = useLichCaiDatThuongVuot(idChiNhanh);
+  /** Mốc đang xem (tu_ngay); null → mốc đang áp dụng hôm nay. */
+  const [mocChon, setMocChon] = useState<string | null>(null);
+  /** Mốc mới chưa lưu (tu_ngay) — bảng nhập chép giá trị đang áp dụng ngày đó. */
+  const [mocMoi, setMocMoi] = useState<string | null>(null);
+  const [ngayMocMoi, setNgayMocMoi] = useState('');
+  const xoaMoc = useXoaMocCaiDatThuongVuot(() => setMocChon(null));
+
+  const homNay = getTodayISO();
+  const dangApDung = mocTaiNgay(lich, homNay)?.tuNgay ?? TU_NGAY_TU_DAU;
+  const dsMoc = lich.length > 0 ? lich.map((m) => m.tuNgay) : [TU_NGAY_TU_DAU];
+  const tuNgay = mocMoi ?? (mocChon && dsMoc.includes(mocChon) ? mocChon : dangApDung);
+  const caiDatMoc = mocMoi ? caiDatTaiNgay(lich, mocMoi) : (lich.find((m) => m.tuNgay === tuNgay)?.caiDat ?? caiDatTaiNgay(lich, tuNgay));
+  const keTiep = mocKeTiep(lich, tuNgay);
+  const phamVi =
+    tuNgay === TU_NGAY_TU_DAU
+      ? keTiep
+        ? t('baoCaoNhanCong.vuot.mocPhamViTuDauDen', { den: formatYmdToDisplay(ngayTruoc(keTiep.tuNgay)) })
+        : t('baoCaoNhanCong.vuot.mocPhamViTuDauMo')
+      : keTiep
+        ? t('baoCaoNhanCong.vuot.mocPhamViDen', { tu: formatYmdToDisplay(tuNgay), den: formatYmdToDisplay(ngayTruoc(keTiep.tuNgay)) })
+        : t('baoCaoNhanCong.vuot.mocPhamViMo', { tu: formatYmdToDisplay(tuNgay) });
+
+  const doiNha = (id: string) => {
+    setChon(id);
+    setMocChon(null);
+    setMocMoi(null);
+  };
+  const taoMoc = () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ngayMocMoi)) return;
+    // Trùng ngày một mốc có sẵn → mở mốc đó để sửa.
+    if (dsMoc.includes(ngayMocMoi)) {
+      setMocChon(ngayMocMoi);
+      setMocMoi(null);
+    } else setMocMoi(ngayMocMoi);
+    setNgayMocMoi('');
+  };
+  const hoiXoaMoc = () =>
+    confirm({
+      title: t('baoCaoNhanCong.vuot.xoaMocTieuDe'),
+      message: t('baoCaoNhanCong.vuot.xoaMocNoiDung', { ngay: formatYmdToDisplay(tuNgay) }),
+      variant: 'danger',
+      confirmText: t('common.delete'),
+      onConfirm: () => xoaMoc.mutateAsync({ idChiNhanh, tuNgay }).then(() => undefined),
+    });
+  const coTheXoa = coQuyen && !mocMoi && tuNgay !== TU_NGAY_TU_DAU && lich.some((m) => m.tuNgay === tuNgay);
 
   return (
     <div className="space-y-3">
@@ -179,12 +273,80 @@ const HeSoThuongVuotTab: React.FC = () => {
       ) : (
         <>
           <div className="max-w-sm">
-            <Select label={t('baoCaoNhanCong.vuot.nhaSoChe')} options={options} value={idChiNhanh} onChange={(e) => setChon(e.target.value)} />
+            <Select label={t('baoCaoNhanCong.vuot.nhaSoChe')} options={options} value={idChiNhanh} onChange={(e) => doiNha(e.target.value)} />
           </div>
           {isPending ? (
             <p className="text-sm text-muted-foreground">{t('baoCaoNhanCong.loading')}</p>
           ) : (
-            <BangHeSo key={`${idChiNhanh}-${dataUpdatedAt}`} idChiNhanh={idChiNhanh} caiDat={caiDat} coQuyen={canUpdate || canAdmin} />
+            <>
+              <div className="space-y-1.5">
+                <p className="text-xs text-muted-foreground m-0">{t('baoCaoNhanCong.vuot.mocGioiThieu')}</p>
+                <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+                  {dsMoc.map((m) => {
+                    const dangChon = !mocMoi && m === tuNgay;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        role="tab"
+                        aria-selected={dangChon}
+                        onClick={() => {
+                          setMocChon(m);
+                          setMocMoi(null);
+                        }}
+                        className={`h-10 sm:h-8 rounded-full border px-3 text-xs font-medium ${
+                          dangChon ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary/50'
+                        }`}
+                      >
+                        {nhanMoc(t, m)}
+                        {m === dangApDung && <span className={`ml-1.5 font-normal ${dangChon ? 'opacity-90' : 'text-emerald-600 dark:text-emerald-400'}`}>· {t('baoCaoNhanCong.vuot.mocDangApDung')}</span>}
+                      </button>
+                    );
+                  })}
+                  {mocMoi && (
+                    <span className="h-10 sm:h-8 inline-flex items-center rounded-full border border-dashed border-primary bg-primary/10 px-3 text-xs font-medium text-primary">
+                      {nhanMoc(t, mocMoi)} · {t('baoCaoNhanCong.vuot.mocChuaLuu')}
+                    </span>
+                  )}
+                </div>
+                {coQuyen && (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="w-44">
+                      <Input type="date" label={t('baoCaoNhanCong.vuot.mocApDungTuNgay')} value={ngayMocMoi} onChange={(e) => setNgayMocMoi(e.target.value)} />
+                    </div>
+                    <Button type="button" size="sm" variant="outline" disabled={!/^\d{4}-\d{2}-\d{2}$/.test(ngayMocMoi)} onClick={taoMoc}>
+                      <Plus size={14} className="mr-1.5" />
+                      {t('baoCaoNhanCong.vuot.mocMoi')}
+                    </Button>
+                    {mocMoi && (
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setMocMoi(null)}>
+                        {t('common.cancel')}
+                      </Button>
+                    )}
+                    {coTheXoa && (
+                      <Button type="button" size="sm" variant="ghost" className="text-rose-600" disabled={xoaMoc.isPending} onClick={hoiXoaMoc}>
+                        <Trash2 size={14} className="mr-1.5" />
+                        {t('baoCaoNhanCong.vuot.xoaMoc')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+                <p className="text-xs m-0 font-medium text-foreground">
+                  {mocMoi ? t('baoCaoNhanCong.vuot.mocMoiChuaLuu', { ngay: formatYmdToDisplay(mocMoi) }) : phamVi}
+                </p>
+              </div>
+              <BangHeSo
+                key={`${idChiNhanh}-${tuNgay}-${mocMoi ? 'moi' : ''}-${dataUpdatedAt}`}
+                idChiNhanh={idChiNhanh}
+                tuNgay={tuNgay}
+                caiDat={caiDatMoc}
+                coQuyen={coQuyen}
+                onDaLuu={() => {
+                  setMocChon(tuNgay);
+                  setMocMoi(null);
+                }}
+              />
+            </>
           )}
         </>
       )}

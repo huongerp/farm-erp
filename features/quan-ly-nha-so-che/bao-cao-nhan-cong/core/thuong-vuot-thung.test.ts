@@ -21,6 +21,7 @@ import {
   type CaiDatThuongVuot,
   type KpiSoCheNgay,
 } from './thuong-vuot-thung';
+import { caiDatTaiNgay, TU_NGAY_TU_DAU } from './lich-cai-dat';
 import type { FarmBaoCaoNhanCong, FarmBaoCaoNhanCongCt, FarmBaoCaoNhanCongNv, LoaiChuyen } from './types';
 
 const nv = (ho_ten: string, so_nhom: number | null, patch: Partial<FarmBaoCaoNhanCongNv> = {}): FarmBaoCaoNhanCongNv => ({
@@ -281,6 +282,28 @@ describe('tongHopThuongThang', () => {
     ]);
     expect(ds[0]).toMatchObject({ luong: 281_250, tienTc: 75_001, tien: 5_000, tongThuNhap: 361_251 });
   });
+
+  it('cài đặt theo mốc «áp dụng từ ngày»: ngày trước mốc tính đơn giá cũ, từ mốc tính đơn giá mới', () => {
+    const lich = [
+      { tuNgay: TU_NGAY_TU_DAU, caiDat: caiDat() },
+      { tuNgay: '2026-11-15', caiDat: caiDat({ donGia: 2_000, donGiaGioCong: 10_000 }) },
+    ];
+    const a = nv('Lan', 1, { id_nhan_vien: '7' });
+    const ds = tongHopThuongThang(
+      [phieu('2026-11-20', [ct('TIA_DANH_GIA', [a])]), phieu('2026-11-10', [ct('TIA_DANH_GIA', [a])])],
+      new Map([
+        ['2026-11-10', kpi(10)],
+        ['2026-11-20', kpi(10)],
+      ]),
+      (ngay) => caiDatTaiNgay(lich, ngay),
+      KHONG_LOAI
+    );
+    expect(ds[0].ngay.map((n) => [n.ngay, n.tien, n.luong])).toEqual([
+      ['2026-11-10', 10_000, 0],
+      ['2026-11-20', 20_000, 75_000],
+    ]);
+    expect(ds[0]).toMatchObject({ tien: 30_000, luong: 75_000, tongThuNhap: 105_000 });
+  });
 });
 
 describe('bangThuongNgay', () => {
@@ -298,7 +321,8 @@ describe('bangThuongNgay', () => {
     expect(r.map((d) => d.khoa)).toEqual(['A', 'B']);
     expect(r[1]).toMatchObject({ gioLam: 9.5, gioTc: 2, luong: 237_500, tienTc: 75_000, thuong: 1500, tong: 314_000 });
     expect(r[1].viec).toEqual([{ loai_chuyen: 'TIA_DANH_GIA', soNhom: 2 }, { loai_chuyen: 'XAN_NAI', soNhom: 1 }]);
-    expect(tongBangNgay(r)).toMatchObject({ luong: 425_000, thuong: 2700, tong: 502_700 });
+    // Thưởng thô 1200,4 + 1500,4 = 2700,8 → làm tròn giữ tổng ra 2701.
+    expect(tongBangNgay(r)).toMatchObject({ luong: 425_000, thuong: 2701, tong: 502_701 });
     expect(cacNgayCoDuLieu(ds)).toEqual(['2026-12-01', '2026-12-02']);
   });
 

@@ -45,7 +45,6 @@ const ThuongVuotNgayBang: React.FC<{ ds: readonly DongThuongNgay[]; isMobile: bo
               {o(t('baoCaoNhanCong.vuot.colGioTc'), fmt2(d.gioTc))}
               {o(t('baoCaoNhanCong.vuot.colLuong'), formatNumberVN(d.luong))}
               {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(d.tienTc))}
-              {o(t('baoCaoNhanCong.vuot.colThungQuyDoi'), fmt2(d.thungVuotQuyDoi))}
               {o(t('baoCaoNhanCong.vuot.colThuongNgay'), formatNumberVN(d.thuong))}
             </div>
           </div>
@@ -77,7 +76,6 @@ const ThuongVuotNgayBang: React.FC<{ ds: readonly DongThuongNgay[]; isMobile: bo
             <th className={th}>{t('baoCaoNhanCong.vuot.colGioTc')}</th>
             <th className={th}>{t('baoCaoNhanCong.vuot.colLuong')}</th>
             <th className={th}>{t('baoCaoNhanCong.vuot.colTienTc')}</th>
-            <th className={th}>{t('baoCaoNhanCong.vuot.colThungQuyDoi')}</th>
             <th className={th}>{t('baoCaoNhanCong.vuot.colThuongNgay')}</th>
             <th className={cn(th, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{t('baoCaoNhanCong.vuot.colTongThuNhap')}</th>
           </tr>
@@ -95,7 +93,6 @@ const ThuongVuotNgayBang: React.FC<{ ds: readonly DongThuongNgay[]; isMobile: bo
               <td className={td}>{fmt2(d.gioTc)}</td>
               <td className={td}>{formatNumberVN(d.luong)}</td>
               <td className={td}>{formatNumberVN(d.tienTc)}</td>
-              <td className={td}>{fmt2(d.thungVuotQuyDoi)}</td>
               <td className={td}>{formatNumberVN(d.thuong)}</td>
               <td className={cn(td, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(d.tong)}</td>
             </tr>
@@ -111,7 +108,6 @@ const ThuongVuotNgayBang: React.FC<{ ds: readonly DongThuongNgay[]; isMobile: bo
             <td className={td}>{fmt2(tong.gioTc)}</td>
             <td className={td}>{formatNumberVN(tong.luong)}</td>
             <td className={td}>{formatNumberVN(tong.tienTc)}</td>
-            <td className={td}>{fmt2(tong.thung)}</td>
             <td className={td}>{formatNumberVN(tong.thuong)}</td>
             <td className={cn(td, 'text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(tong.tong)}</td>
           </tr>

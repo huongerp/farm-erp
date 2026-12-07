@@ -396,17 +396,19 @@ export function luongTcTuNgay(ngay: readonly NgayThuongVuot[]): { luong: number;
 /**
  * Bảng thưởng vượt tháng của một nhà sơ chế: mỗi công nhân một dòng, gộp qua các ngày/chuyền.
  * `heSoLoi` theo khoá người; thiếu = 1. Người có tên trong nhóm nhưng thưởng 0 vẫn có dòng (để thấy đã tính).
+ * `caiDat` là một bộ dùng cho cả tháng, hoặc hàm trả cài đặt hiệu lực của từng ngày (mốc «áp dụng từ ngày»).
  */
 export function tongHopThuongThang(
   phieus: readonly PhieuVuot[],
   kpiTheoNgay: ReadonlyMap<string, KpiSoCheNgay>,
-  caiDat: CaiDatThuongVuot,
+  caiDat: CaiDatThuongVuot | ((ngay: string) => CaiDatThuongVuot),
   viTriLoai: ReadonlySet<string>,
   heSoLoi: Readonly<Record<string, number>> = {}
 ): DongThuongThang[] {
   const theoNguoi = new Map<string, DongThuongThang & { _ngay: Set<string>; _ngayGanNhat: string }>();
   for (const phieu of [...phieus].sort((a, b) => a.ngay.localeCompare(b.ngay))) {
-    for (const c of thuongVuotCuaPhieu(phieu, kpiTheoNgay.get(phieu.ngay), caiDat, viTriLoai).chuyen) {
+    const cd = typeof caiDat === 'function' ? caiDat(phieu.ngay) : caiDat;
+    for (const c of thuongVuotCuaPhieu(phieu, kpiTheoNgay.get(phieu.ngay), cd, viTriLoai).chuyen) {
       for (const g of c.nhom) {
         for (const p of g.nguoi) {
           const khoa = khoaNguoi(p.nv);
@@ -456,22 +458,47 @@ export function tongHopThuongThang(
             heSoNhom: g.heSoNhom,
             gioLam,
             gioTc,
-            luong: gioLam * caiDat.donGiaGioCong,
-            tienTc: gioTc * caiDat.donGiaGioTc,
+            luong: gioLam * cd.donGiaGioCong,
+            tienTc: gioTc * cd.donGiaGioTc,
           });
         }
       }
     }
   }
   const thuTu = (l: LoaiChuyen) => (CHUYEN_PRODUCTION_CODES as readonly string[]).indexOf(l);
-  return [...theoNguoi.values()]
+  const ds = [...theoNguoi.values()]
     .map(({ _ngay, _ngayGanNhat: _bo, ...d }) => {
       const ki = docHeSo(heSoLoi[d.khoa]) ?? 1;
-      const tien = Math.round(d.tienTruocKi * ki);
-      const { luong, tienTc } = luongTcTuNgay(d.ngay);
-      return { ...d, chuyen: [...d.chuyen].sort((a, b) => thuTu(a) - thuTu(b)), soNgay: _ngay.size, ki, tien, luong, tienTc, tongThuNhap: luong + tienTc + tien };
+      return { ...d, chuyen: [...d.chuyen].sort((a, b) => thuTu(a) - thuTu(b)), soNgay: _ngay.size, ki };
     })
     .sort((a, b) => thuTu(a.chuyen[0]) - thuTu(b.chuyen[0]) || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
+  // Làm tròn cả bảng một lượt để tổng cột Thưởng = quỹ (không lệch vài đồng do làm tròn từng người).
+  const dsTien = lamTronGiuTong(ds.map((d) => d.tienTruocKi * d.ki));
+  return ds.map((d, i) => {
+    const tien = dsTien[i];
+    const { luong, tienTc } = luongTcTuNgay(d.ngay);
+    return { ...d, tien, luong, tienTc, tongThuNhap: luong + tienTc + tien };
+  });
+}
+
+/** Sai số dấu phẩy động bỏ qua khi lấy phần nguyên (7000 tính ra 6999,9999999 vẫn là 7000). */
+const EPS_LAM_TRON = 1e-6;
+
+/**
+ * Làm tròn từng số về đồng mà tổng vẫn = round(tổng gốc) — phân bổ phần dư lớn nhất:
+ * lấy phần nguyên từng số, phần thiếu chia 1đ lần lượt cho số có phần lẻ lớn nhất (bằng nhau thì số đứng trước).
+ */
+export function lamTronGiuTong(vals: readonly number[]): number[] {
+  const nguyen = vals.map((v) => Math.floor(v + EPS_LAM_TRON));
+  const le = vals.map((v, i) => Math.max(0, v - nguyen[i]));
+  let thieu = Math.round(vals.reduce((s, v) => s + v, 0)) - nguyen.reduce((s, v) => s + v, 0);
+  const thuTu = le.map((_, i) => i).sort((a, b) => le[b] - le[a] || a - b);
+  for (const i of thuTu) {
+    if (thieu <= 0) break;
+    nguyen[i] += 1;
+    thieu -= 1;
+  }
+  return nguyen;
 }
 
 export interface DongThuongNgay {
@@ -496,7 +523,7 @@ export interface DongThuongNgay {
  * Ảnh chụp cũ không có giờ gốc → giờ công lấy theo giờ tính thưởng, giờ TC 0.
  */
 export function bangThuongNgay(ds: readonly DongThuongThang[], ngay: string): DongThuongNgay[] {
-  return ds.flatMap((d) => {
+  const dong = ds.flatMap((d) => {
     const cacNgay = d.ngay.filter((n) => n.ngay === ngay);
     if (cacNgay.length === 0) return [];
     const cong = (f: (n: NgayThuongVuot) => number) => cacNgay.reduce((s, n) => s + f(n), 0);
@@ -505,7 +532,6 @@ export function bangThuongNgay(ds: readonly DongThuongThang[], ngay: string): Do
     const thuongTho = cong((n) => n.tien);
     if (gioLam + gioTc <= 0 && thuongTho <= 0) return [];
     const { luong, tienTc } = luongTcTuNgay(cacNgay);
-    const thuong = Math.round(thuongTho);
     return [
       {
         khoa: d.khoa,
@@ -518,10 +544,15 @@ export function bangThuongNgay(ds: readonly DongThuongThang[], ngay: string): Do
         thungVuotQuyDoi: cong((n) => n.thungVuotQuyDoi),
         luong,
         tienTc,
-        thuong,
-        tong: luong + tienTc + thuong,
+        thuongTho,
       },
     ];
+  });
+  // Làm tròn trên cả danh sách người của ngày → tổng cột Thưởng = quỹ ngày.
+  const dsThuong = lamTronGiuTong(dong.map((d) => d.thuongTho));
+  return dong.map(({ thuongTho: _bo, ...d }, i) => {
+    const thuong = dsThuong[i];
+    return { ...d, thuong, tong: d.luong + d.tienTc + thuong };
   });
 }
 

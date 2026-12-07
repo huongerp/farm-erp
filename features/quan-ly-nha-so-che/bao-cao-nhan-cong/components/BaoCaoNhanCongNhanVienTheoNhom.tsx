@@ -26,7 +26,7 @@ interface Props {
  */
 export const NsNhomTongHop: React.FC<{ data: FarmBaoCaoNhanCong; c: LopBangNv }> = ({ data, c }) => {
   const { t } = useTranslation();
-  const { caiDat } = useCaiDatThuongVuot(data.id_chi_nhanh);
+  const { caiDat } = useCaiDatThuongVuot(data.id_chi_nhanh, data.ngay);
   const viTriLoai = useViTriKhongThuongVuot();
   const { kpi, isLoading: dangTaiKpi } = useKpiSoCheNgay(data.id_chi_nhanh, data.ngay);
   const chuyen = nhomNhanVienTheoChuyen(data).map((g) => ({ ...g, nhom: tongHopTheoNhom(g.nhanVien) }));

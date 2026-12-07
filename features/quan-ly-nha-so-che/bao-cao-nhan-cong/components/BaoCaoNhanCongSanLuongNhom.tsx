@@ -79,7 +79,7 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
   const [dangGo, setDangGo] = useState<Record<string, string>>({});
   const chiTiet = useWatch({ control, name: 'chi_tiet' });
   const ngay = useWatch({ control, name: 'ngay' });
-  const { caiDat } = useCaiDatThuongVuot(idChiNhanh);
+  const { caiDat } = useCaiDatThuongVuot(idChiNhanh, ngay);
   const { kpi, isLoading: dangTaiKpi } = useKpiSoCheNgay(idChiNhanh, ngay);
   const viTriLoai = useViTriKhongThuongVuot();
   const ketQua = useMemo(() => thuongVuotCuaPhieu({ chi_tiet: chiTiet }, kpi, caiDat, viTriLoai), [chiTiet, kpi, caiDat, viTriLoai]);

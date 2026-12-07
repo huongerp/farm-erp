@@ -2,17 +2,20 @@ import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../../../lib/i18n';
-import { caiDatThuongVuotMacDinh, tongHopThuongThang, viTriKhongThuongVuot, type CaiDatThuongVuot } from '../core/thuong-vuot-thung';
+import { getTodayISO } from '../../../../lib/utils';
+import { tongHopThuongThang, viTriKhongThuongVuot, type CaiDatThuongVuot } from '../core/thuong-vuot-thung';
+import { caiDatTaiNgay, mocTrongKhoang, type LichCaiDat } from '../core/lich-cai-dat';
 import { fetchBaoCaoNhanCongKemNvForListQuery } from '../services/bao-cao-nhan-cong-db.service';
 import {
   chotThang,
-  getCaiDatThuongVuot,
+  getLichCaiDatThuongVuot,
   getChotThang,
   getHeSoLoiThang,
   getKpiSoChe,
   moChotThang,
   type ChotThangInput,
-  luuCaiDatThuongVuot,
+  luuMocCaiDatThuongVuot,
+  xoaMocCaiDatThuongVuot,
   luuHeSoLoiThang,
   type LuuHeSoLoi,
 } from '../services/thuong-vuot.service';
@@ -22,28 +25,54 @@ import { useBaoCaoNhanCongViewScope } from './use-bao-cao-nhan-cong-view-scope';
 /** Dưới khoá module → lưu / sửa phiếu invalidate là bảng tháng tính lại. */
 export const QUERY_KEY_THUONG_VUOT = [...QUERY_KEY_BAO_CAO_NHAN_CONG, 'thuongVuot'] as const;
 
-/** Một object cố định để `caiDat` không đổi tham chiếu mỗi lần render khi chưa có dữ liệu. */
-const CAI_DAT_MAC_DINH = caiDatThuongVuotMacDinh();
+/** Một mảng cố định để `lich` không đổi tham chiếu mỗi lần render khi chưa có dữ liệu. */
+const LICH_RONG: LichCaiDat = [];
 
-/** Cài đặt đơn giá / ngưỡng / hệ số của một nhà sơ chế; chưa chọn nhà → mặc định. */
-export function useCaiDatThuongVuot(idChiNhanh: string | null | undefined) {
+/** Lịch cài đặt (các mốc «áp dụng từ ngày») của một nhà sơ chế; chưa chọn nhà → rỗng (= mặc định). */
+export function useLichCaiDatThuongVuot(idChiNhanh: string | null | undefined) {
   const id = idChiNhanh ? String(idChiNhanh) : '';
   const q = useQuery({
-    queryKey: [...QUERY_KEY_THUONG_VUOT, 'caiDat', id],
-    queryFn: () => getCaiDatThuongVuot(id),
+    queryKey: [...QUERY_KEY_THUONG_VUOT, 'lichCaiDat', id],
+    queryFn: () => getLichCaiDatThuongVuot(id),
     enabled: id !== '',
     staleTime: 1000 * 60 * 5,
   });
-  return { ...q, caiDat: q.data ?? CAI_DAT_MAC_DINH };
+  return { ...q, lich: q.data ?? LICH_RONG };
 }
 
-export function useLuuCaiDatThuongVuot(onDone?: () => void) {
+/**
+ * Cài đặt hiệu lực ở ngày `ngay` (phiếu nhân công tính theo ngày của phiếu); bỏ trống → hôm nay.
+ * Chưa chọn nhà / chưa có mốc → mặc định.
+ */
+export function useCaiDatThuongVuot(idChiNhanh: string | null | undefined, ngay?: string | null) {
+  const q = useLichCaiDatThuongVuot(idChiNhanh);
+  const khoa = ngay ? String(ngay).slice(0, 10) : getTodayISO();
+  const caiDat = useMemo(() => caiDatTaiNgay(q.lich, khoa), [q.lich, khoa]);
+  return { ...q, caiDat };
+}
+
+/** Lưu một mốc cài đặt (tạo mới nếu chưa có ngày đó). */
+export function useLuuMocCaiDatThuongVuot(onDone?: () => void) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ idChiNhanh, caiDat }: { idChiNhanh: string; caiDat: CaiDatThuongVuot }) => luuCaiDatThuongVuot(idChiNhanh, caiDat),
+    mutationFn: ({ idChiNhanh, tuNgay, caiDat }: { idChiNhanh: string; tuNgay: string; caiDat: CaiDatThuongVuot }) =>
+      luuMocCaiDatThuongVuot(idChiNhanh, tuNgay, caiDat),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: QUERY_KEY_THUONG_VUOT });
-      toast.success(i18n.t('baoCaoNhanCong.caiDat.daLuu'));
+      toast.success(i18n.t('baoCaoNhanCong.vuot.daLuuCaiDat'));
+      onDone?.();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useXoaMocCaiDatThuongVuot(onDone?: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ idChiNhanh, tuNgay }: { idChiNhanh: string; tuNgay: string }) => xoaMocCaiDatThuongVuot(idChiNhanh, tuNgay),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QUERY_KEY_THUONG_VUOT });
+      toast.success(i18n.t('baoCaoNhanCong.vuot.daXoaMoc'));
       onDone?.();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -169,7 +198,18 @@ export function useBangThuongThang(
   scope: { viewAll: boolean; allowedBranchIds: string[]; isLoading: boolean }
 ) {
   const sanSang = !scope.isLoading;
-  const { caiDat: caiDatSong, isPending: dangTaiCaiDat } = useCaiDatThuongVuot(idChiNhanh);
+  const thangHopLe = /^\d{4}-\d{2}$/.test(thang);
+  // Cài đặt hiển thị (dòng ghi chú / quỹ / chốt) = mốc hiệu lực ở min(hôm nay, cuối tháng); tiền từng ngày tính theo mốc của ngày đó.
+  const homNay = getTodayISO();
+  const ngayHienThi = thangHopLe && ngayCuoiThang(thang) < homNay ? ngayCuoiThang(thang) : homNay;
+  const { caiDat: caiDatSong, lich, isPending: dangTaiCaiDat } = useCaiDatThuongVuot(idChiNhanh, ngayHienThi);
+  const caiDatNgay = useMemo(() => (ngay: string) => caiDatTaiNgay(lich, ngay), [lich]);
+  /** Trong tháng có hơn một đơn giá / thùng vượt (đổi mốc giữa tháng) → dòng quỹ tháng không ghi «× đơn giá». */
+  const nhieuDonGia = useMemo(() => {
+    if (!thangHopLe) return false;
+    const gia = new Set(mocTrongKhoang(lich, `${thang}-01`, ngayCuoiThang(thang)).map((m) => m.caiDat.donGia));
+    return gia.size > 1;
+  }, [lich, thang, thangHopLe]);
   const viTriLoai = useViTriKhongThuongVuot();
   const chotQ = useChotThang(idChiNhanh, thang, sanSang);
   const chot = chotQ.data ?? null;
@@ -177,7 +217,6 @@ export function useBangThuongThang(
   // Đã chốt thì không cần tải phiếu / Ki để tính lại.
   const phieuQ = usePhieuThangThuongVuot(idChiNhanh, thang, scope, sanSang && chotQ.isSuccess && !daChot);
   const kiQ = useHeSoLoiThang(idChiNhanh, thang, sanSang && chotQ.isSuccess && !daChot);
-  const thangHopLe = /^\d{4}-\d{2}$/.test(thang);
   const kpiQ = useKpiSoChe(
     idChiNhanh,
     thangHopLe ? `${thang}-01` : '',
@@ -186,8 +225,8 @@ export function useBangThuongThang(
   );
 
   const ds = useMemo(
-    () => (chot ? chot.dong : tongHopThuongThang(phieuQ.data ?? [], kpiQ.data ?? new Map(), caiDatSong, viTriLoai, kiQ.data ?? {})),
-    [chot, phieuQ.data, kpiQ.data, caiDatSong, viTriLoai, kiQ.data]
+    () => (chot ? chot.dong : tongHopThuongThang(phieuQ.data ?? [], kpiQ.data ?? new Map(), caiDatNgay, viTriLoai, kiQ.data ?? {})),
+    [chot, phieuQ.data, kpiQ.data, caiDatNgay, viTriLoai, kiQ.data]
   );
   const caiDat = useMemo(
     () =>
@@ -204,6 +243,9 @@ export function useBangThuongThang(
     ds,
     chot,
     caiDat,
+    /** Cài đặt hiệu lực của từng ngày (quỹ ngày, bảng ngày). Tháng đã chốt → vẫn theo lịch hiện tại cho lương giờ. */
+    caiDatNgay,
+    nhieuDonGia,
     isLoading,
     isError,
     /** KPI Báo cáo sơ chế theo ngày (chi tiết từng ngày của tab tháng); tháng đã chốt → rỗng. */

@@ -37,7 +37,7 @@ const BaoCaoNhanCongPreviewPage: React.FC = () => {
   const inDoc = noiDung === 'nhan-vien' || noiDung === 'theo-nhom';
   const { data, isLoading: dangTaiPhieu, isError, error, refetch } = useBaoCaoNhanCongById(id ?? undefined);
   // Bảng «Tổng hợp theo nhóm» cần cài đặt thưởng vượt + KPI Báo cáo sơ chế → chờ tải xong rồi mới dàn trang in.
-  const thuongVuot = useCaiDatThuongVuot(data?.id_chi_nhanh);
+  const thuongVuot = useCaiDatThuongVuot(data?.id_chi_nhanh, data?.ngay);
   const kpiSoChe = useKpiSoCheNgay(data?.id_chi_nhanh, data?.ngay);
   const viTri = useViTriSoChe();
   const viTriLoai = useViTriKhongThuongVuot();

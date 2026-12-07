@@ -22,7 +22,7 @@ import {
   useNhaSoCheTrongPhamVi,
 } from '../hooks/use-thuong-vuot';
 import { useBaoCaoNhanCongPermissions } from '../hooks/use-bao-cao-nhan-cong-permissions';
-import { exportThuongVuotNgayToXLSX, exportThuongVuotThangToXLSX } from '../utils/export-thuong-vuot-thang';
+import { chuoiDongQuyThang, exportThuongVuotNgayToXLSX, exportThuongVuotThangToXLSX } from '../utils/export-thuong-vuot-thang';
 import ThuongVuotNgayBang from './ThuongVuotNgayBang';
 
 const KI_TOI_DA = 2;
@@ -106,6 +106,8 @@ const ThuongVuotThangTab: React.FC = () => {
 
   const tong = useMemo(() => tongThuongThang(ds), [ds]);
   const dsNgay = useMemo(() => bangThuongNgay(ds, ngay), [ds, ngay]);
+  /** Xem ngày → cài đặt hiệu lực ngày đó; xem tháng → mốc hiện hành của tháng. */
+  const caiDatGhiChu = xemNgay ? bang.caiDatNgay(ngay) : caiDat;
   /** Sang chế độ Ngày: tháng đang xem có hôm nay → hôm nay, không thì ngày cuối có dữ liệu. */
   const moXemNgay = (n?: string) => {
     const homNayYmd = homNay();
@@ -117,13 +119,16 @@ const ThuongVuotThangTab: React.FC = () => {
   const moTaQuyNgay = (ngay: string) => {
     if (!bang.kpiTheoNgay) return '—';
     const kpi = bang.kpiTheoNgay.get(ngay);
-    const quy = quyVuotNgay(kpi, caiDat);
+    const cdNgay = bang.caiDatNgay(ngay);
+    const quy = quyVuotNgay(kpi, cdNgay);
     if (!quy) {
       const lyDo = lyDoChuaTinhVuot(kpi);
       return t(lyDo === 'chuaCoDuBao' ? 'baoCaoNhanCong.vuot.quyNgayChuaCoDuBao' : lyDo === 'chuaCoThucTe' ? 'baoCaoNhanCong.vuot.quyNgayChuaCoThucTe' : 'baoCaoNhanCong.vuot.quyNgayChuaCo');
     }
     return t(quy.datNs ? 'baoCaoNhanCong.vuot.quyNgayDat' : 'baoCaoNhanCong.vuot.quyNgayKhongDat', {
       vuot: formatNumberVN(quy.thungVuot, { maxFractionDigits: 2 }),
+      donGia: formatNumberVN(cdNgay.donGia),
+      tien: formatNumberVN(quy.quy),
     });
   };
   const isLoading = dangTaiNha || bang.isLoading;
@@ -207,7 +212,6 @@ const ThuongVuotThangTab: React.FC = () => {
                   {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(d.tienTc))}
                   {o(t('baoCaoNhanCong.vuot.colSoNgay'), String(d.soNgay))}
                   {o(t('baoCaoNhanCong.vuot.colGioTinh'), fmt2(d.gioCong))}
-                  {o(t('baoCaoNhanCong.vuot.colThungQuyDoi'), fmt2(d.thungVuotQuyDoi))}
                   {o(t('baoCaoNhanCong.vuot.colTruocKi'), formatNumberVN(Math.round(d.tienTruocKi)))}
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2 text-sm font-semibold">
@@ -237,7 +241,7 @@ const ThuongVuotThangTab: React.FC = () => {
                         </div>
                         <div className="text-muted-foreground">{moTaQuyNgay(n.ngay)}</div>
                         <div className="tabular-nums text-muted-foreground">
-                          {t('baoCaoNhanCong.vuot.colGioTinh')}: {fmt2(n.gioCong)} · {t('baoCaoNhanCong.vuot.colThungQuyDoi')}: {fmt2(n.thungVuotQuyDoi)}
+                          {t('baoCaoNhanCong.vuot.colGioTinh')}: {fmt2(n.gioCong)}
                         </div>
                         <div className="tabular-nums text-muted-foreground">
                           {t('baoCaoNhanCong.vuot.colLuong')}: {formatNumberVN(Math.round(n.luong ?? 0))} · {t('baoCaoNhanCong.vuot.colTienTc')}: {formatNumberVN(Math.round(n.tienTc ?? 0))}
@@ -259,7 +263,6 @@ const ThuongVuotThangTab: React.FC = () => {
               {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(tong.tienTc))}
               {o(t('baoCaoNhanCong.vuot.colTongThuNhap'), formatNumberVN(tong.tongThuNhap))}
               {o(t('baoCaoNhanCong.vuot.colGioTinh'), fmt2(tong.gio))}
-              {o(t('baoCaoNhanCong.vuot.colThungQuyDoi'), fmt2(tong.thung))}
               {o(t('baoCaoNhanCong.vuot.colTruocKi'), formatNumberVN(Math.round(tong.truocKi)))}
             </div>
           </div>
@@ -278,7 +281,6 @@ const ThuongVuotThangTab: React.FC = () => {
               <th className={th}>{t('baoCaoNhanCong.vuot.colTienTc')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colSoNgay')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colGioTinh')}</th>
-              <th className={th}>{t('baoCaoNhanCong.vuot.colThungQuyDoi')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colTruocKi')}</th>
               <th className={th} title={t('baoCaoNhanCong.vuot.kiHint')}>{t('baoCaoNhanCong.vuot.colKi')}</th>
               <th className={cn(th, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{t('baoCaoNhanCong.vuot.colThuong')}</th>
@@ -304,7 +306,6 @@ const ThuongVuotThangTab: React.FC = () => {
                     <td className={td}>{formatNumberVN(d.tienTc)}</td>
                     <td className={td}>{d.soNgay}</td>
                     <td className={td}>{fmt2(d.gioCong)}</td>
-                    <td className={td}>{fmt2(d.thungVuotQuyDoi)}</td>
                     <td className={td}>{formatNumberVN(Math.round(d.tienTruocKi))}</td>
                     <td className={td}>
                       <OKi
@@ -319,7 +320,7 @@ const ThuongVuotThangTab: React.FC = () => {
                   {mo && (
                     <tr className="bg-muted/20">
                       <td />
-                      <td colSpan={11} className="px-3 py-2">
+                      <td colSpan={10} className="px-3 py-2">
                         <table className="text-xs">
                           <thead className="text-muted-foreground">
                             <tr>
@@ -330,7 +331,6 @@ const ThuongVuotThangTab: React.FC = () => {
                               <th className="pr-4 text-right font-medium">{t('baoCaoNhanCong.vuot.colGioTinh')}</th>
                               <th className="pr-4 text-right font-medium">{t('baoCaoNhanCong.vuot.colLuong')}</th>
                               <th className="pr-4 text-right font-medium">{t('baoCaoNhanCong.vuot.colTienTc')}</th>
-                              <th className="pr-4 text-right font-medium">{t('baoCaoNhanCong.vuot.colThungQuyDoi')}</th>
                               <th className="text-right font-medium">{t('baoCaoNhanCong.vuot.colTruocKi')}</th>
                             </tr>
                           </thead>
@@ -356,7 +356,6 @@ const ThuongVuotThangTab: React.FC = () => {
                                 <td className="pr-4 text-right tabular-nums">{fmt2(n.gioCong)}</td>
                                 <td className="pr-4 text-right tabular-nums">{formatNumberVN(Math.round(n.luong ?? 0))}</td>
                                 <td className="pr-4 text-right tabular-nums">{formatNumberVN(Math.round(n.tienTc ?? 0))}</td>
-                                <td className="pr-4 text-right tabular-nums">{fmt2(n.thungVuotQuyDoi)}</td>
                                 <td className="text-right tabular-nums">{formatNumberVN(Math.round(n.tien))}</td>
                               </tr>
                             ))}
@@ -379,7 +378,6 @@ const ThuongVuotThangTab: React.FC = () => {
               <td className={td}>{formatNumberVN(tong.tienTc)}</td>
               <td />
               <td className={td}>{fmt2(tong.gio)}</td>
-              <td className={td}>{fmt2(tong.thung)}</td>
               <td className={td}>{formatNumberVN(Math.round(tong.truocKi))}</td>
               <td />
               <td className={cn(td, 'text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(tong.tien)}</td>
@@ -467,8 +465,8 @@ const ThuongVuotThangTab: React.FC = () => {
             disabled={xemNgay ? dsNgay.length === 0 : ds.length === 0}
             onClick={() =>
               void (xemNgay
-                ? exportThuongVuotNgayToXLSX({ ds: dsNgay, ngay, tenNhaSoChe, caiDat })
-                : exportThuongVuotThangToXLSX({ ds, thang, tenNhaSoChe, caiDat }))
+                ? exportThuongVuotNgayToXLSX({ ds: dsNgay, ngay, tenNhaSoChe, caiDat: bang.caiDatNgay(ngay) })
+                : exportThuongVuotThangToXLSX({ ds, thang, tenNhaSoChe, caiDat, nhieuDonGia: bang.nhieuDonGia }))
             }
           >
             <FileSpreadsheet size={14} className="mr-1.5" />
@@ -492,12 +490,17 @@ const ThuongVuotThangTab: React.FC = () => {
       )}
       <p className="shrink-0 m-0 px-4 pt-2 text-caption text-muted-foreground">
         {t(xemNgay ? 'baoCaoNhanCong.vuot.ghiChuNgay' : 'baoCaoNhanCong.vuot.ghiChuThang', {
-          nguongPct: formatNumberVN(caiDat.nguongPct, { maxFractionDigits: 2 }),
-          donGia: formatNumberVN(caiDat.donGia),
-          donGiaGioCong: formatNumberVN(caiDat.donGiaGioCong),
-          donGiaGioTc: formatNumberVN(caiDat.donGiaGioTc),
+          nguongPct: formatNumberVN(caiDatGhiChu.nguongPct, { maxFractionDigits: 2 }),
+          donGia: formatNumberVN(caiDatGhiChu.donGia),
+          donGiaGioCong: formatNumberVN(caiDatGhiChu.donGiaGioCong),
+          donGiaGioTc: formatNumberVN(caiDatGhiChu.donGiaGioTc),
         })}
       </p>
+      {!xemNgay && ds.length > 0 && (
+        <p className="shrink-0 m-0 px-4 pt-1 text-caption text-muted-foreground">
+          {chuoiDongQuyThang(tong, caiDat.donGia, bang.nhieuDonGia)}
+        </p>
+      )}
       <div className="flex-1 min-h-0 overflow-auto p-4">{renderBody()}</div>
     </div>
   );
