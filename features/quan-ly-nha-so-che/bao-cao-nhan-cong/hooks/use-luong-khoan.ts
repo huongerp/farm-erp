@@ -1,0 +1,132 @@
+import { useMemo } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import i18n from '../../../../lib/i18n';
+import { caiDatTaiNgay } from '../core/lich-cai-dat';
+import { khoanThang, type LichDonGiaKhoan } from '../core/luong-khoan';
+import {
+  fetchBcscKhoanThang,
+  fetchLichDonGiaKhoan,
+  fetchTenPhamCapDaGap,
+  luuMocDonGiaKhoan,
+  xoaMocDonGiaKhoan,
+} from '../services/luong-khoan.service';
+import { QUERY_KEY_THUONG_VUOT, useLichCaiDatThuongVuot, useNhomLuongViTri, usePhieuThangThuongVuot } from './use-thuong-vuot';
+
+/** Dưới khoá thưởng vượt (→ dưới khoá module): lưu / sửa phiếu hay cài đặt thưởng là bảng khoán tính lại. */
+export const QUERY_KEY_LUONG_KHOAN = [...QUERY_KEY_THUONG_VUOT, 'khoan'] as const;
+
+const LICH_RONG: LichDonGiaKhoan = [];
+const RE_THANG = /^\d{4}-\d{2}$/;
+
+/** Ngày cuối tháng "yyyy-mm" → "yyyy-mm-dd". */
+const ngayCuoiThang = (thang: string) => {
+  const [y, m] = thang.split('-').map(Number);
+  return `${thang}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+};
+
+/** Lịch đơn giá khoán (các mốc «áp dụng từ ngày») của một nhà sơ chế; chưa chọn nhà → rỗng. */
+export function useLichDonGiaKhoan(idChiNhanh: string | null | undefined) {
+  const id = idChiNhanh ? String(idChiNhanh) : '';
+  const q = useQuery({
+    queryKey: [...QUERY_KEY_LUONG_KHOAN, 'lich', id],
+    queryFn: () => fetchLichDonGiaKhoan(id),
+    enabled: id !== '',
+    staleTime: 1000 * 60 * 5,
+  });
+  return { ...q, lich: q.data ?? LICH_RONG };
+}
+
+/** Tên phẩm cấp đã gặp ở Báo cáo sơ chế 90 ngày gần đây (gợi ý dòng ở Cài đặt đơn giá). */
+export function useTenPhamCapDaGap(idChiNhanh: string | null | undefined) {
+  const id = idChiNhanh ? String(idChiNhanh) : '';
+  return useQuery({
+    queryKey: [...QUERY_KEY_LUONG_KHOAN, 'tenDaGap', id],
+    queryFn: () => fetchTenPhamCapDaGap(id),
+    enabled: id !== '',
+    staleTime: 1000 * 60 * 10,
+  });
+}
+
+export function useLuuMocDonGiaKhoan(onDone?: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ idChiNhanh, tuNgay, donGia }: { idChiNhanh: string; tuNgay: string; donGia: Record<string, number> }) =>
+      luuMocDonGiaKhoan(idChiNhanh, tuNgay, donGia),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QUERY_KEY_LUONG_KHOAN });
+      toast.success(i18n.t('baoCaoNhanCong.khoan.daLuuDonGia'));
+      onDone?.();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+export function useXoaMocDonGiaKhoan(onDone?: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ idChiNhanh, tuNgay }: { idChiNhanh: string; tuNgay: string }) => xoaMocDonGiaKhoan(idChiNhanh, tuNgay),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QUERY_KEY_LUONG_KHOAN });
+      toast.success(i18n.t('baoCaoNhanCong.khoan.daXoaMoc'));
+      onDone?.();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+/** Phẩm cấp + SL sơ chế của Báo cáo sơ chế trong tháng "yyyy-mm". */
+export function useBcscKhoanThang(idChiNhanh: string, thang: string, enabled: boolean) {
+  const hopLe = RE_THANG.test(thang);
+  return useQuery({
+    queryKey: [...QUERY_KEY_LUONG_KHOAN, 'bcsc', idChiNhanh, thang],
+    queryFn: () => fetchBcscKhoanThang(idChiNhanh, `${thang}-01`, ngayCuoiThang(thang)),
+    enabled: enabled && idChiNhanh !== '' && hopLe,
+    staleTime: 1000 * 60,
+  });
+}
+
+/**
+ * Bảng lương khoán tháng (chỉ để so sánh): phiếu nhân công × Báo cáo sơ chế × đơn giá khoán theo mốc; hệ số
+ * chuyền / nhóm và mức lương giờ lấy theo mốc cài đặt thưởng vượt của từng ngày.
+ */
+export function useBangLuongKhoan(
+  idChiNhanh: string,
+  thang: string,
+  scope: { viewAll: boolean; allowedBranchIds: string[]; isLoading: boolean }
+) {
+  const sanSang = !scope.isLoading;
+  const phieuQ = usePhieuThangThuongVuot(idChiNhanh, thang, scope, sanSang);
+  const bcscQ = useBcscKhoanThang(idChiNhanh, thang, sanSang);
+  const donGiaQ = useLichDonGiaKhoan(idChiNhanh);
+  const caiDatQ = useLichCaiDatThuongVuot(idChiNhanh);
+  const nhomLuong = useNhomLuongViTri();
+  const lichCaiDat = caiDatQ.lich;
+  const lichDonGia = donGiaQ.lich;
+
+  const kq = useMemo(
+    () =>
+      khoanThang({
+        phieus: phieuQ.data ?? [],
+        bcscTheoNgay: bcscQ.data ?? new Map(),
+        lichDonGia,
+        caiDatNgay: (ngay) => caiDatTaiNgay(lichCaiDat, ngay),
+        nhomLuong,
+      }),
+    [phieuQ.data, bcscQ.data, lichDonGia, lichCaiDat, nhomLuong]
+  );
+  const coNha = idChiNhanh !== '';
+  return {
+    kq,
+    lichDonGia,
+    isLoading: coNha && (phieuQ.isPending || bcscQ.isPending || donGiaQ.isPending || caiDatQ.isPending),
+    isError: phieuQ.isError || bcscQ.isError || donGiaQ.isError || caiDatQ.isError,
+    isFetching: phieuQ.isFetching || bcscQ.isFetching || donGiaQ.isFetching,
+    refetch: () => {
+      void phieuQ.refetch();
+      void bcscQ.refetch();
+      void donGiaQ.refetch();
+      void caiDatQ.refetch();
+    },
+  };
+}

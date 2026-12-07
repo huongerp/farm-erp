@@ -95,6 +95,8 @@ export interface VarViTriSoChe {
   dang_dung: boolean;
   /** Nhóm trưởng / QL: không nhận thưởng vượt thùng, giờ không tính vào định mức nhóm. */
   khong_thuong_vuot?: boolean;
+  /** Nhóm lương (migration 133): 'quan_ly' | 'nhom_truong' → mức lương giờ riêng; null = công nhân. */
+  nhom_luong?: 'quan_ly' | 'nhom_truong' | null;
   thu_tu: number;
 }
 

@@ -66,7 +66,7 @@ export function docDanhSachPhamCap(v: unknown): string[] | null {
 }
 
 /**
- * Danh sách để ghi cột `pham_cap_xuat_khau`: trống hoặc trùng đúng tập mặc định Nải + CP → null
+ * Danh sách để ghi cột `pham_cap_xuat_khau`: trống hoặc trùng đúng tập mặc định (Nải, CP, CP lớn, CP nhỏ) → null
  * (bản cài đặt vẫn hiểu là «mặc định»), còn lại giữ thứ tự đã chọn.
  */
 export function phamCapXuatKhauDeLuu(v: readonly string[] | null | undefined): string[] | null {

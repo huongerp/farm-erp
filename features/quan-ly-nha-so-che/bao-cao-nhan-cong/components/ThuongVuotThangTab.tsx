@@ -9,8 +9,17 @@ import ErrorState from '../../../../components/shared/ErrorState';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
 import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import { cn, formatDateTime, formatNumberVN, formatYmdToDisplay, nowTz } from '../../../../lib/utils';
+import { getStatusBadgeClass } from '../../../../lib/status-badge';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
-import { bangThuongNgay, cacNgayCoDuLieu, docHeSo, lyDoChuaTinhVuot, quyVuotNgay, type DongThuongThang } from '../core/thuong-vuot-thung';
+import {
+  bangThuongNgay,
+  cacNgayCoDuLieu,
+  docHeSo,
+  lyDoChuaTinhVuot,
+  quyVuotNgay,
+  type DongLuongQlNt,
+  type DongThuongThang,
+} from '../core/thuong-vuot-thung';
 import { tongThuongThang } from '../core/chot-thuong-thang';
 import { laNgayYmdHopLe } from '../core/tong-hop-ngay';
 import { duongDanInThuongThang } from '../core/preview-url';
@@ -22,7 +31,13 @@ import {
   useNhaSoCheTrongPhamVi,
 } from '../hooks/use-thuong-vuot';
 import { useBaoCaoNhanCongPermissions } from '../hooks/use-bao-cao-nhan-cong-permissions';
-import { chuoiDongQuyThang, exportThuongVuotNgayToXLSX, exportThuongVuotThangToXLSX } from '../utils/export-thuong-vuot-thang';
+import {
+  chuoiDongQuyThang,
+  exportThuongVuotNgayToXLSX,
+  exportThuongVuotThangToXLSX,
+  tinhQuyGoc,
+  tongLuongQlNt,
+} from '../utils/export-thuong-vuot-thang';
 import ThuongVuotNgayBang from './ThuongVuotNgayBang';
 
 const KI_TOI_DA = 2;
@@ -31,6 +46,24 @@ const td = 'px-3 py-2 text-right tabular-nums whitespace-nowrap';
 const thangHienTai = () => nowTz().format('YYYY-MM');
 const homNay = () => nowTz().format('YYYY-MM-DD');
 const fmt2 = (v: number) => formatNumberVN(v, { maxFractionDigits: 2 });
+/** Số thùng quy đổi: 1 chữ số thập phân. */
+const fmt1 = (v: number) => formatNumberVN(v, { maxFractionDigits: 1 });
+
+/** Badge «QL» / «NT» của khối Quản lý · Nhóm trưởng. */
+const BadgeNhomLuong: React.FC<{ d: DongLuongQlNt }> = ({ d }) => {
+  const { t } = useTranslation();
+  return (
+    <span
+      title={t(`baoCaoNhanCong.vuot.nhomLuong_${d.nhomLuong}`)}
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-md border px-1.5 text-caption font-semibold',
+        getStatusBadgeClass(d.nhomLuong === 'quan_ly' ? 'info' : 'waiting')
+      )}
+    >
+      {t(`baoCaoNhanCong.vuot.nhomLuongNgan_${d.nhomLuong}`)}
+    </span>
+  );
+};
 
 /** Ô Ki: gõ «0,95» rồi rời ô / Enter mới lưu; trống = về 1. */
 const OKi: React.FC<{ dong: DongThuongThang; disabled: boolean; onLuu: (ki: number | null) => void }> = ({ dong, disabled, onLuu }) => {
@@ -94,7 +127,7 @@ const ThuongVuotThangTab: React.FC = () => {
 
   const { canUpdate, canAdmin, canChotThuongThang, canMoChotThuongThang } = useBaoCaoNhanCongPermissions();
   const bang = useBangThuongThang(idChiNhanh, thang, scope);
-  const { ds, chot, caiDat } = bang;
+  const { ds, dsQlNt, chot, caiDat } = bang;
   const daChot = chot != null;
   const coQuyenKi = (canUpdate || canAdmin) && !daChot;
   const luuKi = useLuuHeSoLoiThang();
@@ -105,7 +138,24 @@ const ThuongVuotThangTab: React.FC = () => {
   const [moRong, setMoRong] = useState<string | null>(null);
 
   const tong = useMemo(() => tongThuongThang(ds), [ds]);
+  /** Cột «Số thùng» chỉ có nghĩa khi hệ số nhân thẳng số thùng từng người (cách tính `nhan_thang`). */
+  const hienSoThung = bang.nhanThang;
+  /** Số cột bảng tháng desktop (colSpan dòng chi tiết / khối QL · NT). */
+  const soCot = hienSoThung ? 12 : 11;
+  const tongQl = useMemo(() => tongLuongQlNt(dsQlNt), [dsQlNt]);
   const dsNgay = useMemo(() => bangThuongNgay(ds, ngay), [ds, ngay]);
+  const nhanThangNgay = bang.caiDatNgay(ngay).cachTinh === 'nhan_thang';
+  /** Quỹ gốc (trước hệ số) cho dòng quỹ khi nhân thẳng; tháng đã chốt không có KPI → null. */
+  const quyGocThang = useMemo(
+    () => (bang.nhanThang ? tinhQuyGoc(cacNgayCoDuLieu(ds), bang.kpiTheoNgay, bang.caiDatNgay) : null),
+    [bang.nhanThang, ds, bang.kpiTheoNgay, bang.caiDatNgay]
+  );
+  /** Σ tiền (trước Ki) của mọi người theo ngày — «sau hệ số» ở mô tả quỹ ngày nhân thẳng. */
+  const tienTheoNgay = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const d of ds) for (const n of d.ngay) m.set(n.ngay, (m.get(n.ngay) ?? 0) + n.tien);
+    return m;
+  }, [ds]);
   /** Xem ngày → cài đặt hiệu lực ngày đó; xem tháng → mốc hiện hành của tháng. */
   const caiDatGhiChu = xemNgay ? bang.caiDatNgay(ngay) : caiDat;
   /** Sang chế độ Ngày: tháng đang xem có hôm nay → hôm nay, không thì ngày cuối có dữ liệu. */
@@ -130,13 +180,16 @@ const ThuongVuotThangTab: React.FC = () => {
       quy.nsTyLe == null
         ? '—'
         : String(quy.datNs ? Math.max(Math.round(quy.nsTyLe), Math.ceil(cdNgay.nguongPct)) : Math.floor(quy.nsTyLe));
-    return t(quy.datNs ? 'baoCaoNhanCong.vuot.quyNgayDat' : 'baoCaoNhanCong.vuot.quyNgayKhongDat', {
+    const moTa = t(quy.datNs ? 'baoCaoNhanCong.vuot.quyNgayDat' : 'baoCaoNhanCong.vuot.quyNgayKhongDat', {
       vuot: formatNumberVN(quy.thungVuot, { maxFractionDigits: 2 }),
       donGia: formatNumberVN(cdNgay.donGia),
       tien: formatNumberVN(quy.quy),
       ns,
       nguong: formatNumberVN(cdNgay.nguongPct, { maxFractionDigits: 2 }),
     });
+    // Nhân thẳng: hệ số nhân vào từng người nên tổng chi > quỹ — ghi thêm số thật chi ra.
+    if (!quy.datNs || cdNgay.cachTinh !== 'nhan_thang') return moTa;
+    return `${moTa} · ${t('baoCaoNhanCong.vuot.quyNgaySauHeSo', { tongChi: formatNumberVN(Math.round(tienTheoNgay.get(ngay) ?? 0)) })}`;
   };
   const isLoading = dangTaiNha || bang.isLoading;
   const thangHienThi = `${thang.slice(5, 7)}/${thang.slice(0, 4)}`;
@@ -177,7 +230,12 @@ const ThuongVuotThangTab: React.FC = () => {
           {dsNgay.length === 0 ? (
             <EmptyState title={t('baoCaoNhanCong.vuot.ngayTrong')} />
           ) : (
-            <ThuongVuotNgayBang ds={dsNgay} isMobile={isMobile} isFetching={bang.isFetching} />
+            <ThuongVuotNgayBang
+              ds={dsNgay}
+              isMobile={isMobile}
+              isFetching={bang.isFetching}
+              hienSoThung={nhanThangNgay}
+            />
           )}
         </div>
       );
@@ -219,6 +277,7 @@ const ThuongVuotThangTab: React.FC = () => {
                   {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(d.tienTc))}
                   {o(t('baoCaoNhanCong.vuot.colSoNgay'), String(d.soNgay))}
                   {o(t('baoCaoNhanCong.vuot.colGioTinh'), fmt2(d.gioCong))}
+                  {hienSoThung && o(t('baoCaoNhanCong.vuot.colSoThung'), fmt1(d.thungVuotQuyDoi))}
                   {o(t('baoCaoNhanCong.vuot.colTruocKi'), formatNumberVN(Math.round(d.tienTruocKi)))}
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-2 text-sm font-semibold">
@@ -270,9 +329,58 @@ const ThuongVuotThangTab: React.FC = () => {
               {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(tong.tienTc))}
               {o(t('baoCaoNhanCong.vuot.colTongThuNhap'), formatNumberVN(tong.tongThuNhap))}
               {o(t('baoCaoNhanCong.vuot.colGioTinh'), fmt2(tong.gio))}
+              {hienSoThung && o(t('baoCaoNhanCong.vuot.colSoThung'), fmt1(tong.thung))}
               {o(t('baoCaoNhanCong.vuot.colTruocKi'), formatNumberVN(Math.round(tong.truocKi)))}
             </div>
           </div>
+          {dsQlNt.length > 0 && (
+            <>
+              <h3 className="m-0 mt-2 text-caption sm:text-xs font-semibold uppercase tracking-wide text-primary">{t('baoCaoNhanCong.vuot.khoiQlNt')}</h3>
+              {dsQlNt.map((d, i) => (
+                <div key={d.khoa} className="bg-card rounded-xl border p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold">
+                        <span className="truncate">
+                          {i + 1}. {d.ho_ten}
+                        </span>
+                        <BadgeNhomLuong d={d} />
+                      </span>
+                      {d.vi_tri && <span className="block text-caption text-muted-foreground">{d.vi_tri}</span>}
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{formatNumberVN(d.tong)}</span>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    {o(t('baoCaoNhanCong.vuot.colLuong'), formatNumberVN(d.luong))}
+                    {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(d.tienTc))}
+                    {o(t('baoCaoNhanCong.vuot.colSoNgay'), String(d.soNgay))}
+                    {o(t('baoCaoNhanCong.vuot.colGioCong'), fmt2(d.gioLam))}
+                    {o(t('baoCaoNhanCong.vuot.colGioTc'), fmt2(d.gioTc))}
+                  </div>
+                </div>
+              ))}
+              <div className="rounded-xl border bg-muted/60 p-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold">{t('baoCaoNhanCong.vuot.congQlNt')}</span>
+                  <span className="text-sm font-semibold tabular-nums">{formatNumberVN(tongQl.tong)}</span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  {o(t('baoCaoNhanCong.vuot.colLuong'), formatNumberVN(tongQl.luong))}
+                  {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(tongQl.tienTc))}
+                </div>
+              </div>
+              <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">{t('baoCaoNhanCong.vuot.tongCongTatCa')}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">{formatNumberVN(tong.tongThuNhap + tongQl.tong)}</span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  {o(t('baoCaoNhanCong.vuot.colLuong'), formatNumberVN(tong.luong + tongQl.luong))}
+                  {o(t('baoCaoNhanCong.vuot.colTienTc'), formatNumberVN(tong.tienTc + tongQl.tienTc))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       );
     }
@@ -288,6 +396,11 @@ const ThuongVuotThangTab: React.FC = () => {
               <th className={th}>{t('baoCaoNhanCong.vuot.colTienTc')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colSoNgay')}</th>
               <th className={th}>{t('baoCaoNhanCong.vuot.colGioTinh')}</th>
+              {hienSoThung && (
+                <th className={th} title={t('baoCaoNhanCong.vuot.colSoThungHint')}>
+                  {t('baoCaoNhanCong.vuot.colSoThung')}
+                </th>
+              )}
               <th className={th}>{t('baoCaoNhanCong.vuot.colTruocKi')}</th>
               <th className={th} title={t('baoCaoNhanCong.vuot.kiHint')}>{t('baoCaoNhanCong.vuot.colKi')}</th>
               <th className={cn(th, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{t('baoCaoNhanCong.vuot.colThuong')}</th>
@@ -313,6 +426,7 @@ const ThuongVuotThangTab: React.FC = () => {
                     <td className={td}>{formatNumberVN(d.tienTc)}</td>
                     <td className={td}>{d.soNgay}</td>
                     <td className={td}>{fmt2(d.gioCong)}</td>
+                    {hienSoThung && <td className={td}>{fmt1(d.thungVuotQuyDoi)}</td>}
                     <td className={td}>{formatNumberVN(Math.round(d.tienTruocKi))}</td>
                     <td className={td}>
                       <OKi
@@ -327,7 +441,7 @@ const ThuongVuotThangTab: React.FC = () => {
                   {mo && (
                     <tr className="bg-muted/20">
                       <td />
-                      <td colSpan={10} className="px-3 py-2">
+                      <td colSpan={soCot - 1} className="px-3 py-2">
                         <table className="text-xs">
                           <thead className="text-muted-foreground">
                             <tr>
@@ -375,7 +489,8 @@ const ThuongVuotThangTab: React.FC = () => {
               );
             })}
           </tbody>
-          <tfoot>
+          {/* Dòng tổng công nhân để trong tbody (không tfoot) để khối QL · NT nằm ngay dưới nó. */}
+          <tbody>
             <tr className="bg-muted/60 font-semibold">
               <td className="px-3 py-2" />
               <td className="px-3 py-2 sticky left-0 z-[1] bg-muted" colSpan={2}>
@@ -385,12 +500,69 @@ const ThuongVuotThangTab: React.FC = () => {
               <td className={td}>{formatNumberVN(tong.tienTc)}</td>
               <td />
               <td className={td}>{fmt2(tong.gio)}</td>
+              {hienSoThung && <td className={td}>{fmt1(tong.thung)}</td>}
               <td className={td}>{formatNumberVN(Math.round(tong.truocKi))}</td>
               <td />
               <td className={cn(td, 'text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(tong.tien)}</td>
               <td className={td}>{formatNumberVN(tong.tongThuNhap)}</td>
             </tr>
-          </tfoot>
+          </tbody>
+          {dsQlNt.length > 0 && (
+            <>
+              <tbody>
+                <tr>
+                  <td className="px-3 pt-4 pb-1.5 text-left text-caption sm:text-xs font-semibold uppercase tracking-wide text-primary" colSpan={soCot}>
+                    {t('baoCaoNhanCong.vuot.khoiQlNt')}
+                  </td>
+                </tr>
+                {dsQlNt.map((d, i) => (
+                  <tr key={d.khoa} className="border-b border-border/60">
+                    <td className={cn(td, 'text-left text-muted-foreground')}>{i + 1}</td>
+                    <td className="px-3 py-2 sticky left-0 z-[1] bg-card font-medium">{d.ho_ten}</td>
+                    <td className="px-3 py-2 text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <BadgeNhomLuong d={d} />
+                        {d.vi_tri}
+                      </span>
+                    </td>
+                    <td className={td}>{formatNumberVN(d.luong)}</td>
+                    <td className={td}>{formatNumberVN(d.tienTc)}</td>
+                    <td className={td}>{d.soNgay}</td>
+                    <td className={td} title={`${t('baoCaoNhanCong.vuot.colGioCong')}: ${fmt2(d.gioLam)} · ${t('baoCaoNhanCong.vuot.colGioTc')}: ${fmt2(d.gioTc)}`}>
+                      {fmt2(d.gioLam + d.gioTc)}
+                    </td>
+                    {hienSoThung && <td className={cn(td, 'text-muted-foreground')}>—</td>}
+                    <td className={cn(td, 'text-muted-foreground')}>—</td>
+                    <td className={cn(td, 'text-muted-foreground')}>—</td>
+                    <td className={cn(td, 'text-muted-foreground')}>—</td>
+                    <td className={cn(td, 'font-semibold')}>{formatNumberVN(d.tong)}</td>
+                  </tr>
+                ))}
+                <tr className="bg-muted/60 font-semibold">
+                  <td className="px-3 py-2" />
+                  <td className="px-3 py-2 sticky left-0 z-[1] bg-muted" colSpan={2}>
+                    {t('baoCaoNhanCong.vuot.congQlNt')}
+                  </td>
+                  <td className={td}>{formatNumberVN(tongQl.luong)}</td>
+                  <td className={td}>{formatNumberVN(tongQl.tienTc)}</td>
+                  <td colSpan={soCot - 6} />
+                  <td className={td}>{formatNumberVN(tongQl.tong)}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr className="bg-muted font-bold">
+                  <td className="px-3 py-2" />
+                  <td className="px-3 py-2 sticky left-0 z-[1] bg-muted" colSpan={2}>
+                    {t('baoCaoNhanCong.vuot.tongCongTatCa')}
+                  </td>
+                  <td className={td}>{formatNumberVN(tong.luong + tongQl.luong)}</td>
+                  <td className={td}>{formatNumberVN(tong.tienTc + tongQl.tienTc)}</td>
+                  <td colSpan={soCot - 6} />
+                  <td className={td}>{formatNumberVN(tong.tongThuNhap + tongQl.tong)}</td>
+                </tr>
+              </tfoot>
+            </>
+          )}
         </table>
       </div>
     );
@@ -472,8 +644,24 @@ const ThuongVuotThangTab: React.FC = () => {
             disabled={xemNgay ? dsNgay.length === 0 : ds.length === 0}
             onClick={() =>
               void (xemNgay
-                ? exportThuongVuotNgayToXLSX({ ds: dsNgay, ngay, tenNhaSoChe, caiDat: bang.caiDatNgay(ngay) })
-                : exportThuongVuotThangToXLSX({ ds, thang, tenNhaSoChe, caiDat, nhieuDonGia: bang.nhieuDonGia }))
+                ? exportThuongVuotNgayToXLSX({
+                    ds: dsNgay,
+                    ngay,
+                    tenNhaSoChe,
+                    caiDat: bang.caiDatNgay(ngay),
+                    nhanThang: nhanThangNgay,
+                    quyGoc: nhanThangNgay ? tinhQuyGoc([ngay], bang.kpiTheoNgay, bang.caiDatNgay) : null,
+                  })
+                : exportThuongVuotThangToXLSX({
+                    ds,
+                    thang,
+                    tenNhaSoChe,
+                    caiDat,
+                    nhieuDonGia: bang.nhieuDonGia,
+                    nhanThang: bang.nhanThang,
+                    quyGoc: quyGocThang,
+                    dsQlNt,
+                  }))
             }
           >
             <FileSpreadsheet size={14} className="mr-1.5" />
@@ -505,7 +693,7 @@ const ThuongVuotThangTab: React.FC = () => {
       </p>
       {!xemNgay && ds.length > 0 && (
         <p className="shrink-0 m-0 px-4 pt-1 text-caption text-muted-foreground">
-          {chuoiDongQuyThang(tong, caiDat.donGia, bang.nhieuDonGia)}
+          {chuoiDongQuyThang(tong, caiDat.donGia, bang.nhieuDonGia, bang.nhanThang, quyGocThang)}
         </p>
       )}
       <div className="flex-1 min-h-0 overflow-auto p-4">{renderBody()}</div>

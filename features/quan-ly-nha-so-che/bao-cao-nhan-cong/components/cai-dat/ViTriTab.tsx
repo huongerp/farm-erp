@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Edit, Plus, Trash2, X } from 'lucide-react';
 import Button from '../../../../../components/ui/Button';
 import Input from '../../../../../components/ui/Input';
+import Select from '../../../../../components/ui/Select';
 import { useConfirmStore } from '../../../../../store/useConfirmStore';
 import { cn } from '../../../../../lib/utils';
 import { gonTen } from '../../../danh-gia-dau-vao/core/chuan-hoa-ten';
@@ -26,6 +27,7 @@ const ViTriTab: React.FC = () => {
   const [tenSua, setTenSua] = useState('');
   const [dangDungSua, setDangDungSua] = useState(true);
   const [khongThuongSua, setKhongThuongSua] = useState(false);
+  const [nhomLuongSua, setNhomLuongSua] = useState('');
 
   const them = () => {
     const ten = gonTen(tenMoi);
@@ -38,12 +40,17 @@ const ViTriTab: React.FC = () => {
     setTenSua(vt.ten);
     setDangDungSua(vt.dang_dung);
     setKhongThuongSua(!!vt.khong_thuong_vuot);
+    setNhomLuongSua(vt.nhom_luong ?? '');
   };
 
   const luuSua = () => {
     const ten = gonTen(tenSua);
     if (!ten || !dangSua) return;
-    luu.mutate({ id: dangSua, data: { ten, dang_dung: dangDungSua, khong_thuong_vuot: khongThuongSua } }, { onSuccess: () => setDangSua(null) });
+    const nhomLuong = nhomLuongSua === 'quan_ly' || nhomLuongSua === 'nhom_truong' ? nhomLuongSua : null;
+    luu.mutate(
+      { id: dangSua, data: { ten, dang_dung: dangDungSua, khong_thuong_vuot: khongThuongSua, nhom_luong: nhomLuong } },
+      { onSuccess: () => setDangSua(null) }
+    );
   };
 
   const xacNhanXoa = (vt: VarViTriSoChe) =>
@@ -126,6 +133,18 @@ const ViTriTab: React.FC = () => {
                     />
                     {t('baoCaoNhanCong.vuot.khongThuongVuot')}
                   </label>
+                  <div className="w-44" title={t('baoCaoNhanCong.vuot.nhomLuongHint')}>
+                    <Select
+                      label={t('baoCaoNhanCong.vuot.nhomLuong')}
+                      options={[
+                        { value: '', label: t('baoCaoNhanCong.vuot.nhomLuongCongNhan') },
+                        { value: 'nhom_truong', label: t('baoCaoNhanCong.vuot.nhomLuongNhomTruong') },
+                        { value: 'quan_ly', label: t('baoCaoNhanCong.vuot.nhomLuongQuanLy') },
+                      ]}
+                      value={nhomLuongSua}
+                      onChange={(e) => setNhomLuongSua(e.target.value)}
+                    />
+                  </div>
                   <div className="flex items-center gap-1.5">
                     <Button type="button" variant="outline" size="sm" className="h-9" onClick={() => setDangSua(null)}>
                       <X size={14} className="mr-1" />
@@ -154,6 +173,14 @@ const ViTriTab: React.FC = () => {
                       title={t('baoCaoNhanCong.vuot.khongThuongVuotHint')}
                     >
                       {t('baoCaoNhanCong.vuot.khongThuongVuotBadge')}
+                    </span>
+                  )}
+                  {vt.nhom_luong && (
+                    <span
+                      className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-caption text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
+                      title={t('baoCaoNhanCong.vuot.nhomLuongHint')}
+                    >
+                      {t(vt.nhom_luong === 'quan_ly' ? 'baoCaoNhanCong.vuot.nhomLuongQuanLy' : 'baoCaoNhanCong.vuot.nhomLuongNhomTruong')}
                     </span>
                   )}
                 </div>

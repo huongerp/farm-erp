@@ -11,16 +11,36 @@ import { FileSpreadsheet } from 'lucide-react';
 import PhieuInPage from '../../../components/shared/phieu-in/PhieuInPage';
 import { HangKyTen, KhungPhieu, TD_IN, TH_IN } from '../../../components/shared/phieu-in/PhieuInParts';
 import { cn, formatNumberVN, formatYmdToDisplay } from '../../../lib/utils';
-import { bangThuongNgay, chuoiKhoangHeSo, tongBangNgay, type CaiDatThuongVuot, type DongThuongNgay, type DongThuongThang } from './core/thuong-vuot-thung';
+import {
+  bangThuongNgay,
+  cacNgayCoDuLieu,
+  chuoiKhoangHeSo,
+  tongBangNgay,
+  type CaiDatThuongVuot,
+  type DongLuongQlNt,
+  type DongThuongNgay,
+  type DongThuongThang,
+} from './core/thuong-vuot-thung';
 import { laNgayYmdHopLe } from './core/tong-hop-ngay';
 import { tongThuongThang } from './core/chot-thuong-thang';
 import { duongDanInThuongThang } from './core/preview-url';
 import { useBangThuongThang, useNhaSoCheTrongPhamVi } from './hooks/use-thuong-vuot';
-import { chuoiDongQuyThang, exportThuongVuotNgayToXLSX, exportThuongVuotThangToXLSX } from './utils/export-thuong-vuot-thang';
+import {
+  chuoiDongQuyNgay,
+  chuoiDongQuyThang,
+  chuoiViTriQlNt,
+  exportThuongVuotNgayToXLSX,
+  exportThuongVuotThangToXLSX,
+  tinhQuyGoc,
+  tongLuongQlNt,
+  type QuyGoc,
+} from './utils/export-thuong-vuot-thang';
 
 const MAC_DINH = { kho: 'a4', huong: 'ngang', leMm: 10 } as const;
 const MAC_DINH_NGAY = { kho: 'a4', huong: 'doc', leMm: 10 } as const;
 const fmt2 = (v: number) => formatNumberVN(v, { maxFractionDigits: 2 });
+/** Số thùng quy đổi: 1 chữ số thập phân (khớp tab). */
+const fmt1 = (v: number) => formatNumberVN(v, { maxFractionDigits: 1 });
 const so = 'text-right tabular-nums whitespace-nowrap';
 
 export const NoiDungBangThuong: React.FC<{
@@ -30,11 +50,20 @@ export const NoiDungBangThuong: React.FC<{
   caiDat: CaiDatThuongVuot;
   nhieuDonGia: boolean;
   ngayChot: string | null;
-}> = ({ ds, thangHienThi, tenNhaSoChe, caiDat, nhieuDonGia, ngayChot }) => {
+  /** Tháng có ngày «nhân thẳng» → cột «Số thùng», dòng quỹ ghi quỹ gốc + tổng chi. */
+  nhanThang?: boolean;
+  quyGoc?: QuyGoc | null;
+  /** Khối «Quản lý · Nhóm trưởng» (chỉ lương theo giờ) dưới dòng tổng công nhân. */
+  dsQlNt?: readonly DongLuongQlNt[];
+}> = ({ ds, thangHienThi, tenNhaSoChe, caiDat, nhieuDonGia, ngayChot, nhanThang = false, quyGoc = null, dsQlNt = [] }) => {
   const { t } = useTranslation();
   const tong = tongThuongThang(ds);
+  const tongQl = tongLuongQlNt(dsQlNt);
+  /** STT … Tổng + Ký nhận. */
+  const soCot = nhanThang ? 15 : 14;
   const th = cn(TH_IN, 'px-1.5 py-1');
   const td = cn(TD_IN, 'px-1.5 py-1');
+  const gach = cn(td, so, 'text-gray-500');
   return (
     <KhungPhieu
       title={t('baoCaoNhanCong.vuot.inTieuDe', { thang: thangHienThi })}
@@ -49,7 +78,7 @@ export const NoiDungBangThuong: React.FC<{
           donGiaGioTc: formatNumberVN(caiDat.donGiaGioTc),
         })}
       </p>
-      <p className="m-0 mb-2 text-[0.85em] italic text-gray-600">{chuoiDongQuyThang(tong, caiDat.donGia, nhieuDonGia)}</p>
+      <p className="m-0 mb-2 text-[0.85em] italic text-gray-600">{chuoiDongQuyThang(tong, caiDat.donGia, nhieuDonGia, nhanThang, quyGoc)}</p>
       <table className="w-full border-collapse text-[0.9em]">
         <thead>
           <tr>
@@ -60,6 +89,7 @@ export const NoiDungBangThuong: React.FC<{
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colTienTc')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colSoNgay')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colGioTinh')}</th>
+            {nhanThang && <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colSoThung')}</th>}
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colHsChuyen')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colHsNhom')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colTruocKi')}</th>
@@ -79,6 +109,7 @@ export const NoiDungBangThuong: React.FC<{
               <td className={cn(td, so)}>{formatNumberVN(d.tienTc)}</td>
               <td className={cn(td, so)}>{d.soNgay}</td>
               <td className={cn(td, so)}>{fmt2(d.gioCong)}</td>
+              {nhanThang && <td className={cn(td, so)}>{fmt1(d.thungVuotQuyDoi)}</td>}
               <td className={cn(td, so)}>{chuoiKhoangHeSo(d.ngay, 'heSoChuyen', fmt2)}</td>
               <td className={cn(td, so)}>{chuoiKhoangHeSo(d.ngay, 'heSoNhom', fmt2)}</td>
               <td className={cn(td, so)}>{formatNumberVN(Math.round(d.tienTruocKi))}</td>
@@ -97,6 +128,7 @@ export const NoiDungBangThuong: React.FC<{
             <td className={cn(td, so)}>{formatNumberVN(tong.tienTc)}</td>
             <td className={td} />
             <td className={cn(td, so)}>{fmt2(tong.gio)}</td>
+            {nhanThang && <td className={cn(td, so)}>{fmt1(tong.thung)}</td>}
             <td className={td} />
             <td className={td} />
             <td className={cn(td, so)}>{formatNumberVN(Math.round(tong.truocKi))}</td>
@@ -105,6 +137,56 @@ export const NoiDungBangThuong: React.FC<{
             <td className={cn(td, so)}>{formatNumberVN(tong.tongThuNhap)}</td>
             <td className={td} />
           </tr>
+          {dsQlNt.length > 0 && (
+            <>
+              <tr>
+                <td className={cn(td, 'pt-3 font-bold')} colSpan={soCot}>
+                  {t('baoCaoNhanCong.vuot.khoiQlNt')}
+                </td>
+              </tr>
+              {dsQlNt.map((d, i) => (
+                <tr key={d.khoa}>
+                  <td className={cn(td, 'text-center')}>{i + 1}</td>
+                  <td className={cn(td, 'whitespace-nowrap')}>{d.ho_ten}</td>
+                  <td className={td}>{chuoiViTriQlNt(d)}</td>
+                  <td className={cn(td, so)}>{formatNumberVN(d.luong)}</td>
+                  <td className={cn(td, so)}>{formatNumberVN(d.tienTc)}</td>
+                  <td className={cn(td, so)}>{d.soNgay}</td>
+                  <td className={cn(td, so)}>{fmt2(d.gioLam + d.gioTc)}</td>
+                  {nhanThang && <td className={gach}>—</td>}
+                  <td className={gach}>—</td>
+                  <td className={gach}>—</td>
+                  <td className={gach}>—</td>
+                  <td className={gach}>—</td>
+                  <td className={gach}>—</td>
+                  <td className={cn(td, so, 'font-semibold')}>{formatNumberVN(d.tong)}</td>
+                  <td className={td} />
+                </tr>
+              ))}
+              <tr className="font-bold bg-gray-50">
+                <td className={td} />
+                <td className={td} colSpan={2}>
+                  {t('baoCaoNhanCong.vuot.congQlNt')}
+                </td>
+                <td className={cn(td, so)}>{formatNumberVN(tongQl.luong)}</td>
+                <td className={cn(td, so)}>{formatNumberVN(tongQl.tienTc)}</td>
+                <td className={td} colSpan={soCot - 7} />
+                <td className={cn(td, so)}>{formatNumberVN(tongQl.tong)}</td>
+                <td className={td} />
+              </tr>
+              <tr className="font-bold bg-gray-100">
+                <td className={td} />
+                <td className={td} colSpan={2}>
+                  {t('baoCaoNhanCong.vuot.tongCongTatCa')}
+                </td>
+                <td className={cn(td, so)}>{formatNumberVN(tong.luong + tongQl.luong)}</td>
+                <td className={cn(td, so)}>{formatNumberVN(tong.tienTc + tongQl.tienTc)}</td>
+                <td className={td} colSpan={soCot - 7} />
+                <td className={cn(td, so)}>{formatNumberVN(tong.tongThuNhap + tongQl.tong)}</td>
+                <td className={td} />
+              </tr>
+            </>
+          )}
         </tbody>
       </table>
       <HangKyTen
@@ -121,12 +203,14 @@ export const NoiDungBangThuong: React.FC<{
 };
 
 /** Bảng một ngày: đưa công nhân xem lương + tiền TC + thưởng vượt (trước Ki) của ngày đó. */
-const NoiDungBangNgay: React.FC<{ ds: readonly DongThuongNgay[]; ngay: string; tenNhaSoChe: string; caiDat: CaiDatThuongVuot }> = ({
-  ds,
-  ngay,
-  tenNhaSoChe,
-  caiDat,
-}) => {
+const NoiDungBangNgay: React.FC<{
+  ds: readonly DongThuongNgay[];
+  ngay: string;
+  tenNhaSoChe: string;
+  caiDat: CaiDatThuongVuot;
+  quyGoc?: QuyGoc | null;
+}> = ({ ds, ngay, tenNhaSoChe, caiDat, quyGoc = null }) => {
+  const nhanThang = caiDat.cachTinh === 'nhan_thang';
   const { t } = useTranslation();
   const tong = tongBangNgay(ds);
   const th = cn(TH_IN, 'px-1.5 py-1');
@@ -139,13 +223,7 @@ const NoiDungBangNgay: React.FC<{ ds: readonly DongThuongNgay[]; ngay: string; t
           donGiaGioTc: formatNumberVN(caiDat.donGiaGioTc),
         })}
       </p>
-      <p className="m-0 mb-2 text-[0.85em] italic text-gray-600">
-        {t('baoCaoNhanCong.vuot.dongQuyNgay', {
-          thung: formatNumberVN(tong.thung, { maxFractionDigits: 2 }),
-          donGia: formatNumberVN(caiDat.donGia),
-          tien: formatNumberVN(tong.thuong),
-        })}
-      </p>
+      <p className="m-0 mb-2 text-[0.85em] italic text-gray-600">{chuoiDongQuyNgay(tong, caiDat.donGia, nhanThang, quyGoc)}</p>
       <table className="w-full border-collapse text-[0.9em]">
         <thead>
           <tr>
@@ -156,6 +234,7 @@ const NoiDungBangNgay: React.FC<{ ds: readonly DongThuongNgay[]; ngay: string; t
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colGioTc')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colLuong')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colTienTc')}</th>
+            {nhanThang && <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colSoThung')}</th>}
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colThuongNgay')}</th>
             <th className={cn(th, 'text-right')}>{t('baoCaoNhanCong.vuot.colTongThuNhap')}</th>
           </tr>
@@ -170,6 +249,7 @@ const NoiDungBangNgay: React.FC<{ ds: readonly DongThuongNgay[]; ngay: string; t
               <td className={cn(td, so)}>{fmt2(d.gioTc)}</td>
               <td className={cn(td, so)}>{formatNumberVN(d.luong)}</td>
               <td className={cn(td, so)}>{formatNumberVN(d.tienTc)}</td>
+              {nhanThang && <td className={cn(td, so)}>{fmt1(d.thungVuotQuyDoi)}</td>}
               <td className={cn(td, so)}>{formatNumberVN(d.thuong)}</td>
               <td className={cn(td, so, 'font-semibold')}>{formatNumberVN(d.tong)}</td>
             </tr>
@@ -183,6 +263,7 @@ const NoiDungBangNgay: React.FC<{ ds: readonly DongThuongNgay[]; ngay: string; t
             <td className={cn(td, so)}>{fmt2(tong.gioTc)}</td>
             <td className={cn(td, so)}>{formatNumberVN(tong.luong)}</td>
             <td className={cn(td, so)}>{formatNumberVN(tong.tienTc)}</td>
+            {nhanThang && <td className={cn(td, so)}>{fmt1(tong.thung)}</td>}
             <td className={cn(td, so)}>{formatNumberVN(tong.thuong)}</td>
             <td className={cn(td, so)}>{formatNumberVN(tong.tong)}</td>
           </tr>
@@ -208,6 +289,13 @@ const ThuongVuotThangPreviewPage: React.FC = () => {
   const tenNhaSoChe = nha?.label ?? '';
   const dsNgay = useMemo(() => (ngay ? bangThuongNgay(bang.ds, ngay) : []), [bang.ds, ngay]);
   const coDuLieu = ngay ? dsNgay.length > 0 : bang.ds.length > 0;
+  const caiDatIn = ngay ? bang.caiDatNgay(ngay) : bang.caiDat;
+  const nhanThang = ngay ? caiDatIn.cachTinh === 'nhan_thang' : bang.nhanThang;
+  /** Quỹ gốc (trước hệ số) cho dòng quỹ khi nhân thẳng; tháng đã chốt không có KPI → null. */
+  const quyGoc = useMemo(
+    () => (nhanThang ? tinhQuyGoc(ngay ? [ngay] : cacNgayCoDuLieu(bang.ds), bang.kpiTheoNgay, bang.caiDatNgay) : null),
+    [nhanThang, ngay, bang.ds, bang.kpiTheoNgay, bang.caiDatNgay]
+  );
 
   const isLoading = dangTaiNha || bang.isLoading;
   const loi = !thang || (!dangTaiNha && !nha)
@@ -241,17 +329,36 @@ const ThuongVuotThangPreviewPage: React.FC = () => {
                 icon: <FileSpreadsheet size={16} />,
                 onClick: () =>
                   void (ngay
-                    ? exportThuongVuotNgayToXLSX({ ds: dsNgay, ngay, tenNhaSoChe, caiDat: bang.caiDatNgay(ngay) })
-                    : exportThuongVuotThangToXLSX({ ds: bang.ds, thang, tenNhaSoChe, caiDat: bang.caiDat, nhieuDonGia: bang.nhieuDonGia })),
+                    ? exportThuongVuotNgayToXLSX({ ds: dsNgay, ngay, tenNhaSoChe, caiDat: caiDatIn, nhanThang, quyGoc })
+                    : exportThuongVuotThangToXLSX({
+                        ds: bang.ds,
+                        thang,
+                        tenNhaSoChe,
+                        caiDat: bang.caiDat,
+                        nhieuDonGia: bang.nhieuDonGia,
+                        nhanThang,
+                        quyGoc,
+                        dsQlNt: bang.dsQlNt,
+                      })),
               },
             ]
           : undefined
       }
     >
       {ngay
-        ? dsNgay.length > 0 && <NoiDungBangNgay ds={dsNgay} ngay={ngay} tenNhaSoChe={tenNhaSoChe} caiDat={bang.caiDatNgay(ngay)} />
+        ? dsNgay.length > 0 && <NoiDungBangNgay ds={dsNgay} ngay={ngay} tenNhaSoChe={tenNhaSoChe} caiDat={caiDatIn} quyGoc={quyGoc} />
         : bang.ds.length > 0 && (
-            <NoiDungBangThuong ds={bang.ds} thangHienThi={thangHienThi} tenNhaSoChe={tenNhaSoChe} caiDat={bang.caiDat} nhieuDonGia={bang.nhieuDonGia} ngayChot={bang.chot?.tgChot ?? null} />
+            <NoiDungBangThuong
+              ds={bang.ds}
+              thangHienThi={thangHienThi}
+              tenNhaSoChe={tenNhaSoChe}
+              caiDat={bang.caiDat}
+              nhieuDonGia={bang.nhieuDonGia}
+              ngayChot={bang.chot?.tgChot ?? null}
+              nhanThang={nhanThang}
+              quyGoc={quyGoc}
+              dsQlNt={bang.dsQlNt}
+            />
           )}
     </PhieuInPage>
   );

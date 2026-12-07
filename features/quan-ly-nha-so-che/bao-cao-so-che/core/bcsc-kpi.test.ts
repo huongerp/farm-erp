@@ -135,6 +135,13 @@ describe('computeTyLeXuatKhauPct — % Nải + % CP theo kg', () => {
     expect(computeTyLeXuatKhauPct(rows, [])).toBeCloseTo(40, 6);
     expect(computeTyLeXuatKhauPct(rows, null)).toBeCloseTo(40, 6);
   });
+
+  it('mặc định: farm tách «CP lớn» + «CP nhỏ» cho % bằng khi gộp «CP»', () => {
+    const gop = [pc('Nải', 10), pc('CP', 10), pc('Nội địa', 20)];
+    const tach = [pc('Nải', 10), pc('CP lớn', 6), pc('CP nhỏ', 4), pc('Nội địa', 20)];
+    expect(computeTyLeXuatKhauPct(tach)).toBeCloseTo(50, 6);
+    expect(computeTyLeXuatKhauPct(tach)).toBeCloseTo(computeTyLeXuatKhauPct(gop) as number, 6);
+  });
 });
 
 describe('dòng 3 «Số lượng thùng xuất khẩu» — mục tiêu 85%, Đạt từ 80%', () => {

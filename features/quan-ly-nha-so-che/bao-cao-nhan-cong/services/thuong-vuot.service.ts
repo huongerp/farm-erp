@@ -70,6 +70,11 @@ export async function luuMocCaiDatThuongVuot(idChiNhanh: string, tuNgay: string,
       nguong_ns_pct: caiDat.nguongPct,
       don_gia_gio_cong: caiDat.donGiaGioCong,
       don_gia_gio_tc: caiDat.donGiaGioTc,
+      don_gia_gio_cong_ql: caiDat.donGiaGioCongQl,
+      don_gia_gio_tc_ql: caiDat.donGiaGioTcQl,
+      don_gia_gio_cong_nt: caiDat.donGiaGioCongNt,
+      don_gia_gio_tc_nt: caiDat.donGiaGioTcNt,
+      cach_tinh: caiDat.cachTinh,
     },
     { onConflict: 'id_chi_nhanh,tu_ngay' }
   );

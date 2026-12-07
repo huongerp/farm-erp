@@ -3,7 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../../../lib/i18n';
 import { getTodayISO } from '../../../../lib/utils';
-import { tongHopThuongThang, viTriKhongThuongVuot, type CaiDatThuongVuot } from '../core/thuong-vuot-thung';
+import {
+  luongQlNtThang,
+  phanLoaiNhomLuong,
+  tongHopThuongThang,
+  viTriKhongThuongVuot,
+  type CaiDatThuongVuot,
+  type NhomLuong,
+} from '../core/thuong-vuot-thung';
 import { caiDatTaiNgay, mocTrongKhoang, type LichCaiDat } from '../core/lich-cai-dat';
 import { fetchBaoCaoNhanCongKemNvForListQuery } from '../services/bao-cao-nhan-cong-db.service';
 import {
@@ -113,6 +120,12 @@ export function useViTriKhongThuongVuot(): ReadonlySet<string> {
   return useMemo(() => viTriKhongThuongVuot(data ?? []), [data]);
 }
 
+/** Hàm phân loại nhóm lương (QL / NT / null = công nhân) của một vị trí — từ danh mục Vị trí. */
+export function useNhomLuongViTri(): (viTri: string | null | undefined) => NhomLuong | null {
+  const { data } = useViTriSoChe();
+  return useMemo(() => phanLoaiNhomLuong(data ?? []), [data]);
+}
+
 /** Phiếu (kèm tên từng người) của một nhà sơ chế trong tháng "yyyy-mm". */
 export function usePhieuThangThuongVuot(idChiNhanh: string, thang: string, scope: { viewAll: boolean; allowedBranchIds: string[] }, enabled: boolean) {
   return useQuery({
@@ -210,12 +223,18 @@ export function useBangThuongThang(
     const gia = new Set(mocTrongKhoang(lich, `${thang}-01`, ngayCuoiThang(thang)).map((m) => m.caiDat.donGia));
     return gia.size > 1;
   }, [lich, thang, thangHopLe]);
+  /** Trong tháng có ngày tính kiểu «nhân thẳng» (hệ số nhân số thùng từng người, migration 132). */
+  const nhanThang = useMemo(
+    () => thangHopLe && mocTrongKhoang(lich, `${thang}-01`, ngayCuoiThang(thang)).some((m) => m.caiDat.cachTinh === 'nhan_thang'),
+    [lich, thang, thangHopLe]
+  );
   const viTriLoai = useViTriKhongThuongVuot();
+  const nhomLuong = useNhomLuongViTri();
   const chotQ = useChotThang(idChiNhanh, thang, sanSang);
   const chot = chotQ.data ?? null;
   const daChot = chot != null;
-  // Đã chốt thì không cần tải phiếu / Ki để tính lại.
-  const phieuQ = usePhieuThangThuongVuot(idChiNhanh, thang, scope, sanSang && chotQ.isSuccess && !daChot);
+  // Đã chốt thì không cần tải Ki / KPI để tính lại; phiếu vẫn tải vì khối QL · NT luôn tính sống (ảnh chụp không có).
+  const phieuQ = usePhieuThangThuongVuot(idChiNhanh, thang, scope, sanSang && chotQ.isSuccess);
   const kiQ = useHeSoLoiThang(idChiNhanh, thang, sanSang && chotQ.isSuccess && !daChot);
   const kpiQ = useKpiSoChe(
     idChiNhanh,
@@ -225,8 +244,14 @@ export function useBangThuongThang(
   );
 
   const ds = useMemo(
-    () => (chot ? chot.dong : tongHopThuongThang(phieuQ.data ?? [], kpiQ.data ?? new Map(), caiDatNgay, viTriLoai, kiQ.data ?? {})),
-    [chot, phieuQ.data, kpiQ.data, caiDatNgay, viTriLoai, kiQ.data]
+    () =>
+      chot ? chot.dong : tongHopThuongThang(phieuQ.data ?? [], kpiQ.data ?? new Map(), caiDatNgay, viTriLoai, kiQ.data ?? {}, nhomLuong),
+    [chot, phieuQ.data, kpiQ.data, caiDatNgay, viTriLoai, kiQ.data, nhomLuong]
+  );
+  /** Quản lý / nhóm trưởng không có dòng thưởng: chỉ lương theo giờ (mức riêng), luôn tính sống. */
+  const dsQlNt = useMemo(
+    () => luongQlNtThang(phieuQ.data ?? [], caiDatNgay, nhomLuong, new Set(ds.map((d) => d.khoa))),
+    [phieuQ.data, caiDatNgay, nhomLuong, ds]
   );
   const caiDat = useMemo(
     () =>
@@ -237,15 +262,17 @@ export function useBangThuongThang(
   );
   const coNha = idChiNhanh !== '';
   const isLoading =
-    coNha && (chotQ.isPending || dangTaiCaiDat || (!daChot && (phieuQ.isPending || kiQ.isPending || kpiQ.isPending)));
+    coNha && (chotQ.isPending || dangTaiCaiDat || phieuQ.isPending || (!daChot && (kiQ.isPending || kpiQ.isPending)));
   const isError = chotQ.isError || phieuQ.isError || kiQ.isError || kpiQ.isError;
   return {
     ds,
+    dsQlNt,
     chot,
     caiDat,
     /** Cài đặt hiệu lực của từng ngày (quỹ ngày, bảng ngày). Tháng đã chốt → vẫn theo lịch hiện tại cho lương giờ. */
     caiDatNgay,
     nhieuDonGia,
+    nhanThang,
     isLoading,
     isError,
     /** KPI Báo cáo sơ chế theo ngày (chi tiết từng ngày của tab tháng); tháng đã chốt → rỗng. */
@@ -253,8 +280,8 @@ export function useBangThuongThang(
     isFetching: chotQ.isFetching || phieuQ.isFetching || kpiQ.isFetching,
     refetch: () => {
       void chotQ.refetch();
+      void phieuQ.refetch();
       if (!daChot) {
-        void phieuQ.refetch();
         void kiQ.refetch();
         void kpiQ.refetch();
       }

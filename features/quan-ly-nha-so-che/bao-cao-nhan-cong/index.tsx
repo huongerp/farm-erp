@@ -1,18 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { List, CalendarDays, Coins } from 'lucide-react';
+import { List, CalendarDays, Coins, Calculator } from 'lucide-react';
 import TabGroup from '../../../components/ui/TabGroup';
 import DanhSachTab from './components/DanhSachTab';
 import TongHopNgayTab from './components/TongHopNgayTab';
 import ThuongVuotThangTab from './components/ThuongVuotThangTab';
+import LuongKhoanTab from './components/LuongKhoanTab';
 import { useIsMobile } from '../../../lib/hooks/use-is-mobile';
 import { useAuthStore } from '../../../store/useStore';
 
-const VALID_TABS = ['list', 'tong-hop', 'thuong-vuot'] as const;
+const VALID_TABS = ['list', 'tong-hop', 'thuong-vuot', 'luong-khoan'] as const;
 type TabId = (typeof VALID_TABS)[number];
 /** Tab báo cáo chỉ super admin (`is_super_admin`) mới thấy; người khác chỉ có «Danh sách phiếu». */
-const TAB_CHI_SUPER_ADMIN: readonly TabId[] = ['tong-hop', 'thuong-vuot'];
+const TAB_CHI_SUPER_ADMIN: readonly TabId[] = ['tong-hop', 'thuong-vuot', 'luong-khoan'];
 
 const BaoCaoNhanCongPage: React.FC = () => {
   const { t } = useTranslation();
@@ -50,6 +51,7 @@ const BaoCaoNhanCongPage: React.FC = () => {
       { id: 'list', label: t(isMobile ? 'baoCaoNhanCong.tabs.listShort' : 'baoCaoNhanCong.tabs.list'), icon: List },
       { id: 'tong-hop', label: t(isMobile ? 'baoCaoNhanCong.tabs.tongHopShort' : 'baoCaoNhanCong.tabs.tongHop'), icon: CalendarDays },
       { id: 'thuong-vuot', label: t(isMobile ? 'baoCaoNhanCong.tabs.thuongVuotShort' : 'baoCaoNhanCong.tabs.thuongVuot'), icon: Coins },
+      { id: 'luong-khoan', label: t(isMobile ? 'baoCaoNhanCong.tabs.luongKhoanShort' : 'baoCaoNhanCong.tabs.luongKhoan'), icon: Calculator },
     ].filter((tab) => laSuperAdmin || !TAB_CHI_SUPER_ADMIN.includes(tab.id as TabId)),
     [t, isMobile, laSuperAdmin]
   );
@@ -64,6 +66,7 @@ const BaoCaoNhanCongPage: React.FC = () => {
         {tabHienThi === 'list' && <DanhSachTab />}
         {tabHienThi === 'tong-hop' && <TongHopNgayTab />}
         {tabHienThi === 'thuong-vuot' && <ThuongVuotThangTab />}
+        {tabHienThi === 'luong-khoan' && <LuongKhoanTab />}
       </div>
     </div>
   );

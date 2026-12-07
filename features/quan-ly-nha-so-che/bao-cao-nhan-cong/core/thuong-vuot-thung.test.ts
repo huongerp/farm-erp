@@ -12,7 +12,9 @@ import {
   gioTinhThuong,
   khoaNguoi,
   kpiSoCheTuDong,
+  luongQlNtThang,
   lyDoChuaTinhVuot,
+  phanLoaiNhomLuong,
   quyVuotNgay,
   thuongVuotCuaPhieu,
   tongBangNgay,
@@ -118,12 +120,30 @@ describe('hệ số', () => {
     ]);
     expect(cd).toEqual({
       donGia: 1000,
+      cachTinh: 'chia_quy',
       nguongPct: 90,
       heSoChuyen: { TIA_DANH_GIA: 1.2 },
       heSoNhom: { TIA_DANH_GIA: { '2': 1.1 } },
       donGiaGioCong: 0,
       donGiaGioTc: 0,
+      donGiaGioCongQl: 0,
+      donGiaGioTcQl: 0,
+      donGiaGioCongNt: 0,
+      donGiaGioTcNt: 0,
     });
+    expect(
+      caiDatTuDb(
+        {
+          don_gia_vuot: 1000,
+          nguong_ns_pct: 90,
+          don_gia_gio_cong_ql: '50000.00',
+          don_gia_gio_tc_ql: 60_000,
+          don_gia_gio_cong_nt: '40000',
+          don_gia_gio_tc_nt: -5,
+        },
+        []
+      )
+    ).toMatchObject({ donGiaGioCongQl: 50_000, donGiaGioTcQl: 60_000, donGiaGioCongNt: 40_000, donGiaGioTcNt: 0 });
     expect(caiDatTuDb({ don_gia_vuot: '1500.00', nguong_ns_pct: '95' }, []).donGia).toBe(1500);
     expect(caiDatTuDb({ don_gia_vuot: 1000, nguong_ns_pct: 90, don_gia_gio_cong: '30000.00', don_gia_gio_tc: 45000 }, [])).toMatchObject({
       donGiaGioCong: 30_000,
@@ -133,6 +153,8 @@ describe('hệ số', () => {
       donGiaGioCong: 0,
       donGiaGioTc: 0,
     });
+    expect(caiDatTuDb({ don_gia_vuot: 1000, nguong_ns_pct: 90, cach_tinh: 'nhan_thang' }, []).cachTinh).toBe('nhan_thang');
+    expect(caiDatTuDb({ don_gia_vuot: 1000, nguong_ns_pct: 90, cach_tinh: 'la' }, []).cachTinh).toBe('chia_quy');
   });
 });
 
@@ -157,6 +179,27 @@ describe('thuongVuotCuaPhieu', () => {
     expect(tia.nhom[0].tien).toBeCloseTo((15_000 * 11.25) / 26.25);
     expect(xan.nhom[0].tien).toBeCloseTo((15_000 * 15) / 26.25);
     expect(tia.nhom[0].nguoi.map((p) => Math.round(p.tien))).toEqual([4286, 2143]);
+  });
+
+  it('nhân thẳng: thùng vượt chia đều theo giờ rồi × hệ số từng nhóm — tổng vượt quỹ, nhóm hệ số 1 không bị giảm', () => {
+    const r = thuongVuotCuaPhieu(
+      {
+        chi_tiet: [
+          ct('TIA_DANH_GIA', [nv('A', 1), nv('B', 1)], { '1': 1.2 }), // 15h, chuyền 1,2 × nhóm 1,2 = 1,44
+          ct('XAN_NAI', [nv('C', 1)]), // 7,5h × 1
+        ],
+      },
+      KPI_DAT, // 15 thùng vượt × 1.000đ
+      caiDat({ cachTinh: 'nhan_thang', heSoChuyen: { TIA_DANH_GIA: 1.2 } }),
+      KHONG_LOAI
+    );
+    const [tia, xan] = r.chuyen;
+    // Mỗi người 7,5h / 22,5h × 15 thùng = 5 thùng; người tỉa × 1,44 = 7,2 thùng.
+    expect(tia.nhom[0].nguoi.map((p) => p.thungVuotQuyDoi)).toEqual([7.2, 7.2].map((v) => expect.closeTo(v, 9)));
+    expect(xan.nhom[0].nguoi[0].thungVuotQuyDoi).toBeCloseTo(5);
+    expect(xan.nhom[0].nguoi[0].tien).toBeCloseTo(5_000);
+    expect(tia.nhom[0].tien + xan.nhom[0].tien).toBeCloseTo(19_400); // > quỹ 15.000
+    expect(r.quy?.quy).toBe(15_000);
   });
 
   it('nhóm có TC: người không TC vẫn nhận theo giờ công; nhóm trưởng không tính', () => {
@@ -303,6 +346,87 @@ describe('tongHopThuongThang', () => {
       ['2026-11-20', 20_000, 75_000],
     ]);
     expect(ds[0]).toMatchObject({ tien: 30_000, luong: 75_000, tongThuNhap: 105_000 });
+  });
+});
+
+describe('nhóm lương QL / NT', () => {
+  const MUC = caiDat({
+    donGiaGioCong: 25_000,
+    donGiaGioTc: 30_000,
+    donGiaGioCongQl: 50_000,
+    donGiaGioTcQl: 60_000,
+    donGiaGioCongNt: 40_000,
+    donGiaGioTcNt: 45_000,
+  });
+  const ct = (loai: string, nhan_vien: FarmBaoCaoNhanCongNv[]) => ({ loai_chuyen: loai as LoaiChuyen, nhan_vien, he_so_nhom: {} });
+  const phieu = (ngay: string, chi_tiet: ReturnType<typeof ct>[]) => ({ ngay, chi_tiet }) as Parameters<typeof luongQlNtThang>[0][number];
+  const DM = [
+    { ten: 'Quản lý ca', nhom_luong: 'quan_ly' },
+    { ten: 'Nhóm trưởng', nhom_luong: null },
+    { ten: 'NT tỉa', nhom_luong: 'nhom_truong' },
+  ];
+
+  it('phanLoaiNhomLuong: trong danh mục theo nhom_luong (null = công nhân, không đoán); ngoài danh mục đoán theo tên', () => {
+    const loai = phanLoaiNhomLuong(DM);
+    expect(loai('quản lý ca')).toBe('quan_ly');
+    expect(loai('NT Tỉa')).toBe('nhom_truong');
+    expect(loai('Nhóm trưởng')).toBeNull(); // có trong danh mục, nhom_luong null → không đoán theo tên
+    expect(loai('Nhóm trưởng chuyền 2')).toBe('nhom_truong');
+    expect(loai('Quản lý ca đêm')).toBe('quan_ly');
+    expect(loai('QL')).toBe('quan_ly');
+    expect(loai('ql kho')).toBe('quan_ly');
+    expect(loai('Qlkho')).toBeNull();
+    expect(loai('Công nhân')).toBeNull();
+    expect(loai(null)).toBeNull();
+  });
+
+  it('luongQlNtThang: QL 7,5h công + 1h TC → lương 375.000, TC 60.000, tổng 435.000', () => {
+    const [r] = luongQlNtThang(
+      [phieu('2026-12-01', [ct('TIA_DANH_GIA', [nv('Minh', null, { vi_tri: 'QL kho', so_gio_tc: 1 })])])],
+      MUC,
+      phanLoaiNhomLuong([]),
+      new Set()
+    );
+    expect(r).toMatchObject({ nhomLuong: 'quan_ly', soNgay: 1, gioLam: 7.5, gioTc: 1, luong: 375_000, tienTc: 60_000, tong: 435_000 });
+  });
+
+  it('luongQlNtThang: bỏ người đã có dòng thưởng, dòng ngoài 5 chuyền sản xuất và công nhân; QL xếp trước NT', () => {
+    const r = luongQlNtThang(
+      [
+        phieu('2026-12-01', [
+          ct('XAN_NAI', [nv('An', null, { vi_tri: 'Nhóm trưởng chuyền 1' }), nv('Zed', null, { vi_tri: 'Quản lý ca' }), nv('Cúc', 1)]),
+          ct('NGOAI_LE', [nv('Bình', null, { vi_tri: 'Quản lý ca' })]),
+          ct('XAN_NAI', [nv('Dũng', null, { vi_tri: 'Quản lý ca' })]),
+        ]),
+      ],
+      MUC,
+      phanLoaiNhomLuong([]),
+      new Set(['ten:dũng'])
+    );
+    expect(r.map((d) => [d.ho_ten, d.nhomLuong, d.luong])).toEqual([
+      ['Zed', 'quan_ly', 375_000],
+      ['An', 'nhom_truong', 300_000],
+    ]);
+  });
+
+  it('tongHopThuongThang có nhomLuong: nhóm trưởng trong pool thưởng lấy mức NT, công nhân mức thường', () => {
+    const nt = nv('Tâm', 1, { id_nhan_vien: '1', vi_tri: 'Nhóm trưởng chuyền 1', so_gio_tc: 2 });
+    const cn = nv('Hà', 1, { id_nhan_vien: '2' });
+    const ds = tongHopThuongThang(
+      [
+        {
+          ngay: '2026-12-01',
+          chi_tiet: [{ id: 'x', id_bao_cao: 'p', loai_chuyen: 'XAN_NAI', sl_cong_ngay: 0, sl_cong_nua: 0, sl_tang_ca: 0, so_gio_tc: 0, ghi_chu: null, thu_tu: 1, nhan_vien: [nt, cn], he_so_nhom: {} }],
+        },
+      ],
+      new Map(),
+      MUC,
+      KHONG_LOAI,
+      {},
+      phanLoaiNhomLuong([])
+    );
+    expect(ds.find((d) => d.khoa === 'nv:1')).toMatchObject({ luong: 300_000, tienTc: 90_000 });
+    expect(ds.find((d) => d.khoa === 'nv:2')).toMatchObject({ luong: 187_500, tienTc: 0 });
   });
 });
 

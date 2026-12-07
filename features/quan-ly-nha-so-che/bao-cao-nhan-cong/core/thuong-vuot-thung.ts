@@ -24,26 +24,76 @@ export const HE_SO_TOI_DA = 100;
 /** Hệ số nhóm theo khoá "1".."9". */
 export type HeSoNhom = Record<string, number>;
 
+/**
+ * Cách chia thưởng vượt (migration 132, theo mốc cài đặt):
+ * - `chia_quy`: quỹ ngày chia theo giờ × hệ số → tổng thưởng đúng bằng quỹ, hệ số chỉ chia lại.
+ * - `nhan_thang`: thùng vượt chia đều theo giờ rồi nhân hệ số từng người → tổng thưởng vượt quỹ (chị Hương 08/12/2026).
+ */
+export type CachTinhThuongVuot = 'chia_quy' | 'nhan_thang';
+export const CACH_TINH_THUONG_VUOT: readonly CachTinhThuongVuot[] = ['chia_quy', 'nhan_thang'];
+
 export interface CaiDatThuongVuot {
   donGia: number;
+  cachTinh: CachTinhThuongVuot;
   /** % của mục tiêu NS phiếu. */
   nguongPct: number;
   heSoChuyen: Partial<Record<LoaiChuyen, number>>;
   /** Hệ số nhóm mặc định theo chuyền. */
   heSoNhom: Partial<Record<LoaiChuyen, HeSoNhom>>;
-  /** Đơn giá 1 giờ công / 1 giờ tăng ca (đ) — cột Lương, Tiền TC; 0 = chưa cài. */
+  /** Đơn giá 1 giờ công / 1 giờ tăng ca (đ) của công nhân — cột Lương, Tiền TC; 0 = chưa cài. */
   donGiaGioCong: number;
   donGiaGioTc: number;
+  /** Mức giờ riêng của quản lý / nhóm trưởng (migration 133); 0 = chưa cài. */
+  donGiaGioCongQl: number;
+  donGiaGioTcQl: number;
+  donGiaGioCongNt: number;
+  donGiaGioTcNt: number;
 }
 
 export const caiDatThuongVuotMacDinh = (): CaiDatThuongVuot => ({
   donGia: DON_GIA_VUOT_MAC_DINH,
+  cachTinh: 'chia_quy',
   nguongPct: NGUONG_NS_PCT_MAC_DINH,
   heSoChuyen: {},
   heSoNhom: {},
   donGiaGioCong: 0,
   donGiaGioTc: 0,
+  donGiaGioCongQl: 0,
+  donGiaGioTcQl: 0,
+  donGiaGioCongNt: 0,
+  donGiaGioTcNt: 0,
 });
+
+/** Nhóm lương theo vị trí (cột `nhom_luong` danh mục Vị trí, migration 133); null = công nhân. */
+export type NhomLuong = 'quan_ly' | 'nhom_truong';
+export const NHOM_LUONG: readonly NhomLuong[] = ['quan_ly', 'nhom_truong'];
+
+/** Mức lương giờ công / giờ TC theo nhóm lương (null = công nhân). */
+export function donGiaGioTheoNhom(cd: CaiDatThuongVuot, nhom: NhomLuong | null): { cong: number; tc: number } {
+  if (nhom === 'quan_ly') return { cong: cd.donGiaGioCongQl, tc: cd.donGiaGioTcQl };
+  if (nhom === 'nhom_truong') return { cong: cd.donGiaGioCongNt, tc: cd.donGiaGioTcNt };
+  return { cong: cd.donGiaGioCong, tc: cd.donGiaGioTc };
+}
+
+const laNhomLuong = (v: unknown): v is NhomLuong => (NHOM_LUONG as readonly unknown[]).includes(v);
+
+/**
+ * Hàm phân loại nhóm lương của một vị trí: có trong danh mục → theo `nhom_luong` (null = công nhân, không đoán);
+ * vị trí gõ tay ngoài danh mục → đoán theo tên («nhóm trưởng» → NT; «quản lý» / «QL …» → QL).
+ */
+export function phanLoaiNhomLuong(
+  danhMuc: readonly { ten: string; nhom_luong?: string | null }[]
+): (viTri: string | null | undefined) => NhomLuong | null {
+  const theoTen = new Map(danhMuc.map((v) => [khoaTen(v.ten).normalize('NFC'), laNhomLuong(v.nhom_luong) ? v.nhom_luong : null]));
+  return (viTri) => {
+    const k = khoaTen(viTri).normalize('NFC');
+    if (k === '') return null;
+    if (theoTen.has(k)) return theoTen.get(k) ?? null;
+    if (k.includes('nhóm trưởng')) return 'nhom_truong';
+    if (k.includes('quản lý') || k === 'ql' || k.startsWith('ql ')) return 'quan_ly';
+    return null;
+  };
+}
 
 const soHopLe = (v: unknown, min: number, max: number): number | null => {
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v.trim().replace(',', '.')) : v;
@@ -87,6 +137,11 @@ export function caiDatTuDb(
         nguong_ns_pct: number | string;
         don_gia_gio_cong?: number | string | null;
         don_gia_gio_tc?: number | string | null;
+        don_gia_gio_cong_ql?: number | string | null;
+        don_gia_gio_tc_ql?: number | string | null;
+        don_gia_gio_cong_nt?: number | string | null;
+        don_gia_gio_tc_nt?: number | string | null;
+        cach_tinh?: string | null;
       }
     | null
     | undefined,
@@ -98,6 +153,11 @@ export function caiDatTuDb(
   kq.nguongPct = nguong != null && nguong > 0 ? nguong : NGUONG_NS_PCT_MAC_DINH;
   kq.donGiaGioCong = soHopLe(caiDat?.don_gia_gio_cong, 0, Number.MAX_SAFE_INTEGER) ?? 0;
   kq.donGiaGioTc = soHopLe(caiDat?.don_gia_gio_tc, 0, Number.MAX_SAFE_INTEGER) ?? 0;
+  kq.donGiaGioCongQl = soHopLe(caiDat?.don_gia_gio_cong_ql, 0, Number.MAX_SAFE_INTEGER) ?? 0;
+  kq.donGiaGioTcQl = soHopLe(caiDat?.don_gia_gio_tc_ql, 0, Number.MAX_SAFE_INTEGER) ?? 0;
+  kq.donGiaGioCongNt = soHopLe(caiDat?.don_gia_gio_cong_nt, 0, Number.MAX_SAFE_INTEGER) ?? 0;
+  kq.donGiaGioTcNt = soHopLe(caiDat?.don_gia_gio_tc_nt, 0, Number.MAX_SAFE_INTEGER) ?? 0;
+  kq.cachTinh = caiDat?.cach_tinh === 'nhan_thang' ? 'nhan_thang' : 'chia_quy';
   const laChuyen = (s: string): s is LoaiChuyen => (CHUYEN_PRODUCTION_CODES as readonly string[]).includes(s);
   for (const r of heSo) {
     const hs = docHeSo(r.he_so);
@@ -242,7 +302,7 @@ export interface NhomThuongVuot<T extends DongNvVuot = DongNvVuot> {
   heSoChuyen: number;
   heSoNhom: number;
   nhomTuPhieu: boolean;
-  /** gio × hệ số chuyền × hệ số nhóm — phần của nhóm trong quỹ ngày. */
+  /** gio × hệ số chuyền × hệ số nhóm — trọng số của nhóm khi chia quỹ ngày. */
   trongSo: number;
   /** Tiền của nhóm (chưa làm tròn); 0 khi quỹ 0 / chưa có quỹ. */
   tien: number;
@@ -267,9 +327,10 @@ export interface ThuongVuotPhieu<T extends DongNvVuot = DongNvVuot> {
 }
 
 /**
- * Thưởng vượt của một phiếu: quỹ ngày (từ Báo cáo sơ chế) chia cho mọi nhóm của 5 chuyền sản xuất theo
- * giờ × hệ số chuyền × hệ số nhóm, rồi trong nhóm chia theo giờ. Bỏ người chưa chia nhóm / không tên /
- * vị trí loại trừ; dòng V và Ngoài lô không tính.
+ * Thưởng vượt của một phiếu, quỹ ngày lấy từ Báo cáo sơ chế, chia cho mọi nhóm của 5 chuyền sản xuất:
+ * - `chia_quy`: nhóm nhận quỹ × (giờ × hệ số) ÷ Σ(giờ × hệ số) → tổng = quỹ;
+ * - `nhan_thang`: nhóm nhận quỹ × giờ ÷ Σ giờ, rồi × hệ số chuyền × hệ số nhóm → tổng > quỹ khi hệ số > 1.
+ * Trong nhóm chia theo giờ. Bỏ người chưa chia nhóm / không tên / vị trí loại trừ; dòng V và Ngoài lô không tính.
  */
 export function thuongVuotCuaPhieu<T extends DongNvVuot>(
   phieu: { chi_tiet?: readonly { loai_chuyen: LoaiChuyen; nhan_vien?: readonly T[] | null; he_so_nhom?: HeSoNhom | null }[] | null },
@@ -296,7 +357,9 @@ export function thuongVuotCuaPhieu<T extends DongNvVuot>(
       });
     return [{ idx, loai_chuyen: ct.loai_chuyen, nhom }];
   });
-  const tongTrongSo = chuyen.reduce((s, c) => s + c.nhom.reduce((s2, g) => s2 + g.trongSo, 0), 0);
+  // Mẫu số: chia quỹ → Σ(giờ × hệ số); nhân thẳng → Σ giờ (phần thùng chia đều theo giờ rồi mới nhân hệ số).
+  const nhanThang = caiDat.cachTinh === 'nhan_thang';
+  const tongTrongSo = chuyen.reduce((s, c) => s + c.nhom.reduce((s2, g) => s2 + (nhanThang ? g.gioCong : g.trongSo), 0), 0);
   const tienQuy = quy?.quy ?? 0;
   const donGia = caiDat.donGia > 0 ? caiDat.donGia : 0;
   return {
@@ -397,13 +460,15 @@ export function luongTcTuNgay(ngay: readonly NgayThuongVuot[]): { luong: number;
  * Bảng thưởng vượt tháng của một nhà sơ chế: mỗi công nhân một dòng, gộp qua các ngày/chuyền.
  * `heSoLoi` theo khoá người; thiếu = 1. Người có tên trong nhóm nhưng thưởng 0 vẫn có dòng (để thấy đã tính).
  * `caiDat` là một bộ dùng cho cả tháng, hoặc hàm trả cài đặt hiệu lực của từng ngày (mốc «áp dụng từ ngày»).
+ * `nhomLuong` (nếu có): người thuộc nhóm QL / NT trong pool thưởng thì lương giờ theo mức riêng của nhóm.
  */
 export function tongHopThuongThang(
   phieus: readonly PhieuVuot[],
   kpiTheoNgay: ReadonlyMap<string, KpiSoCheNgay>,
   caiDat: CaiDatThuongVuot | ((ngay: string) => CaiDatThuongVuot),
   viTriLoai: ReadonlySet<string>,
-  heSoLoi: Readonly<Record<string, number>> = {}
+  heSoLoi: Readonly<Record<string, number>> = {},
+  nhomLuong?: (viTri: string | null | undefined) => NhomLuong | null
 ): DongThuongThang[] {
   const theoNguoi = new Map<string, DongThuongThang & { _ngay: Set<string>; _ngayGanNhat: string }>();
   for (const phieu of [...phieus].sort((a, b) => a.ngay.localeCompare(b.ngay))) {
@@ -447,6 +512,7 @@ export function tongHopThuongThang(
           d.tienTruocKi += p.tien;
           const gioLam = num(p.nv.so_gio_cong);
           const gioTc = num(p.nv.so_gio_tc);
+          const mucGio = donGiaGioTheoNhom(cd, nhomLuong?.(p.nv.vi_tri) ?? null);
           d.ngay.push({
             ngay: phieu.ngay,
             loai_chuyen: c.loai_chuyen,
@@ -458,8 +524,8 @@ export function tongHopThuongThang(
             heSoNhom: g.heSoNhom,
             gioLam,
             gioTc,
-            luong: gioLam * cd.donGiaGioCong,
-            tienTc: gioTc * cd.donGiaGioTc,
+            luong: gioLam * mucGio.cong,
+            tienTc: gioTc * mucGio.tc,
           });
         }
       }
@@ -479,6 +545,89 @@ export function tongHopThuongThang(
     const { luong, tienTc } = luongTcTuNgay(d.ngay);
     return { ...d, tien, luong, tienTc, tongThuNhap: luong + tienTc + tien };
   });
+}
+
+export interface DongLuongQlNt {
+  khoa: string;
+  ho_ten: string;
+  id_nhan_vien: string | null;
+  /** Vị trí / nhóm lương ở ngày gần nhất. */
+  vi_tri: string | null;
+  nhomLuong: NhomLuong;
+  soNgay: number;
+  gioLam: number;
+  gioTc: number;
+  /** Đã làm tròn đồng. */
+  luong: number;
+  tienTc: number;
+  tong: number;
+}
+
+/**
+ * Lương theo giờ của quản lý / nhóm trưởng KHÔNG có dòng ở bảng thưởng (`khoaDaCo`): duyệt 5 chuyền sản xuất
+ * (bỏ V, Ngoài lô), người có tên và vị trí thuộc nhóm lương QL / NT; lương = giờ × mức của nhóm theo mốc của ngày đó.
+ */
+export function luongQlNtThang(
+  phieus: readonly PhieuVuot[],
+  caiDat: CaiDatThuongVuot | ((ngay: string) => CaiDatThuongVuot),
+  nhomLuong: (viTri: string | null | undefined) => NhomLuong | null,
+  khoaDaCo: ReadonlySet<string>
+): DongLuongQlNt[] {
+  type Tam = Omit<DongLuongQlNt, 'tong'> & { _ngay: Set<string>; _ngayGanNhat: string };
+  const theoNguoi = new Map<string, Tam>();
+  for (const phieu of [...phieus].sort((a, b) => a.ngay.localeCompare(b.ngay))) {
+    const cd = typeof caiDat === 'function' ? caiDat(phieu.ngay) : caiDat;
+    for (const ct of phieu.chi_tiet ?? []) {
+      if (!(CHUYEN_PRODUCTION_CODES as readonly string[]).includes(ct.loai_chuyen)) continue;
+      for (const nv of ct.nhan_vien ?? []) {
+        const ten = gonTen(nv.ho_ten);
+        const nhom = nhomLuong(nv.vi_tri);
+        if (ten == null || nhom == null) continue;
+        const khoa = khoaNguoi(nv);
+        if (khoaDaCo.has(khoa)) continue;
+        let d = theoNguoi.get(khoa);
+        if (!d) {
+          d = {
+            khoa,
+            ho_ten: ten,
+            id_nhan_vien: nv.id_nhan_vien != null ? String(nv.id_nhan_vien) : null,
+            vi_tri: nv.vi_tri,
+            nhomLuong: nhom,
+            soNgay: 0,
+            gioLam: 0,
+            gioTc: 0,
+            luong: 0,
+            tienTc: 0,
+            _ngay: new Set(),
+            _ngayGanNhat: '',
+          };
+          theoNguoi.set(khoa, d);
+        }
+        if (phieu.ngay >= d._ngayGanNhat) {
+          d._ngayGanNhat = phieu.ngay;
+          d.ho_ten = ten;
+          d.vi_tri = nv.vi_tri;
+          d.nhomLuong = nhom;
+        }
+        const gioLam = num(nv.so_gio_cong);
+        const gioTc = num(nv.so_gio_tc);
+        if (gioLam + gioTc > 0) d._ngay.add(phieu.ngay);
+        const muc = donGiaGioTheoNhom(cd, nhom);
+        d.gioLam += gioLam;
+        d.gioTc += gioTc;
+        d.luong += gioLam * muc.cong;
+        d.tienTc += gioTc * muc.tc;
+      }
+    }
+  }
+  const thuTuNhom = (n: NhomLuong) => NHOM_LUONG.indexOf(n);
+  return [...theoNguoi.values()]
+    .map(({ _ngay, _ngayGanNhat: _bo, ...d }) => {
+      const luong = Math.round(d.luong);
+      const tienTc = Math.round(d.tienTc);
+      return { ...d, soNgay: _ngay.size, luong, tienTc, tong: luong + tienTc };
+    })
+    .sort((a, b) => thuTuNhom(a.nhomLuong) - thuTuNhom(b.nhomLuong) || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
 }
 
 /** Sai số dấu phẩy động bỏ qua khi lấy phần nguyên (7000 tính ra 6999,9999999 vẫn là 7000). */

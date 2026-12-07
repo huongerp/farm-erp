@@ -59,7 +59,7 @@ const ROW_NV = 'id,id_bcnc_ct,id_nhan_vien,ho_ten,vi_tri,so_nhom,cham_cong,so_gi
 
 const ROW_DM_NV = 'id,id_nv,id_chi_nhanh,ho_ten,vi_tri,so_nhom,loai_chuyen,dang_dung,thu_tu';
 
-const ROW_DM_VT = 'id,ten,dang_dung,thu_tu,khong_thuong_vuot';
+const ROW_DM_VT = 'id,ten,dang_dung,thu_tu,khong_thuong_vuot,nhom_luong';
 
 function parseIdToInt8(id: string | null | undefined): number | null {
   if (id == null || id === '') return null;
@@ -167,6 +167,7 @@ interface DbRowDmVt {
   dang_dung: boolean;
   thu_tu: number | null;
   khong_thuong_vuot?: boolean | null;
+  nhom_luong?: string | null;
 }
 
 function nvRowToModel(row: DbRowNv): FarmBaoCaoNhanCongNv {
@@ -210,6 +211,7 @@ function dmVtRowToModel(row: DbRowDmVt): VarViTriSoChe {
     dang_dung: !!row.dang_dung,
     thu_tu: row.thu_tu ?? 0,
     khong_thuong_vuot: !!row.khong_thuong_vuot,
+    nhom_luong: row.nhom_luong === 'quan_ly' || row.nhom_luong === 'nhom_truong' ? row.nhom_luong : null,
   };
 }
 
@@ -632,12 +634,13 @@ async function thuTuViTriMoiNhatDb(): Promise<number> {
 
 export async function luuViTriSoCheDb(
   id: string | null,
-  data: { ten: string; dang_dung: boolean; khong_thuong_vuot?: boolean }
+  data: { ten: string; dang_dung: boolean; khong_thuong_vuot?: boolean; nhom_luong?: 'quan_ly' | 'nhom_truong' | null }
 ): Promise<void> {
   const body = {
     ten: gonTen(data.ten) ?? '',
     dang_dung: data.dang_dung,
     ...(data.khong_thuong_vuot !== undefined ? { khong_thuong_vuot: data.khong_thuong_vuot } : {}),
+    ...(data.nhom_luong !== undefined ? { nhom_luong: data.nhom_luong } : {}),
   };
   if (id) {
     const { error } = await db.from(TABLE_DM_VT).update(body).eq('id', Number(id));

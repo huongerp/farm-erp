@@ -66,14 +66,14 @@ export function computeKpiPhanTramChenhLech(thucTe: number, mucTieu: number): nu
  * Phẩm cấp mặc định tính vào «Số lượng thùng xuất khẩu» khi farm chưa cài danh sách riêng
  * (`fp_var_bcsc_kpi_muc_tieu.pham_cap_xuat_khau`, migration 121).
  */
-export const BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH: readonly string[] = ['Nải', 'CP'];
+export const BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH: readonly string[] = ['Nải', 'CP', 'CP lớn', 'CP nhỏ'];
 
 /** Chuẩn hoá tên phẩm cấp để so khớp: NFC, bỏ khoảng trắng hai đầu, chữ thường («18KG» = «18kg»). */
 export function chuanHoaTenPhamCap(ten: string | null | undefined): string {
   return String(ten ?? '').normalize('NFC').trim().toLowerCase();
 }
 
-/** Danh sách cài đặt → tập tên đã chuẩn hoá; null / rỗng → mặc định Nải + CP. */
+/** Danh sách cài đặt → tập tên đã chuẩn hoá; null / rỗng → mặc định Nải + CP + CP lớn + CP nhỏ. */
 function tapPhamCapXuatKhau(danhSach: readonly string[] | null | undefined): Set<string> {
   const ten = (danhSach ?? []).map(chuanHoaTenPhamCap).filter(Boolean);
   return new Set(ten.length > 0 ? ten : BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH.map(chuanHoaTenPhamCap));
@@ -84,7 +84,7 @@ type PhamCapRowNguon = Pick<PhamCapRowFormValues, 'ten_pham_cap' | 'so_thung' | 
 
 /**
  * Thực tế KPI hàng 3 «Số lượng thùng xuất khẩu» = tổng cột «Tỷ lệ %» (theo kg) của các phẩm cấp trong
- * `phamCapXuatKhau` (cài đặt farm × ngày; null = mặc định Nải + CP). Chưa có kg nào → null.
+ * `phamCapXuatKhau` (cài đặt farm × ngày; null = mặc định Nải + CP + CP lớn + CP nhỏ). Chưa có kg nào → null.
  */
 export function computeTyLeXuatKhauPct(
   rows: readonly PhamCapRowNguon[] | null | undefined,

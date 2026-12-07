@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Briefcase, Coins, Settings } from 'lucide-react';
+import { Briefcase, Calculator, Coins, Settings } from 'lucide-react';
 import GenericDrawer from '../../../../../components/shared/GenericDrawer';
 import TabGroup from '../../../../../components/ui/TabGroup';
 import Button from '../../../../../components/ui/Button';
 import { DIALOG_SIZE } from '../../../../../lib/dialog-sizes';
 import ViTriTab from './ViTriTab';
 import HeSoThuongVuotTab from './HeSoThuongVuotTab';
+import DonGiaKhoanTab from './DonGiaKhoanTab';
 
-export type TabCaiDat = 'vi-tri' | 'he-so-vuot';
+export type TabCaiDat = 'vi-tri' | 'he-so-vuot' | 'don-gia-khoan';
 
 interface Props {
   onClose: () => void;
@@ -39,12 +40,14 @@ const CaiDatDialog: React.FC<Props> = ({ onClose }) => {
           tabs={[
             { id: 'vi-tri', label: t('baoCaoNhanCong.caiDat.tabViTri'), icon: Briefcase },
             { id: 'he-so-vuot', label: t('baoCaoNhanCong.vuot.tabCaiDat'), icon: Coins },
+            { id: 'don-gia-khoan', label: t('baoCaoNhanCong.khoan.tabCaiDat'), icon: Calculator },
           ]}
           activeTab={tab}
           onChange={(id) => setTab(id as TabCaiDat)}
         />
         {tab === 'vi-tri' && <ViTriTab />}
         {tab === 'he-so-vuot' && <HeSoThuongVuotTab />}
+        {tab === 'don-gia-khoan' && <DonGiaKhoanTab />}
       </div>
     </GenericDrawer>
   );

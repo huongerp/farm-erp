@@ -6,7 +6,7 @@ import Input from '../../../../../components/ui/Input';
 import Select from '../../../../../components/ui/Select';
 import { CHUYEN_PRODUCTION_CODES, type LoaiChuyen } from '../../core/types';
 import { SO_NHOM_TOI_DA } from '../../core/tong-hop-nhom';
-import { docHeSo, type CaiDatThuongVuot } from '../../core/thuong-vuot-thung';
+import { CACH_TINH_THUONG_VUOT, docHeSo, type CachTinhThuongVuot, type CaiDatThuongVuot } from '../../core/thuong-vuot-thung';
 import { caiDatTaiNgay, heSoThat, mocKeTiep, mocTaiNgay, TU_NGAY_TU_DAU } from '../../core/lich-cai-dat';
 import {
   useLichCaiDatThuongVuot,
@@ -28,11 +28,21 @@ function ngayTruoc(ymd: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Ô đang gõ của cả bảng: khoá "donGia" | "nguong" | "gioCong" | "gioTc" | "<chuyền>|0" (hệ số chuyền) | "<chuyền>|<nhóm>". */
+/** Ô đang gõ của cả bảng: khoá "donGia" | "nguong" | "gioCong" | "gioTc" | "gioCongQl" | "gioTcQl" | "gioCongNt" | "gioTcNt" | "cachTinh" | "<chuyền>|0" (hệ số chuyền) | "<chuyền>|<nhóm>". */
 type Nhap = Record<string, string>;
 
 function caiDatSangNhap(cd: CaiDatThuongVuot): Nhap {
-  const out: Nhap = { donGia: hienSo(cd.donGia), nguong: hienSo(cd.nguongPct), gioCong: hienSo(cd.donGiaGioCong), gioTc: hienSo(cd.donGiaGioTc) };
+  const out: Nhap = {
+    donGia: hienSo(cd.donGia),
+    nguong: hienSo(cd.nguongPct),
+    gioCong: hienSo(cd.donGiaGioCong),
+    gioTc: hienSo(cd.donGiaGioTc),
+    gioCongQl: hienSo(cd.donGiaGioCongQl),
+    gioTcQl: hienSo(cd.donGiaGioTcQl),
+    gioCongNt: hienSo(cd.donGiaGioCongNt),
+    gioTcNt: hienSo(cd.donGiaGioTcNt),
+    cachTinh: cd.cachTinh,
+  };
   for (const loai of CHUYEN_PRODUCTION_CODES) {
     out[`${loai}|0`] = hienSo(cd.heSoChuyen[loai]);
     for (const n of NHOM) out[`${loai}|${n}`] = hienSo(cd.heSoNhom[loai]?.[String(n)]);
@@ -55,8 +65,33 @@ function nhapSangCaiDat(nhap: Nhap): CaiDatThuongVuot | null {
   if (!Number.isFinite(nguong) || nguong <= 0 || nguong > 200) return null;
   const donGiaGioCong = docTien(nhap.gioCong, true);
   const donGiaGioTc = docTien(nhap.gioTc, true);
-  if (donGiaGioCong == null || donGiaGioTc == null) return null;
-  const kq: CaiDatThuongVuot = { donGia, nguongPct: nguong, heSoChuyen: {}, heSoNhom: {}, donGiaGioCong, donGiaGioTc };
+  const donGiaGioCongQl = docTien(nhap.gioCongQl, true);
+  const donGiaGioTcQl = docTien(nhap.gioTcQl, true);
+  const donGiaGioCongNt = docTien(nhap.gioCongNt, true);
+  const donGiaGioTcNt = docTien(nhap.gioTcNt, true);
+  if (
+    donGiaGioCong == null ||
+    donGiaGioTc == null ||
+    donGiaGioCongQl == null ||
+    donGiaGioTcQl == null ||
+    donGiaGioCongNt == null ||
+    donGiaGioTcNt == null
+  )
+    return null;
+  const cachTinh: CachTinhThuongVuot = nhap.cachTinh === 'nhan_thang' ? 'nhan_thang' : 'chia_quy';
+  const kq: CaiDatThuongVuot = {
+    donGia,
+    cachTinh,
+    nguongPct: nguong,
+    heSoChuyen: {},
+    heSoNhom: {},
+    donGiaGioCong,
+    donGiaGioTc,
+    donGiaGioCongQl,
+    donGiaGioTcQl,
+    donGiaGioCongNt,
+    donGiaGioTcNt,
+  };
   for (const loai of CHUYEN_PRODUCTION_CODES) {
     const raw = (nhap[`${loai}|0`] ?? '').trim();
     if (raw !== '') {
@@ -119,7 +154,31 @@ const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThu
           <Input label={t('baoCaoNhanCong.vuot.donGiaGioTc')} inputMode="decimal" placeholder="0" value={nhap.gioTc ?? ''} onChange={(e) => doi('gioTc', e.target.value)} disabled={!coQuyen} />
         </div>
       </div>
+      <div className="flex flex-wrap items-end gap-3">
+        {(
+          [
+            ['gioCongQl', 'donGiaGioCongQl'],
+            ['gioTcQl', 'donGiaGioTcQl'],
+            ['gioCongNt', 'donGiaGioCongNt'],
+            ['gioTcNt', 'donGiaGioTcNt'],
+          ] as const
+        ).map(([k, key]) => (
+          <div key={k} className="w-40">
+            <Input label={t(`baoCaoNhanCong.vuot.${key}`)} inputMode="decimal" placeholder="0" value={nhap[k] ?? ''} onChange={(e) => doi(k, e.target.value)} disabled={!coQuyen} />
+          </div>
+        ))}
+      </div>
       <p className="text-xs text-muted-foreground m-0">{t('baoCaoNhanCong.vuot.donGiaGioHint')}</p>
+
+      <div className="max-w-md">
+        <Select
+          label={t('baoCaoNhanCong.vuot.cachTinh')}
+          options={CACH_TINH_THUONG_VUOT.map((c) => ({ value: c, label: t(`baoCaoNhanCong.vuot.cachTinh_${c}`) }))}
+          value={nhap.cachTinh ?? 'chia_quy'}
+          onChange={(e) => doi('cachTinh', e.target.value)}
+          disabled={!coQuyen}
+        />
+      </div>
 
       {/* Chọn một nhóm rồi nhập hệ số của nhóm đó cho từng chuyền — thay bảng 9 cột phải kéo ngang trên điện thoại. */}
       <div className="space-y-1.5">
@@ -148,7 +207,7 @@ const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThu
       </div>
 
       <p className="m-0 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
-        {t('baoCaoNhanCong.vuot.heSoGiaiThich')}
+        {t(nhap.cachTinh === 'nhan_thang' ? 'baoCaoNhanCong.vuot.heSoGiaiThichNhanThang' : 'baoCaoNhanCong.vuot.heSoGiaiThich')}
       </p>
 
       <div className="overflow-x-auto rounded-lg border border-border">
