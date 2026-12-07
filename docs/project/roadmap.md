@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 07/12/2026
+Cập nhật lần cuối: 08/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -29,6 +29,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Báo cáo nhân công: đổi thưởng vượt (chốt 21/11/2026) — thùng vượt lấy từ KPI «Tỷ lệ thu hồi» của Báo cáo sơ chế, chỉ khi NS sơ chế ≥ 90%; chia theo giờ công + TC × hệ số, bỏ người xuống sớm; bỏ NS nhóm / số thùng nhóm. 03/12/2026: thực tế dòng «Tỷ lệ thu hồi» = số thùng thật (không quy đổi, migration 120 đã chạy); Dự báo SL đóng thùng dòng 12 (% thu hồi TT) + 14 (quy cách TT) mở cho người sửa được phiếu | 🔨 code xong, chờ soát trên phiếu thật |
 | Báo cáo nhân công 07/12/2026 (chị Hương): bỏ luật «xuống sớm» (không tăng ca vẫn được thưởng); tab «Thưởng vượt tháng» thêm cột Lương, Tiền tăng ca, Tổng theo đơn giá giờ công / giờ TC chung của nhà sơ chế (Cài đặt) và chế độ xem «Ngày» (in / Excel bảng một ngày cho công nhân) | 🔨 code xong, migration 127 đã chạy 07/12/2026; chờ nhập đơn giá giờ ở Cài đặt |
 | Báo cáo nhân công 07/12/2026 (chị Hương): bỏ cột «Thùng vượt quy đổi», dòng quỹ + làm tròn giữ tổng = quỹ; Cài đặt thưởng vượt theo mốc «áp dụng từ ngày» + cột «hệ số thật» | 🔨 code xong; migration 130 chưa chạy (phải chạy cùng lúc deploy frontend) |
+| Báo cáo nhân công 08/12/2026 (chị Hương): ngưỡng NS sơ chế 85% chung 6 nhà từ 01/12/2026, dòng quỹ ngày hiện % NS; sửa TS2589 làm CI đỏ | 🔨 code xong; SQL 131 (mốc 01/12, 85%) đã chạy 08/12/2026 |
 | Dự báo SL đóng thùng 07/12/2026: dòng 10.1 «buồng 4-5 nải (TT)» tự lấy từ Đánh giá đầu vào cùng ngày, dòng 10.2 «buồng quy đổi chuẩn» = (10 − 10.1) + 10.1 × % quy đổi (mặc định 65%, sửa được); dòng 11 = BQ × 10.2; tính lại mọi phiếu cũ | ✅ migration 128 đã chạy 07/12/2026 (đã tính lại phiếu cũ + KPI thu hồi BCSC); chưa soát giao diện |
 | Thu hoạch 07/12/2026: ô «Tháng» + «Dự thu tháng» trong form kế hoạch tuần (dùng chung cho mọi tuần của tháng/farm); thống kê «Theo tháng» KH = dự thu tháng, CL = KH − TT | ✅ migration 129 đã chạy 07/12/2026; chưa soát giao diện |
 | Báo cáo sơ chế: hệ số quy đổi cho từng phẩm cấp / loại thùng (Tổng quy đổi = số thùng × hệ số, hệ số gõ một lần rồi bấm chọn, phiếu mới tự điền theo phẩm cấp) | ✅ xong (migration 086 đã chạy 20/11/2026) |

@@ -125,10 +125,17 @@ const ThuongVuotThangTab: React.FC = () => {
       const lyDo = lyDoChuaTinhVuot(kpi);
       return t(lyDo === 'chuaCoDuBao' ? 'baoCaoNhanCong.vuot.quyNgayChuaCoDuBao' : lyDo === 'chuaCoThucTe' ? 'baoCaoNhanCong.vuot.quyNgayChuaCoThucTe' : 'baoCaoNhanCong.vuot.quyNgayChuaCo');
     }
+    // Làm tròn theo kết quả đạt/không: 84,6% làm tròn thường thành 85 sẽ hiện «85% < 85%» → không đạt lấy floor, đạt không hiện dưới ngưỡng.
+    const ns =
+      quy.nsTyLe == null
+        ? '—'
+        : String(quy.datNs ? Math.max(Math.round(quy.nsTyLe), Math.ceil(cdNgay.nguongPct)) : Math.floor(quy.nsTyLe));
     return t(quy.datNs ? 'baoCaoNhanCong.vuot.quyNgayDat' : 'baoCaoNhanCong.vuot.quyNgayKhongDat', {
       vuot: formatNumberVN(quy.thungVuot, { maxFractionDigits: 2 }),
       donGia: formatNumberVN(cdNgay.donGia),
       tien: formatNumberVN(quy.quy),
+      ns,
+      nguong: formatNumberVN(cdNgay.nguongPct, { maxFractionDigits: 2 }),
     });
   };
   const isLoading = dangTaiNha || bang.isLoading;
