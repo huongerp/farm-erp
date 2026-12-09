@@ -13,7 +13,7 @@ const fmt1 = (v: number) => formatNumberVN(v, { maxFractionDigits: 1 });
 function useMoTaViec() {
   const { t } = useTranslation();
   return (d: DongThuongNgay) =>
-    d.viec.map((v) => `${t(`baoCaoNhanCong.chuyen.${v.loai_chuyen}`)} · ${t('baoCaoNhanCong.nsNhom.nhomN', { n: v.soNhom })}`).join('; ');
+    d.viec.map((v) => `${t(`baoCaoNhanCong.chuyen.${v.loai_chuyen}`)} · ${v.soNhom === 0 ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.nsNhom.nhomN', { n: v.soNhom })}`).join('; ');
 }
 
 /** Bảng «Thưởng vượt» chế độ Ngày: mỗi công nhân một dòng với lương, tiền TC, thưởng ngày (trước Ki) và tổng. */

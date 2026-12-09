@@ -338,7 +338,7 @@ function sheetThuongVuot(XLSX: XlsxModule, data: FarmBaoCaoNhanCong, ds: readonl
     ...ds.map((p) => [
       p.ho_ten,
       `${ttTheoLoai.get(p.loai_chuyen) ?? ''}. ${t(`baoCaoNhanCong.chuyen.${p.loai_chuyen}`)}`,
-      t('baoCaoNhanCong.preview.nhomN', { n: p.soNhom }),
+      p.soNhom === 0 ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.preview.nhomN', { n: p.soNhom }),
       p.gioCong,
       p.tien,
     ]),

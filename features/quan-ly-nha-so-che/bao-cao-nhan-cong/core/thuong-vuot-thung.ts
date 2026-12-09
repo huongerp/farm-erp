@@ -14,6 +14,7 @@
 import { gonTen, khoaTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { SO_NHOM_TOI_DA } from './tong-hop-nhom';
 import { CHUYEN_PRODUCTION_CODES, type FarmBaoCaoNhanCong, type LoaiChuyen } from './types';
+import { chiaSietChuyen, chuyenTinhThuong, type CauHinhChuyenThuong, type ChuyenSiet } from './siet-chuyen';
 
 export const DON_GIA_VUOT_MAC_DINH = 1000;
 export const NGUONG_NS_PCT_MAC_DINH = 90;
@@ -29,8 +30,8 @@ export type HeSoNhom = Record<string, number>;
  * - `chia_quy`: quỹ ngày chia theo giờ × hệ số → tổng thưởng đúng bằng quỹ, hệ số chỉ chia lại.
  * - `nhan_thang`: thùng vượt chia đều theo giờ rồi nhân hệ số từng người → tổng thưởng vượt quỹ (chị Hương 08/12/2026).
  */
-export type CachTinhThuongVuot = 'chia_quy' | 'nhan_thang';
-export const CACH_TINH_THUONG_VUOT: readonly CachTinhThuongVuot[] = ['chia_quy', 'nhan_thang'];
+export type CachTinhThuongVuot = 'chia_quy' | 'nhan_thang' | 'siet_chuyen';
+export const CACH_TINH_THUONG_VUOT: readonly CachTinhThuongVuot[] = ['chia_quy', 'nhan_thang', 'siet_chuyen'];
 
 export interface CaiDatThuongVuot {
   donGia: number;
@@ -40,6 +41,10 @@ export interface CaiDatThuongVuot {
   heSoChuyen: Partial<Record<LoaiChuyen, number>>;
   /** Hệ số nhóm mặc định theo chuyền. */
   heSoNhom: Partial<Record<LoaiChuyen, HeSoNhom>>;
+  heSoViTri: Record<string, number>;
+  chuyenThuong: Partial<Record<ChuyenSiet, CauHinhChuyenThuong>>;
+  tranHsNs: number | null;
+  chuyenTheoViTri: Record<string, ChuyenSiet>;
   /** Đơn giá 1 giờ công / 1 giờ tăng ca (đ) của công nhân — cột Lương, Tiền TC; 0 = chưa cài. */
   donGiaGioCong: number;
   donGiaGioTc: number;
@@ -56,6 +61,10 @@ export const caiDatThuongVuotMacDinh = (): CaiDatThuongVuot => ({
   nguongPct: NGUONG_NS_PCT_MAC_DINH,
   heSoChuyen: {},
   heSoNhom: {},
+  heSoViTri: {},
+  chuyenThuong: {},
+  tranHsNs: null,
+  chuyenTheoViTri: {},
   donGiaGioCong: 0,
   donGiaGioTc: 0,
   donGiaGioCongQl: 0,
@@ -142,6 +151,7 @@ export function caiDatTuDb(
         don_gia_gio_cong_nt?: number | string | null;
         don_gia_gio_tc_nt?: number | string | null;
         cach_tinh?: string | null;
+        tran_hs_ns?: number | string | null;
       }
     | null
     | undefined,
@@ -157,7 +167,9 @@ export function caiDatTuDb(
   kq.donGiaGioTcQl = soHopLe(caiDat?.don_gia_gio_tc_ql, 0, Number.MAX_SAFE_INTEGER) ?? 0;
   kq.donGiaGioCongNt = soHopLe(caiDat?.don_gia_gio_cong_nt, 0, Number.MAX_SAFE_INTEGER) ?? 0;
   kq.donGiaGioTcNt = soHopLe(caiDat?.don_gia_gio_tc_nt, 0, Number.MAX_SAFE_INTEGER) ?? 0;
-  kq.cachTinh = caiDat?.cach_tinh === 'nhan_thang' ? 'nhan_thang' : 'chia_quy';
+  kq.cachTinh = caiDat?.cach_tinh === 'nhan_thang' || caiDat?.cach_tinh === 'siet_chuyen' ? caiDat.cach_tinh : 'chia_quy';
+  const tran = soHopLe(caiDat?.tran_hs_ns, 0, HE_SO_TOI_DA);
+  kq.tranHsNs = tran != null && tran > 0 ? tran : null;
   const laChuyen = (s: string): s is LoaiChuyen => (CHUYEN_PRODUCTION_CODES as readonly string[]).includes(s);
   for (const r of heSo) {
     const hs = docHeSo(r.he_so);
@@ -292,6 +304,9 @@ export interface NguoiThuongVuot<T extends DongNvVuot = DongNvVuot> {
   thungVuotQuyDoi: number;
   /** Tiền ngày (chưa làm tròn). */
   tien: number;
+  chuyenThuong?: ChuyenSiet;
+  hsNs?: number;
+  heSoViTri?: number;
 }
 
 export interface NhomThuongVuot<T extends DongNvVuot = DongNvVuot> {
@@ -324,6 +339,7 @@ export interface ThuongVuotPhieu<T extends DongNvVuot = DongNvVuot> {
   /** null = chưa có Báo cáo sơ chế / thiếu số thu hồi → chưa tính được. */
   quy: QuyVuotNgay | null;
   chuyen: ChuyenThuongVuot<T>[];
+  sietChuyen?: ReturnType<typeof chiaSietChuyen<T>>['chuyen'];
 }
 
 /**
@@ -339,37 +355,139 @@ export function thuongVuotCuaPhieu<T extends DongNvVuot>(
   viTriLoai: ReadonlySet<string>
 ): ThuongVuotPhieu<T> {
   const quy = quyVuotNgay(kpi, caiDat);
+  const tienQuy = quy?.quy ?? 0;
+  const donGia = caiDat.donGia > 0 ? caiDat.donGia : 0;
+  const heSoViTri = caiDat.heSoViTri ?? {};
+  if (caiDat.cachTinh === 'siet_chuyen') {
+    type NguoiDong = { nv: T; chuyen: ChuyenSiet | null; heSo: number; gio: number };
+    const theoDong = (phieu.chi_tiet ?? []).map((ct, idx) => ({
+      idx,
+      loai_chuyen: ct.loai_chuyen,
+      nguoi: (ct.nhan_vien ?? [])
+        .filter((nv) =>
+          gonTen(nv.ho_ten) != null &&
+          (laNguoiNhanThuongVuot(nv.vi_tri, viTriLoai) || Object.prototype.hasOwnProperty.call(heSoViTri, khoaTen(nv.vi_tri)))
+        )
+        .map((nv): NguoiDong => {
+          const k = khoaTen(nv.vi_tri);
+          const coHeSoViTri = Object.prototype.hasOwnProperty.call(heSoViTri, k);
+          return {
+            nv,
+            chuyen: chuyenTinhThuong(ct.loai_chuyen, nv.vi_tri, caiDat.chuyenTheoViTri ?? {}),
+            heSo: coHeSoViTri ? heSoViTri[k]! : 1,
+            gio: num(nv.so_gio_cong) + num(nv.so_gio_tc),
+          };
+        })
+        // Hệ số vị trí 0 = ngoài pool như 2 cách tính kia (không có dòng thưởng; lương ở khối QL / NT).
+        .filter((p) => p.heSo > 0),
+    }));
+    const dsSiet = theoDong.flatMap((d) =>
+      d.nguoi.flatMap((p) =>
+        p.chuyen == null
+          ? []
+          : [{ nv: p, chuyen: p.chuyen, gioCong: num(p.nv.so_gio_cong), gioTc: num(p.nv.so_gio_tc), heSo: p.heSo }]
+      )
+    );
+    const ketQua = chiaSietChuyen(dsSiet, tienQuy, caiDat.chuyenThuong, caiDat.tranHsNs);
+    const ketQuaTheoNguoi = new Map(ketQua.nguoi.map((p) => [p.nv, p]));
+    return {
+      quy,
+      sietChuyen: ketQua.chuyen,
+      chuyen: theoDong
+        .filter((d) => (CHUYEN_PRODUCTION_CODES as readonly string[]).includes(d.loai_chuyen) && d.nguoi.length > 0)
+        .map((d) => {
+          const theoNhom = new Map<number, NguoiDong[]>();
+          for (const p of d.nguoi) {
+            const soNhom = p.nv.so_nhom ?? 0;
+            theoNhom.set(soNhom, [...(theoNhom.get(soNhom) ?? []), p]);
+          }
+          return {
+            idx: d.idx,
+            loai_chuyen: d.loai_chuyen,
+            nhom: [...theoNhom.entries()].sort(([a], [b]) => a - b).map(([soNhom, ds]) => {
+              const nguoi = ds.map((p) => {
+                const chia = ketQuaTheoNguoi.get(p);
+                const tien = chia?.tien ?? 0;
+                return {
+                  nv: p.nv,
+                  gioCong: p.gio,
+                  tien,
+                  thungVuotQuyDoi: donGia > 0 ? tien / donGia : 0,
+                  ...(chia ? { chuyenThuong: chia.chuyen, hsNs: chia.hsNs } : {}),
+                  ...(Object.prototype.hasOwnProperty.call(heSoViTri, khoaTen(p.nv.vi_tri)) ? { heSoViTri: p.heSo } : {}),
+                };
+              });
+              const tien = nguoi.reduce((s, p) => s + p.tien, 0);
+              const gioCong = nguoi.reduce((s, p) => s + p.gioCong, 0);
+              return {
+                soNhom,
+                soCongNhan: nguoi.length,
+                gioCong,
+                heSoChuyen: 1,
+                heSoNhom: 1,
+                nhomTuPhieu: false,
+                trongSo: gioCong,
+                tien,
+                tienMoiGio: gioCong > 0 ? tien / gioCong : 0,
+                nguoi,
+              };
+            }),
+          };
+        }),
+    };
+  }
   const chuyen = (phieu.chi_tiet ?? []).flatMap((ct, idx) => {
     if (!(CHUYEN_PRODUCTION_CODES as readonly string[]).includes(ct.loai_chuyen)) return [];
     const theoNhom = new Map<number, T[]>();
     for (const r of ct.nhan_vien ?? []) {
-      if (r.so_nhom == null || gonTen(r.ho_ten) == null || !laNguoiNhanThuongVuot(r.vi_tri, viTriLoai)) continue;
+      if (
+        r.so_nhom == null ||
+        gonTen(r.ho_ten) == null ||
+        (!laNguoiNhanThuongVuot(r.vi_tri, viTriLoai) && !Object.prototype.hasOwnProperty.call(heSoViTri, khoaTen(r.vi_tri)))
+      )
+        continue;
       theoNhom.set(r.so_nhom, [...(theoNhom.get(r.so_nhom) ?? []), r]);
     }
     if (theoNhom.size === 0) return [];
     const nhom = [...theoNhom.entries()]
       .sort(([a], [b]) => a - b)
       .map(([soNhom, ds]) => {
-        const gio = gioTinhThuong(ds);
-        const gioCong = gio.reduce((s, p) => s + p.gio, 0);
         const hs = heSoHieuLuc(caiDat, ct.loai_chuyen, soNhom, ct.he_so_nhom);
-        return { soNhom, gio, gioCong, hs, trongSo: gioCong * hs.heSoChuyen * hs.heSoNhom };
+        const gio = gioTinhThuong(ds)
+          .map((p) => {
+            const k = khoaTen(p.nv.vi_tri);
+            const coHeSoViTri = Object.prototype.hasOwnProperty.call(heSoViTri, k);
+            return { ...p, heSo: coHeSoViTri ? heSoViTri[k]! : hs.heSoChuyen * hs.heSoNhom, coHeSoViTri };
+          })
+          .filter((p) => p.heSo > 0);
+        const gioCong = gio.reduce((s, p) => s + p.gio, 0);
+        return { soNhom, gio, gioCong, hs, trongSo: gio.reduce((s, p) => s + p.gio * p.heSo, 0) };
       });
     return [{ idx, loai_chuyen: ct.loai_chuyen, nhom }];
   });
   // Mẫu số: chia quỹ → Σ(giờ × hệ số); nhân thẳng → Σ giờ (phần thùng chia đều theo giờ rồi mới nhân hệ số).
   const nhanThang = caiDat.cachTinh === 'nhan_thang';
   const tongTrongSo = chuyen.reduce((s, c) => s + c.nhom.reduce((s2, g) => s2 + (nhanThang ? g.gioCong : g.trongSo), 0), 0);
-  const tienQuy = quy?.quy ?? 0;
-  const donGia = caiDat.donGia > 0 ? caiDat.donGia : 0;
   return {
     quy,
     chuyen: chuyen.map((c) => ({
       idx: c.idx,
       loai_chuyen: c.loai_chuyen,
       nhom: c.nhom.map((g) => {
-        const tien = tongTrongSo > 0 ? (tienQuy * g.trongSo) / tongTrongSo : 0;
-        const phan = (h: number) => (g.gioCong > 0 ? h / g.gioCong : 0);
+        const tienNen = tongTrongSo > 0 ? (tienQuy * (nhanThang ? g.gioCong : g.trongSo)) / tongTrongSo : 0;
+        const nguoi = g.gio.map((p) => {
+          const tienNguoi = nhanThang
+            ? (tongTrongSo > 0 ? (tienQuy * p.gio * p.heSo) / tongTrongSo : 0)
+            : (g.trongSo > 0 ? (tienNen * p.gio * p.heSo) / g.trongSo : 0);
+          return {
+            nv: p.nv,
+            gioCong: p.gio,
+            tien: tienNguoi,
+            thungVuotQuyDoi: donGia > 0 ? tienNguoi / donGia : 0,
+            ...(p.coHeSoViTri ? { heSoViTri: p.heSo } : {}),
+          };
+        });
+        const tien = nhanThang ? nguoi.reduce((s, p) => s + p.tien, 0) : tienNen;
         return {
           soNhom: g.soNhom,
           soCongNhan: g.gio.length,
@@ -380,10 +498,7 @@ export function thuongVuotCuaPhieu<T extends DongNvVuot>(
           trongSo: g.trongSo,
           tien,
           tienMoiGio: g.gioCong > 0 ? tien / g.gioCong : 0,
-          nguoi: g.gio.map((p) => {
-            const tienNguoi = tien * phan(p.gio);
-            return { nv: p.nv, gioCong: p.gio, tien: tienNguoi, thungVuotQuyDoi: donGia > 0 ? tienNguoi / donGia : 0 };
-          }),
+          nguoi,
         };
       }),
     })),
@@ -405,6 +520,9 @@ export interface NgayThuongVuot {
   /** Hệ số đã áp ngày đó; ảnh chụp tháng chốt trước khi có trường này thì không có. */
   heSoChuyen?: number;
   heSoNhom?: number;
+  chuyenThuong?: ChuyenSiet;
+  hsNs?: number;
+  heSoViTri?: number;
   /** Giờ công / giờ TC gốc trên phiếu và tiền lương / TC (chưa làm tròn); ảnh chụp chốt trước 07/12/2026 không có. */
   gioLam?: number;
   gioTc?: number;
@@ -520,8 +638,9 @@ export function tongHopThuongThang(
             gioCong: p.gioCong,
             thungVuotQuyDoi: p.thungVuotQuyDoi,
             tien: p.tien,
-            heSoChuyen: g.heSoChuyen,
-            heSoNhom: g.heSoNhom,
+            heSoChuyen: p.hsNs ?? g.heSoChuyen,
+            heSoNhom: p.heSoViTri ?? g.heSoNhom,
+            ...(p.chuyenThuong ? { chuyenThuong: p.chuyenThuong, hsNs: p.hsNs, heSoViTri: p.heSoViTri } : {}),
             gioLam,
             gioTc,
             luong: gioLam * mucGio.cong,

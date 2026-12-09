@@ -5,7 +5,7 @@
  *   Đơn giá          = theo nhà sơ chế × mốc «áp dụng từ ngày» (mốc tu_ngay lớn nhất ≤ ngày); tên khớp `normalizePhamCapKey`.
  *   Người được chia  = mọi người có tên ở 5 chuyền sản xuất, giờ công + giờ TC > 0 (không lọc nhóm / vị trí).
  *   Chia             = trọng số giờ × hệ số chuyền × hệ số nhóm (chưa chia nhóm → hệ số nhóm 1); Ki KHÔNG áp.
- *   TB / người       = tiền khoán ÷ số nhân sự của ngày.
+ *   Đ/giờ            = tiền khoán ÷ tổng giờ (công + TC).
  */
 import { gonTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { phamCapTongKgRow } from '../../bao-cao-so-che/core/pham-cap-derived';
@@ -214,8 +214,8 @@ export interface KhoanNgay {
   tienTheoPhamCap: TienKhoanNgay;
   /** Chưa làm tròn. */
   tongTien: number;
-  /** round(tổng ÷ SL nhân sự); không có người → null. */
-  tb: number | null;
+  /** round(tổng tiền ÷ tổng giờ công + TC); không có giờ → null. */
+  donGiaGio: number | null;
   thieuGia: string[];
   /** Ngày có mốc đơn giá. */
   coDonGia: boolean;
@@ -268,14 +268,15 @@ export function khoanNgay(
   const ds = [...theoNguoi.values()];
   const tongTrongSo = ds.reduce((s, p) => s + p.trongSo, 0);
   const nguoi = ds.map((p) => ({ ...p, tien: tongTrongSo > 0 ? (tongTien * p.trongSo) / tongTrongSo : 0 }));
+  const tongGio = nguoi.reduce((s, p) => s + p.gio, 0);
   return {
     ngay: (phieu?.ngay ?? bcsc?.ngay ?? '').slice(0, 10),
     slSoChe,
     slNhanSu: nguoi.length,
-    tongGio: nguoi.reduce((s, p) => s + p.gio, 0),
+    tongGio,
     tienTheoPhamCap,
     tongTien,
-    tb: nguoi.length > 0 ? Math.round(tongTien / nguoi.length) : null,
+    donGiaGio: tongGio > 0 ? Math.round(tongTien / tongGio) : null,
     thieuGia: tienTheoPhamCap.thieuGia,
     coDonGia: donGia != null,
     coBcsc: bcsc != null,
@@ -333,8 +334,8 @@ export interface TongKhoanThang {
   tienTheoPhamCap: Record<string, number>;
   /** round(Σ tiền khoán ngày). */
   tongTien: number;
-  /** Tổng tiền ngày có người ÷ Σ người-ngày của các ngày đó (bình quân 1 người 1 ngày); không có → null. */
-  tb: number | null;
+  /** Tổng tiền ngày có người ÷ Σ giờ của các ngày đó; không có giờ → null. */
+  donGiaGio: number | null;
   tienKhoan: number;
   luongGio: number;
   chenhLech: number;
@@ -493,6 +494,7 @@ export function khoanThang(p: {
 
   const ngayCoNguoi = ngay.filter((k) => k.slNhanSu > 0);
   const nguoiNgay = ngayCoNguoi.reduce((s, k) => s + k.slNhanSu, 0);
+  const tongGioCoNguoi = ngayCoNguoi.reduce((s, k) => s + k.tongGio, 0);
   const tienKhoan = nguoi.reduce((s, d) => s + d.tienKhoan, 0);
   const luongGio = nguoi.reduce((s, d) => s + d.luongGio, 0);
   return {
@@ -506,7 +508,7 @@ export function khoanThang(p: {
       tongGio: ngay.reduce((s, k) => s + k.tongGio, 0),
       tienTheoPhamCap,
       tongTien: Math.round(ngay.reduce((s, k) => s + k.tongTien, 0)),
-      tb: nguoiNgay > 0 ? Math.round(ngayCoNguoi.reduce((s, k) => s + k.tongTien, 0) / nguoiNgay) : null,
+      donGiaGio: tongGioCoNguoi > 0 ? Math.round(ngayCoNguoi.reduce((s, k) => s + k.tongTien, 0) / tongGioCoNguoi) : null,
       tienKhoan,
       luongGio,
       chenhLech: tienKhoan - luongGio,

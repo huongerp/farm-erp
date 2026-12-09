@@ -104,6 +104,12 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
       </span>
       <DongQuyVuot quy={ketQua.quy} kpi={kpi} nguongPct={caiDat.nguongPct} dangTai={dangTaiKpi} className="px-1" />
 
+      {caiDat.cachTinh === 'siet_chuyen' && ketQua.sietChuyen && (
+        <div className="grid gap-1 rounded-lg bg-sky-50 p-2 text-caption text-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+          {ketQua.sietChuyen.map((c) => <div key={c.chuyen} className="flex justify-between gap-2"><span>{t(`baoCaoNhanCong.chuyen.${c.chuyen}`)} · {t('baoCaoNhanCong.vuot.congThucTe', { cong: fmtSo(c.congThucTe), dinhBien: c.dinhBien == null ? '—' : fmtSo(c.dinhBien), hs: fmtHeSo(c.hsNs) })}</span><span className="tabular-nums font-medium">{formatNumberVN(Math.round(c.tien))}</span></div>)}
+        </div>
+      )}
+
       <div className={`hidden sm:grid ${gridCols} gap-2 px-2 text-caption text-muted-foreground`}>
         <span />
         <span>{t('baoCaoNhanCong.vuot.heSoNhom')}</span>
@@ -123,7 +129,7 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
                 {t('baoCaoNhanCong.vuot.soNguoiTinh', { n: g.soCongNhan })} · {t('baoCaoNhanCong.vuot.gioGomTc', { gio: fmtSo(g.gioCong) })}
               </span>
             </div>
-            <div className="min-w-0">
+            {caiDat.cachTinh !== 'siet_chuyen' && <div className="min-w-0">
               <span className={nhanMobile}>{t('baoCaoNhanCong.vuot.heSoNhom')}</span>
               <Input
                 type="text"
@@ -140,7 +146,7 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
                 aria-label={`${t('baoCaoNhanCong.nsNhom.nhomN', { n: g.soNhom })} — ${t('baoCaoNhanCong.vuot.heSoNhom')}`}
                 className="h-9 text-right"
               />
-            </div>
+            </div>}
             <div className="sm:text-right">
               <span className={nhanMobile}>{t('baoCaoNhanCong.vuot.thuongVuot')}</span>
               {ketQua.quy ? (

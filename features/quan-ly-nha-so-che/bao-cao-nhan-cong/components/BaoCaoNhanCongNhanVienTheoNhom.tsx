@@ -40,7 +40,7 @@ export const NsNhomTongHop: React.FC<{ data: FarmBaoCaoNhanCong; c: LopBangNv }>
   const manHinh = c === LOP_BANG_NV.screen;
   const num = `${c.td} text-right tabular-nums`;
   const tenNhom = (soNhom: number | null) =>
-    soNhom == null ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.preview.nhomN', { n: soNhom });
+    soNhom == null || soNhom === 0 ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.preview.nhomN', { n: soNhom });
   const tenChuyen = (tt: string, loai: string) => `${tt}. ${t(`baoCaoNhanCong.chuyen.${loai}`)}`;
   // Ngoại lệ không quy đổi giờ → giờ hiện «—».
   const gio = (ngoaiLe: boolean, v: number) => (ngoaiLe ? '—' : formatNumberVN(v));
@@ -162,7 +162,7 @@ const BaoCaoNhanCongNhanVienTheoNhom: React.FC<Props> = ({ data }) => {
 
   const c = LOP_BANG_NV.print;
   const tenNhom = (soNhom: number | null) =>
-    soNhom == null ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.preview.nhomN', { n: soNhom });
+    soNhom == null || soNhom === 0 ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.preview.nhomN', { n: soNhom });
   // Ngoại lệ không quy đổi giờ → giờ hiện «—».
   const gio = (ngoaiLe: boolean, v: number) => (ngoaiLe ? '—' : formatNumberVN(v));
   let stt = 0;

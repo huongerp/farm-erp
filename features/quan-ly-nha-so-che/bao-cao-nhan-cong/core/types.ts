@@ -97,6 +97,8 @@ export interface VarViTriSoChe {
   khong_thuong_vuot?: boolean;
   /** Nhóm lương (migration 133): 'quan_ly' | 'nhom_truong' → mức lương giờ riêng; null = công nhân. */
   nhom_luong?: 'quan_ly' | 'nhom_truong' | null;
+  /** Chuyền nhận thưởng khi người làm ở dòng II/III, migration 136. */
+  chuyen_thuong?: 'XAN_NAI' | 'TIA_DANH_GIA' | 'CAN_TEM_DONG_THUNG' | null;
   thu_tu: number;
 }
 

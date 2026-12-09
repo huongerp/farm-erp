@@ -85,12 +85,12 @@ describe('tienKhoanNgay', () => {
 });
 
 describe('khoanNgay', () => {
-  it('22 người, tổng giờ 177, TB = round(6.053.100 ÷ 22)', () => {
+  it('22 người, tổng giờ 177, Đ/giờ = round(6.053.100 ÷ 177)', () => {
     const k = khoanNgay(phieu22('2026-11-25'), bcsc('2026-11-25'), GIA, CD);
     expect(k.slNhanSu).toBe(22);
     expect(k.tongGio).toBe(177);
     expect(k.tongTien).toBe(6_053_100);
-    expect(k.tb).toBe(275_141);
+    expect(k.donGiaGio).toBe(Math.round(6_053_100 / 177));
     expect(k.slSoChe).toBe(2400);
     expect(k.nguoi.reduce((s, p) => s + p.tien, 0)).toBeCloseTo(6_053_100, 6);
     // Người có TC nhận theo giờ: 9,5h so với 7,5h.
@@ -120,7 +120,7 @@ describe('khoanNgay', () => {
     expect(b.tien).toBeGreaterThan(a.tien);
     expect(b.tien / a.tien).toBeCloseTo(1.2, 9);
     expect(a.tien + b.tien).toBeCloseTo(6_053_100, 6);
-    expect(k.tb).toBe(Math.round(6_053_100 / 2));
+    expect(k.donGiaGio).toBe(Math.round(6_053_100 / 16));
   });
 });
 
@@ -180,7 +180,7 @@ describe('đơn giá theo mốc', () => {
       ['Nội địa', 600],
       ['Nội địa 8kg', 600],
     ]);
-    expect(kq.tong.tb).toBe(275_141);
+    expect(kq.tong.donGiaGio).toBe(Math.round(6_053_100 / 177));
     expect(kq.nguoi.reduce((s, d) => s + d.tienKhoan, 0)).toBe(6_053_100);
   });
 });

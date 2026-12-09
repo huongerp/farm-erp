@@ -10,6 +10,7 @@ import { gonTen } from '../../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import type { VarViTriSoChe } from '../../core/types';
 import { useLuuViTriSoChe, useViTriSoChe, useXoaViTriSoChe } from '../../hooks/use-bao-cao-nhan-cong';
 import { useBaoCaoNhanCongPermissions } from '../../hooks/use-bao-cao-nhan-cong-permissions';
+import { CHUYEN_SIET } from '../../core/siet-chuyen';
 
 const iconBtn = 'p-1.5 rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent';
 
@@ -28,6 +29,7 @@ const ViTriTab: React.FC = () => {
   const [dangDungSua, setDangDungSua] = useState(true);
   const [khongThuongSua, setKhongThuongSua] = useState(false);
   const [nhomLuongSua, setNhomLuongSua] = useState('');
+  const [chuyenThuongSua, setChuyenThuongSua] = useState('');
 
   const them = () => {
     const ten = gonTen(tenMoi);
@@ -41,6 +43,7 @@ const ViTriTab: React.FC = () => {
     setDangDungSua(vt.dang_dung);
     setKhongThuongSua(!!vt.khong_thuong_vuot);
     setNhomLuongSua(vt.nhom_luong ?? '');
+    setChuyenThuongSua(vt.chuyen_thuong ?? '');
   };
 
   const luuSua = () => {
@@ -48,7 +51,7 @@ const ViTriTab: React.FC = () => {
     if (!ten || !dangSua) return;
     const nhomLuong = nhomLuongSua === 'quan_ly' || nhomLuongSua === 'nhom_truong' ? nhomLuongSua : null;
     luu.mutate(
-      { id: dangSua, data: { ten, dang_dung: dangDungSua, khong_thuong_vuot: khongThuongSua, nhom_luong: nhomLuong } },
+      { id: dangSua, data: { ten, dang_dung: dangDungSua, khong_thuong_vuot: khongThuongSua, nhom_luong: nhomLuong, chuyen_thuong: (CHUYEN_SIET as readonly string[]).includes(chuyenThuongSua) ? (chuyenThuongSua as (typeof CHUYEN_SIET)[number]) : null } },
       { onSuccess: () => setDangSua(null) }
     );
   };
@@ -145,6 +148,9 @@ const ViTriTab: React.FC = () => {
                       onChange={(e) => setNhomLuongSua(e.target.value)}
                     />
                   </div>
+                  <div className="w-48">
+                    <Select label={t('baoCaoNhanCong.vuot.chuyenThuong')} options={[{ value: '', label: t('baoCaoNhanCong.vuot.khongChuyenThuong') }, ...CHUYEN_SIET.map((c) => ({ value: c, label: t(`baoCaoNhanCong.chuyen.${c}`) }))]} value={chuyenThuongSua} onChange={(e) => setChuyenThuongSua(e.target.value)} />
+                  </div>
                   <div className="flex items-center gap-1.5">
                     <Button type="button" variant="outline" size="sm" className="h-9" onClick={() => setDangSua(null)}>
                       <X size={14} className="mr-1" />
@@ -183,6 +189,7 @@ const ViTriTab: React.FC = () => {
                       {t(vt.nhom_luong === 'quan_ly' ? 'baoCaoNhanCong.vuot.nhomLuongQuanLy' : 'baoCaoNhanCong.vuot.nhomLuongNhomTruong')}
                     </span>
                   )}
+                  {vt.chuyen_thuong && <span className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-caption text-violet-800 dark:bg-violet-900/40 dark:text-violet-300">{t(`baoCaoNhanCong.chuyen.${vt.chuyen_thuong}`)}</span>}
                 </div>
                 <button
                   type="button"

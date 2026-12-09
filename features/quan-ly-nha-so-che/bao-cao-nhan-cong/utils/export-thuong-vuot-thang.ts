@@ -270,7 +270,7 @@ export async function exportThuongVuotThangToXLSX(p: {
         d.ho_ten,
         formatYmdToDisplay(n.ngay),
         t(`baoCaoNhanCong.chuyen.${n.loai_chuyen}`),
-        n.soNhom,
+        n.soNhom === 0 ? t('baoCaoNhanCong.preview.chuaChiaNhom') : n.soNhom,
         n.heSoChuyen ?? '',
         n.heSoNhom ?? '',
         r2(n.gioCong),
@@ -317,7 +317,7 @@ export async function exportThuongVuotNgayToXLSX(p: {
   const soThung = <T>(v: T): T[] => (nt ? [v] : []);
   const tong = tongBangNgay(p.ds);
   const viec = (d: DongThuongNgay) =>
-    d.viec.map((v) => `${t(`baoCaoNhanCong.chuyen.${v.loai_chuyen}`)} · ${t('baoCaoNhanCong.nsNhom.nhomN', { n: v.soNhom })}`).join('; ');
+    d.viec.map((v) => `${t(`baoCaoNhanCong.chuyen.${v.loai_chuyen}`)} · ${v.soNhom === 0 ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.nsNhom.nhomN', { n: v.soNhom })}`).join('; ');
   const sheet = XLSX.utils.aoa_to_sheet([
     [t('baoCaoNhanCong.vuot.tieuDeXuatNgay', { ngay: formatYmdToDisplay(p.ngay), nhaSoChe: p.tenNhaSoChe })],
     [

@@ -115,7 +115,7 @@ const NoiDungBangLuongKhoan: React.FC<{
                 <td className={cn(td, so)}>{fmt2(k.tongGio)}</td>
                 {kq.cotPhamCap.map((c) => <React.Fragment key={c.khoa}>{oPhamCap(k, c)}</React.Fragment>)}
                 <td className={cn(td, so, 'font-semibold')}>{tien(k.tongTien)}</td>
-                <td className={cn(td, so)}>{k.tb == null ? '—' : formatNumberVN(k.tb)}</td>
+                <td className={cn(td, so)}>{k.donGiaGio == null ? '—' : formatNumberVN(k.donGiaGio)}</td>
               </tr>
             ))}
             <tr className="font-bold bg-gray-50">
@@ -127,7 +127,7 @@ const NoiDungBangLuongKhoan: React.FC<{
                 <td key={c.khoa} className={cn(td, so)}>{tien(kq.tong.tienTheoPhamCap[c.khoa] ?? 0)}</td>
               ))}
               <td className={cn(td, so)}>{formatNumberVN(kq.tong.tongTien)}</td>
-              <td className={cn(td, so)}>{kq.tong.tb == null ? '—' : formatNumberVN(kq.tong.tb)}</td>
+              <td className={cn(td, so)}>{kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio)}</td>
             </tr>
           </tbody>
         </table>

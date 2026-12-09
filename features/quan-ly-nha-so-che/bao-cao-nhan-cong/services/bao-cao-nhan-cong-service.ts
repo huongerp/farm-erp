@@ -169,7 +169,13 @@ export async function getViTriSoChe(): Promise<VarViTriSoChe[]> {
 
 export async function luuViTriSoChe(
   id: string | null,
-  data: { ten: string; dang_dung: boolean; khong_thuong_vuot?: boolean }
+  data: {
+    ten: string;
+    dang_dung: boolean;
+    khong_thuong_vuot?: boolean;
+    nhom_luong?: 'quan_ly' | 'nhom_truong' | null;
+    chuyen_thuong?: 'XAN_NAI' | 'TIA_DANH_GIA' | 'CAN_TEM_DONG_THUNG' | null;
+  }
 ): Promise<void> {
   await luuViTriSoCheDb(id, data);
 }

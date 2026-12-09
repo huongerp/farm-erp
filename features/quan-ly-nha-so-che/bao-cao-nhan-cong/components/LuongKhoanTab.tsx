@@ -124,7 +124,7 @@ const LuongKhoanTab: React.FC = () => {
                 {o(t('baoCaoNhanCong.khoan.colSlSoChe'), k.slSoChe == null ? '—' : fmt2(k.slSoChe))}
                 {o(t('baoCaoNhanCong.khoan.colSlNhanSu'), String(k.slNhanSu))}
                 {o(t('baoCaoNhanCong.khoan.colTongGio'), fmt2(k.tongGio))}
-                {o(t('baoCaoNhanCong.khoan.colTb'), k.tb == null ? '—' : formatNumberVN(k.tb))}
+                {o(t('baoCaoNhanCong.khoan.colTb'), k.donGiaGio == null ? '—' : formatNumberVN(k.donGiaGio))}
               </div>
               {k.tienTheoPhamCap.dong.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1 border-t border-border/60 pt-2">
@@ -151,7 +151,7 @@ const LuongKhoanTab: React.FC = () => {
               {o(t('baoCaoNhanCong.khoan.colSlSoChe'), fmt2(kq.tong.slSoChe))}
               {o(t('baoCaoNhanCong.khoan.colNguoiNgay'), String(kq.tong.nguoiNgay))}
               {o(t('baoCaoNhanCong.khoan.colTongGio'), fmt2(kq.tong.tongGio))}
-              {o(t('baoCaoNhanCong.khoan.colTb'), kq.tong.tb == null ? '—' : formatNumberVN(kq.tong.tb))}
+              {o(t('baoCaoNhanCong.khoan.colTb'), kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio))}
             </div>
           </div>
         </div>
@@ -196,7 +196,7 @@ const LuongKhoanTab: React.FC = () => {
                 <td className={td}>{fmt2(k.tongGio)}</td>
                 {kq.cotPhamCap.map((c) => oPhamCap(k, c))}
                 <td className={cn(td, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{tien(k.tongTien)}</td>
-                <td className={cn(td, 'font-semibold')}>{k.tb == null ? '—' : formatNumberVN(k.tb)}</td>
+                <td className={cn(td, 'font-semibold')}>{k.donGiaGio == null ? '—' : formatNumberVN(k.donGiaGio)}</td>
               </tr>
             ))}
           </tbody>
@@ -215,7 +215,7 @@ const LuongKhoanTab: React.FC = () => {
               ))}
               <td className={cn(td, 'text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(kq.tong.tongTien)}</td>
               <td className={td} title={t('baoCaoNhanCong.khoan.tbThangHint')}>
-                {kq.tong.tb == null ? '—' : formatNumberVN(kq.tong.tb)}
+                {kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio)}
               </td>
             </tr>
           </tfoot>

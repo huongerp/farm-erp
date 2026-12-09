@@ -301,7 +301,7 @@ const ThuongVuotThangTab: React.FC = () => {
                             <button type="button" className="text-primary underline-offset-2 hover:underline" onClick={() => moXemNgay(n.ngay)}>
                               {formatYmdToDisplay(n.ngay)}
                             </button>{' '}
-                            · {t(`baoCaoNhanCong.chuyen.${n.loai_chuyen}`)} · {t('baoCaoNhanCong.nsNhom.nhomN', { n: n.soNhom })}
+                            · {t(`baoCaoNhanCong.chuyen.${n.loai_chuyen}`)} · {n.soNhom === 0 ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.nsNhom.nhomN', { n: n.soNhom })}
                           </span>
                           <span className="tabular-nums">{formatNumberVN(Math.round(n.tien))}</span>
                         </div>
@@ -472,7 +472,7 @@ const ThuongVuotThangTab: React.FC = () => {
                                   </button>
                                 </td>
                                 <td className="pr-4">{t(`baoCaoNhanCong.chuyen.${n.loai_chuyen}`)}</td>
-                                <td className="pr-4">{t('baoCaoNhanCong.nsNhom.nhomN', { n: n.soNhom })}</td>
+                                <td className="pr-4">{n.soNhom === 0 ? t('baoCaoNhanCong.preview.chuaChiaNhom') : t('baoCaoNhanCong.nsNhom.nhomN', { n: n.soNhom })}</td>
                                 <td className="pr-4">{moTaQuyNgay(n.ngay)}</td>
                                 <td className="pr-4 text-right tabular-nums">{fmt2(n.gioCong)}</td>
                                 <td className="pr-4 text-right tabular-nums">{formatNumberVN(Math.round(n.luong ?? 0))}</td>
@@ -684,7 +684,7 @@ const ThuongVuotThangTab: React.FC = () => {
         </p>
       )}
       <p className="shrink-0 m-0 px-4 pt-2 text-caption text-muted-foreground">
-        {t(xemNgay ? 'baoCaoNhanCong.vuot.ghiChuNgay' : 'baoCaoNhanCong.vuot.ghiChuThang', {
+        {t(caiDatGhiChu.cachTinh === 'siet_chuyen' ? 'baoCaoNhanCong.vuot.ghiChuSietChuyen' : xemNgay ? 'baoCaoNhanCong.vuot.ghiChuNgay' : 'baoCaoNhanCong.vuot.ghiChuThang', {
           nguongPct: formatNumberVN(caiDatGhiChu.nguongPct, { maxFractionDigits: 2 }),
           donGia: formatNumberVN(caiDatGhiChu.donGia),
           donGiaGioCong: formatNumberVN(caiDatGhiChu.donGiaGioCong),

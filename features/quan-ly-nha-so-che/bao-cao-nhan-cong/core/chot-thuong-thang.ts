@@ -72,10 +72,14 @@ export function dongChotTuThuongThang(ds: readonly DongThuongThang[]): DongChotP
 const LOAI_CHUYEN = new Set<string>(CHUYEN_PRODUCTION_CODES);
 
 /** Số tuỳ chọn trong ảnh chụp (hệ số, giờ gốc, lương/TC): chỉ giữ số hợp lệ (ảnh chụp cũ không có → bỏ khoá, KHÔNG thành 0). */
-function heSo<K extends 'heSoChuyen' | 'heSoNhom' | 'gioLam' | 'gioTc' | 'luong' | 'tienTc'>(k: K, v: unknown): Partial<Record<K, number>> {
+function heSo<K extends 'heSoChuyen' | 'heSoNhom' | 'gioLam' | 'gioTc' | 'luong' | 'tienTc' | 'hsNs' | 'heSoViTri'>(k: K, v: unknown): Partial<Record<K, number>> {
   if (v == null || v === '') return {};
   const n = Number(v);
   return Number.isFinite(n) ? ({ [k]: n } as Partial<Record<K, number>>) : {};
+}
+
+function chuyenSiet(v: unknown): Pick<NgayThuongVuot, 'chuyenThuong'> {
+  return v === 'XAN_NAI' || v === 'TIA_DANH_GIA' || v === 'CAN_TEM_DONG_THUNG' ? { chuyenThuong: v } : {};
 }
 
 function docNgay(v: unknown): NgayThuongVuot[] {
@@ -93,6 +97,9 @@ function docNgay(v: unknown): NgayThuongVuot[] {
         tien: so(r.tien),
         ...heSo('heSoChuyen', r.heSoChuyen),
         ...heSo('heSoNhom', r.heSoNhom),
+        ...chuyenSiet(r.chuyenThuong),
+        ...heSo('hsNs', r.hsNs),
+        ...heSo('heSoViTri', r.heSoViTri),
         ...heSo('gioLam', r.gioLam),
         ...heSo('gioTc', r.gioTc),
         ...heSo('luong', r.luong),

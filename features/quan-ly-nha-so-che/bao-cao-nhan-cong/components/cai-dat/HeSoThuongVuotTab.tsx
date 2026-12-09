@@ -15,6 +15,9 @@ import {
   useXoaMocCaiDatThuongVuot,
 } from '../../hooks/use-thuong-vuot';
 import { useBaoCaoNhanCongPermissions } from '../../hooks/use-bao-cao-nhan-cong-permissions';
+import { useViTriSoChe } from '../../hooks/use-bao-cao-nhan-cong';
+import { CHUYEN_SIET } from '../../core/siet-chuyen';
+import { khoaTen } from '../../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { formatNumberVN, formatYmdToDisplay, getTodayISO } from '../../../../../lib/utils';
 import { useConfirmStore } from '../../../../../store/useConfirmStore';
 
@@ -28,7 +31,7 @@ function ngayTruoc(ymd: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Ô đang gõ của cả bảng: khoá "donGia" | "nguong" | "gioCong" | "gioTc" | "gioCongQl" | "gioTcQl" | "gioCongNt" | "gioTcNt" | "cachTinh" | "<chuyền>|0" (hệ số chuyền) | "<chuyền>|<nhóm>". */
+/** Ô đang gõ của cả bảng; ô trống hệ số vị trí luôn có nghĩa không áp hệ số riêng. */
 type Nhap = Record<string, string>;
 
 function caiDatSangNhap(cd: CaiDatThuongVuot): Nhap {
@@ -47,6 +50,12 @@ function caiDatSangNhap(cd: CaiDatThuongVuot): Nhap {
     out[`${loai}|0`] = hienSo(cd.heSoChuyen[loai]);
     for (const n of NHOM) out[`${loai}|${n}`] = hienSo(cd.heSoNhom[loai]?.[String(n)]);
   }
+  for (const [ten, hs] of Object.entries(cd.heSoViTri)) out[`vt|${ten}`] = hienSo(hs);
+  for (const loai of CHUYEN_SIET) {
+    out[`ct|${loai}|tyLe`] = hienSo(cd.chuyenThuong[loai]?.tyLePct);
+    out[`ct|${loai}|dinhBien`] = hienSo(cd.chuyenThuong[loai]?.dinhBien);
+  }
+  out.tranHsNs = hienSo(cd.tranHsNs);
   return out;
 }
 
@@ -78,13 +87,17 @@ function nhapSangCaiDat(nhap: Nhap): CaiDatThuongVuot | null {
     donGiaGioTcNt == null
   )
     return null;
-  const cachTinh: CachTinhThuongVuot = nhap.cachTinh === 'nhan_thang' ? 'nhan_thang' : 'chia_quy';
+  const cachTinh: CachTinhThuongVuot = nhap.cachTinh === 'nhan_thang' || nhap.cachTinh === 'siet_chuyen' ? nhap.cachTinh : 'chia_quy';
   const kq: CaiDatThuongVuot = {
     donGia,
     cachTinh,
     nguongPct: nguong,
     heSoChuyen: {},
     heSoNhom: {},
+    heSoViTri: {},
+    chuyenThuong: {},
+    tranHsNs: null,
+    chuyenTheoViTri: {},
     donGiaGioCong,
     donGiaGioTc,
     donGiaGioCongQl,
@@ -107,15 +120,37 @@ function nhapSangCaiDat(nhap: Nhap): CaiDatThuongVuot | null {
       kq.heSoNhom[loai] = { ...kq.heSoNhom[loai], [String(n)]: hs };
     }
   }
+  const tranRaw = (nhap.tranHsNs ?? '').trim();
+  if (tranRaw !== '') {
+    const tran = Number(tranRaw.replace(',', '.'));
+    if (!Number.isFinite(tran) || tran <= 0) return null;
+    kq.tranHsNs = tran;
+  }
+  for (const loai of CHUYEN_SIET) {
+    const tyLeRaw = (nhap[`ct|${loai}|tyLe`] ?? '').trim();
+    const dinhRaw = (nhap[`ct|${loai}|dinhBien`] ?? '').trim();
+    if (tyLeRaw === '' && dinhRaw === '') continue;
+    const tyLePct = Number(tyLeRaw.replace(',', '.'));
+    const dinhBien = dinhRaw === '' ? null : Number(dinhRaw.replace(',', '.'));
+    if (!Number.isFinite(tyLePct) || tyLePct < 0 || tyLePct > 100 || (dinhBien != null && (!Number.isFinite(dinhBien) || dinhBien < 0))) return null;
+    kq.chuyenThuong[loai] = { tyLePct, dinhBien };
+  }
+  for (const [k, raw] of Object.entries(nhap)) {
+    if (!k.startsWith('vt|') || raw.trim() === '') continue;
+    const hs = docHeSo(raw);
+    if (hs == null) return null;
+    kq.heSoViTri[k.slice(3)] = hs;
+  }
   return kq;
 }
 
 /** Bảng nhập một mốc cài đặt của một nhà sơ chế — remount khi đổi nhà / mốc / tải xong để lấy giá trị ban đầu. */
-const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThuongVuot; coQuyen: boolean; onDaLuu: () => void }> = ({
+const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThuongVuot; coQuyen: boolean; viTri: readonly { ten: string; dang_dung: boolean }[]; onDaLuu: () => void }> = ({
   idChiNhanh,
   tuNgay,
   caiDat,
   coQuyen,
+  viTri,
   onDaLuu,
 }) => {
   const { t } = useTranslation();
@@ -137,6 +172,8 @@ const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThu
     />
   );
   const tenChuyen = (loai: LoaiChuyen) => t(`baoCaoNhanCong.chuyen.${loai}`);
+  const laSiet = nhap.cachTinh === 'siet_chuyen';
+  const tongTyLe = CHUYEN_SIET.reduce((s, loai) => s + (Number((nhap[`ct|${loai}|tyLe`] ?? '').replace(',', '.')) || 0), 0);
 
   return (
     <div className="space-y-3">
@@ -180,6 +217,12 @@ const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThu
         />
       </div>
 
+      {laSiet ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-3 items-end"><div className="w-40"><Input label={t('baoCaoNhanCong.vuot.tranHsNs')} inputMode="decimal" placeholder={t('baoCaoNhanCong.vuot.khongTran')} value={nhap.tranHsNs ?? ''} onChange={(e) => doi('tranHsNs', e.target.value)} disabled={!coQuyen} /></div><span className={`text-xs ${tongTyLe === 100 ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-400'}`}>{t('baoCaoNhanCong.vuot.tongTyLe', { pct: hienSo(tongTyLe) })}</span></div>
+          <div className="overflow-x-auto rounded-lg border border-border"><table className="w-full text-sm"><thead className="bg-muted/40 text-caption text-muted-foreground"><tr><th className="px-2 py-1.5 text-left">{t('baoCaoNhanCong.nsNhom.colChuyen')}</th><th className="px-2 py-1.5">{t('baoCaoNhanCong.vuot.tyLePct')}</th><th className="px-2 py-1.5">{t('baoCaoNhanCong.vuot.dinhBien')}</th></tr></thead><tbody>{CHUYEN_SIET.map((loai) => <tr key={loai} className="border-t border-border"><td className="px-2 py-1">{tenChuyen(loai)}</td><td className="px-2 py-1">{o(`ct|${loai}|tyLe`, `${tenChuyen(loai)} tỷ lệ`)}</td><td className="px-2 py-1">{o(`ct|${loai}|dinhBien`, `${tenChuyen(loai)} định biên`)}</td></tr>)}</tbody></table></div>
+        </div>
+      ) : <>
       {/* Chọn một nhóm rồi nhập hệ số của nhóm đó cho từng chuyền — thay bảng 9 cột phải kéo ngang trên điện thoại. */}
       <div className="space-y-1.5">
         <p className="text-xs text-muted-foreground m-0">{t('baoCaoNhanCong.vuot.chonNhomNhap')}</p>
@@ -198,7 +241,7 @@ const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThu
                   dangChon ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary/50'
                 }`}
               >
-                {t('baoCaoNhanCong.nsNhom.nhomN', { n })}
+                {t('baoCaoNhanCong.vuot.hsNangLucN', { n })}
                 {daNhap && !dangChon && <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-primary" aria-hidden />}
               </button>
             );
@@ -246,6 +289,9 @@ const BangHeSo: React.FC<{ idChiNhanh: string; tuNgay: string; caiDat: CaiDatThu
           </tbody>
         </table>
       </div>
+      </>}
+
+      <div className="space-y-1.5"><p className="m-0 text-sm font-medium">{t('baoCaoNhanCong.vuot.heSoViTri')}</p><div className="overflow-x-auto rounded-lg border border-border"><table className="w-full text-sm"><thead className="bg-muted/40 text-caption text-muted-foreground"><tr><th className="px-2 py-1.5 text-left">{t('baoCaoNhanCong.vuot.colViTri')}</th><th className="px-2 py-1.5">{t('baoCaoNhanCong.vuot.heSoViTri')}</th></tr></thead><tbody>{viTri.filter((v) => v.dang_dung).map((v) => <tr key={v.ten} className="border-t border-border"><td className="px-2 py-1">{v.ten}</td><td className="px-2 py-1">{o(`vt|${khoaTen(v.ten)}`, v.ten)}</td></tr>)}</tbody></table></div></div>
 
       {coQuyen && (
         <div className="flex items-center justify-end gap-2">
@@ -270,6 +316,7 @@ const nhanMoc = (t: (k: string, o?: Record<string, unknown>) => string, tuNgay: 
 const HeSoThuongVuotTab: React.FC = () => {
   const { t } = useTranslation();
   const { options, isLoading } = useNhaSoCheTrongPhamVi();
+  const { data: viTri = [] } = useViTriSoChe();
   const { canUpdate, canAdmin } = useBaoCaoNhanCongPermissions();
   const coQuyen = canUpdate || canAdmin;
   const confirm = useConfirmStore((s) => s.confirm);
@@ -400,6 +447,7 @@ const HeSoThuongVuotTab: React.FC = () => {
                 tuNgay={tuNgay}
                 caiDat={caiDatMoc}
                 coQuyen={coQuyen}
+                viTri={viTri}
                 onDaLuu={() => {
                   setMocChon(tuNgay);
                   setMocMoi(null);

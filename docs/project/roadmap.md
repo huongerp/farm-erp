@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 08/12/2026
+Cập nhật lần cuối: 09/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -33,6 +33,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Báo cáo nhân công 08/12/2026 (chị Hương): thưởng vượt thêm cách tính «nhân thẳng» (thùng vượt chia theo giờ rồi nhân hệ số chuyền × nhóm của từng người, tổng chi > quỹ gốc), chọn theo mốc cài đặt, áp từ 01/12/2026 | ✅ xong (migration 132 đã chạy 08/12/2026); chờ soát số trên phiếu thật |
 | Báo cáo nhân công 08/12/2026: lương quản lý / nhóm trưởng theo giờ, mức riêng (cài ở Cài đặt thưởng vượt, xác định qua «Nhóm lương» của danh mục Vị trí); bảng tháng có khối «Quản lý · Nhóm trưởng» | ✅ xong (migration 133 đã chạy 08/12/2026); chờ nhập mức lương giờ QL / NT |
 | Báo cáo nhân công 08/12/2026: tab «Lương khoán» (khoán theo kg thành phẩm × đơn giá phẩm cấp theo nhà × mốc ngày, chia theo giờ × hệ số) — chỉ để xem / so sánh với lương giờ, không cộng vào lương / thưởng | ✅ xong (migration 134 đã chạy 08/12/2026); chờ nhập đơn giá khoán, farm tách dòng «CP lớn» / «CP nhỏ» |
+| Báo cáo nhân công 09/12/2026 (chị Hương): hệ số thưởng theo vị trí (QL / NT 0, NT cắt tỉa 1…) theo mốc ngày; cách tính mới «siết nhân sự theo chuyền» — quỹ chia I.1 / I.2 / I.3 theo tỷ lệ % × (định biên ÷ công quy đổi thực tế, có trần), trong chuyền theo giờ × HS vị trí; người dòng QL/NT, tăng cường gán chuyền theo vị trí; Cài đặt đổi chữ «Nhóm» → «HS năng lực cá nhân»; Lương khoán: cột TB/người → Đ/giờ | 🔨 code xong, migration 136 đã chạy 09/12/2026; chờ deploy rồi khách gán chuyền cho vị trí + tạo mốc siết chuyền (cần định biên từng chuyền) |
 | Dự báo SL đóng thùng 07/12/2026: dòng 10.1 «buồng 4-5 nải (TT)» tự lấy từ Đánh giá đầu vào cùng ngày, dòng 10.2 «buồng quy đổi chuẩn» = (10 − 10.1) + 10.1 × % quy đổi (mặc định 65%, sửa được); dòng 11 = BQ × 10.2; tính lại mọi phiếu cũ | ✅ migration 128 đã chạy 07/12/2026 (đã tính lại phiếu cũ + KPI thu hồi BCSC); chưa soát giao diện |
 | Thu hoạch 07/12/2026: ô «Tháng» + «Dự thu tháng» trong form kế hoạch tuần (dùng chung cho mọi tuần của tháng/farm); thống kê «Theo tháng» KH = dự thu tháng, CL = KH − TT | ✅ migration 129 đã chạy 07/12/2026; chưa soát giao diện |
 | Báo cáo sơ chế: hệ số quy đổi cho từng phẩm cấp / loại thùng (Tổng quy đổi = số thùng × hệ số, hệ số gõ một lần rồi bấm chọn, phiếu mới tự điền theo phẩm cấp) | ✅ xong (migration 086 đã chạy 20/11/2026) |

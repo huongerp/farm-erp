@@ -253,10 +253,11 @@ export function useViTriSoChe() {
 export function useLuuViTriSoChe(onDone?: () => void) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string | null; data: { ten: string; dang_dung: boolean; khong_thuong_vuot?: boolean; nhom_luong?: 'quan_ly' | 'nhom_truong' | null } }) =>
+    mutationFn: ({ id, data }: { id: string | null; data: { ten: string; dang_dung: boolean; khong_thuong_vuot?: boolean; nhom_luong?: 'quan_ly' | 'nhom_truong' | null; chuyen_thuong?: 'XAN_NAI' | 'TIA_DANH_GIA' | 'CAN_TEM_DONG_THUNG' | null } }) =>
       luuViTriSoChe(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: QUERY_KEY_VI_TRI_SO_CHE });
+      qc.invalidateQueries({ queryKey: [...QUERY_KEY_BAO_CAO_NHAN_CONG, 'thuongVuot'] });
       toast.success(i18n.t('baoCaoNhanCong.caiDat.daLuu'));
       onDone?.();
     },
@@ -270,6 +271,7 @@ export function useXoaViTriSoChe() {
     mutationFn: xoaViTriSoChe,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: QUERY_KEY_VI_TRI_SO_CHE });
+      qc.invalidateQueries({ queryKey: [...QUERY_KEY_BAO_CAO_NHAN_CONG, 'thuongVuot'] });
       toast.success(i18n.t('baoCaoNhanCong.caiDat.daXoa'));
     },
     onError: (err: Error) => toast.error(err.message),
