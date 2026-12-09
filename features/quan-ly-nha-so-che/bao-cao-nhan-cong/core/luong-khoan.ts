@@ -303,6 +303,15 @@ export interface NguoiKhoanThang {
   luongGio: number;
   /** tienKhoan − luongGio. */
   chenhLech: number;
+  /** Chi tiết từng ngày, tăng dần theo ngày; các số tiền đã làm tròn để tổng khớp dòng tháng. */
+  chiTietNgay: {
+    ngay: string;
+    chuyen: LoaiChuyen[];
+    gio: number;
+    tienKhoan: number;
+    luongGio: number;
+    chenhLech: number;
+  }[];
 }
 
 export interface CotPhamCapKhoan {
@@ -348,6 +357,8 @@ export function khoanThang(p: {
   lichDonGia: LichDonGiaKhoan;
   caiDatNgay: (ngay: string) => CaiDatThuongVuot;
   nhomLuong?: (viTri: string | null | undefined) => NhomLuong | null;
+  /** Chỉ tính một ngày trong tháng (yyyy-mm-dd). */
+  chiNgay?: string;
 }): KhoanThang {
   // Phiếu cùng ngày (hiếm) → gộp chi tiết.
   const phieuTheoNgay = new Map<string, PhieuKhoan>();
@@ -356,13 +367,21 @@ export function khoanThang(p: {
     const cu = phieuTheoNgay.get(ngay);
     phieuTheoNgay.set(ngay, cu ? { ngay, chi_tiet: [...(cu.chi_tiet ?? []), ...(ph.chi_tiet ?? [])] } : { ...ph, ngay });
   }
-  const cacNgay = [...new Set([...phieuTheoNgay.keys(), ...p.bcscTheoNgay.keys()])].sort();
+  const cacNgay = [...new Set([...phieuTheoNgay.keys(), ...p.bcscTheoNgay.keys()])].sort().filter((n) => p.chiNgay == null || n === p.chiNgay);
 
-  type Tam = Omit<NguoiKhoanThang, 'tienKhoan' | 'luongGio' | 'chenhLech' | 'soNgay'> & {
+  type ChiTietNgayTam = {
+    ngay: string;
+    chuyen: LoaiChuyen[];
+    gio: number;
+    tien: number;
+    luong: number;
+  };
+  type Tam = Omit<NguoiKhoanThang, 'tienKhoan' | 'luongGio' | 'chenhLech' | 'soNgay' | 'chiTietNgay'> & {
     _ngay: Set<string>;
     _ngayGanNhat: string;
     _tien: number;
     _luong: number;
+    _chiTietNgay: Map<string, ChiTietNgayTam>;
   };
   const theoNguoi = new Map<string, Tam>();
   const giaTheoKhoa = new Map<string, Set<number | null>>();
@@ -384,7 +403,18 @@ export function khoanThang(p: {
     for (const ng of k.nguoi) {
       let d = theoNguoi.get(ng.khoa);
       if (!d) {
-        d = { khoa: ng.khoa, ho_ten: ng.ho_ten, vi_tri: ng.vi_tri, chuyen: [], gio: 0, _ngay: new Set(), _ngayGanNhat: '', _tien: 0, _luong: 0 };
+        d = {
+          khoa: ng.khoa,
+          ho_ten: ng.ho_ten,
+          vi_tri: ng.vi_tri,
+          chuyen: [],
+          gio: 0,
+          _ngay: new Set(),
+          _ngayGanNhat: '',
+          _tien: 0,
+          _luong: 0,
+          _chiTietNgay: new Map(),
+        };
         theoNguoi.set(ng.khoa, d);
       }
       if (n >= d._ngayGanNhat) {
@@ -397,7 +427,17 @@ export function khoanThang(p: {
       d.gio += ng.gio;
       d._tien += ng.tien;
       const muc = donGiaGioTheoNhom(cd, p.nhomLuong?.(ng.vi_tri) ?? null);
-      d._luong += ng.gioCong * muc.cong + ng.gioTc * muc.tc;
+      const luong = ng.gioCong * muc.cong + ng.gioTc * muc.tc;
+      d._luong += luong;
+      const chiTiet = d._chiTietNgay.get(n);
+      if (chiTiet) {
+        chiTiet.gio += ng.gio;
+        chiTiet.tien += ng.tien;
+        chiTiet.luong += luong;
+        for (const l of ng.loai_chuyen) if (!chiTiet.chuyen.includes(l)) chiTiet.chuyen.push(l);
+      } else {
+        d._chiTietNgay.set(n, { ngay: n, chuyen: [...ng.loai_chuyen], gio: ng.gio, tien: ng.tien, luong });
+      }
     }
     return k;
   });
@@ -412,9 +452,43 @@ export function khoanThang(p: {
     .map((d) => ({ ...d, chuyen: [...d.chuyen].sort((a, b) => thuTu(a) - thuTu(b)) }))
     .sort((a, b) => thuTu(a.chuyen[0]) - thuTu(b.chuyen[0]) || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
   const dsTien = lamTronGiuTong(ds.map((d) => d._tien));
-  const nguoi: NguoiKhoanThang[] = ds.map(({ _ngay, _ngayGanNhat: _bo, _tien: _t, _luong, ...d }, i) => {
-    const luongGio = Math.round(_luong);
-    return { ...d, soNgay: _ngay.size, tienKhoan: dsTien[i], luongGio, chenhLech: dsTien[i] - luongGio };
+  const nguoi: NguoiKhoanThang[] = ds.map((d, i) => {
+    const chiTietRaw = [...d._chiTietNgay.values()].sort((a, b) => a.ngay.localeCompare(b.ngay));
+    const luongNgay = lamTronGiuTong(chiTietRaw.map((x) => x.luong));
+    const tienNgay = lamTronGiuTong(chiTietRaw.map((x) => x.tien));
+    const luongGio = Math.round(d._luong);
+    const lechLuong = luongGio - luongNgay.reduce((s, x) => s + x, 0);
+    if (lechLuong !== 0 && luongNgay.length > 0) {
+      let iLuongLonNhat = 0;
+      for (let j = 1; j < chiTietRaw.length; j++) if (chiTietRaw[j].luong > chiTietRaw[iLuongLonNhat].luong) iLuongLonNhat = j;
+      luongNgay[iLuongLonNhat] += lechLuong;
+    }
+    const lechTien = dsTien[i] - tienNgay.reduce((s, x) => s + x, 0);
+    if (lechTien !== 0 && tienNgay.length > 0) {
+      let iTienLonNhat = 0;
+      for (let j = 1; j < chiTietRaw.length; j++) if (chiTietRaw[j].tien > chiTietRaw[iTienLonNhat].tien) iTienLonNhat = j;
+      tienNgay[iTienLonNhat] += lechTien;
+    }
+    const chiTietNgay = chiTietRaw.map((x, j) => ({
+      ngay: x.ngay,
+      chuyen: [...x.chuyen].sort((a, b) => thuTu(a) - thuTu(b)),
+      gio: x.gio,
+      tienKhoan: tienNgay[j],
+      luongGio: luongNgay[j],
+      chenhLech: tienNgay[j] - luongNgay[j],
+    }));
+    return {
+      khoa: d.khoa,
+      ho_ten: d.ho_ten,
+      vi_tri: d.vi_tri,
+      chuyen: d.chuyen,
+      soNgay: d._ngay.size,
+      gio: d.gio,
+      tienKhoan: dsTien[i],
+      luongGio,
+      chenhLech: dsTien[i] - luongGio,
+      chiTietNgay,
+    };
   });
 
   const ngayCoNguoi = ngay.filter((k) => k.slNhanSu > 0);

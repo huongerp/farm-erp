@@ -93,7 +93,8 @@ export function useBcscKhoanThang(idChiNhanh: string, thang: string, enabled: bo
 export function useBangLuongKhoan(
   idChiNhanh: string,
   thang: string,
-  scope: { viewAll: boolean; allowedBranchIds: string[]; isLoading: boolean }
+  scope: { viewAll: boolean; allowedBranchIds: string[]; isLoading: boolean },
+  ngay?: string
 ) {
   const sanSang = !scope.isLoading;
   const phieuQ = usePhieuThangThuongVuot(idChiNhanh, thang, scope, sanSang);
@@ -112,8 +113,9 @@ export function useBangLuongKhoan(
         lichDonGia,
         caiDatNgay: (ngay) => caiDatTaiNgay(lichCaiDat, ngay),
         nhomLuong,
+        chiNgay: ngay,
       }),
-    [phieuQ.data, bcscQ.data, lichDonGia, lichCaiDat, nhomLuong]
+    [phieuQ.data, bcscQ.data, lichDonGia, lichCaiDat, nhomLuong, ngay]
   );
   const coNha = idChiNhanh !== '';
   return {

@@ -203,3 +203,75 @@ describe('ô nhập đơn giá', () => {
     expect(donGiaNhapSangDb(ten, { 'nải': '700', cl: 'x' })).toBeNull();
   });
 });
+
+describe('khoanThang: xem từng ngày', () => {
+  const nai = [{ ten_pham_cap: 'Nải', so_thung: 10, so_tham_chieu: 13 }];
+  const lich = donGiaKhoanTuDb([
+    { tu_ngay: '2026-11-15', don_gia: { Nải: 800 } },
+    { tu_ngay: '2026-11-01', don_gia: { Nải: 700 } },
+  ]);
+  const cd = () => ({ ...CD, donGiaGioCong: 20_000, donGiaGioTc: 30_000 });
+  // 10/11: A, B, C; 20/11: A, B, D (D làm 2 chuyền trong ngày); 21/11: A (chưa có BCSC).
+  const phieus: PhieuKhoan[] = [
+    { ngay: '2026-11-10', chi_tiet: [{ loai_chuyen: 'XAN_NAI', nhan_vien: [nv('A', 7.5), nv('B', 7.5, 1), nv('C', 8.5)] }] },
+    {
+      ngay: '2026-11-20',
+      chi_tiet: [
+        { loai_chuyen: 'XAN_NAI', nhan_vien: [nv('A', 7), nv('B', 7.5, 2), nv('D', 3)] },
+        { loai_chuyen: 'TIA_DANH_GIA' as LoaiChuyen, nhan_vien: [nv('D', 4.5, 1)] },
+      ],
+    },
+    { ngay: '2026-11-21', chi_tiet: [{ loai_chuyen: 'XAN_NAI', nhan_vien: [nv('A', 8)] }] },
+  ];
+  const bcscTheoNgay = new Map([
+    ['2026-11-10', bcsc('2026-11-10', nai)],
+    ['2026-11-20', bcsc('2026-11-20', nai)],
+  ]);
+  const tinh = (chiNgay?: string) => khoanThang({ phieus, bcscTheoNgay, lichDonGia: lich, caiDatNgay: cd, chiNgay });
+
+  it('chi tiết ngày của mỗi người cộng lại đúng số tháng; chênh lệch ngày = tiền − lương', () => {
+    const kq = tinh();
+    for (const d of kq.nguoi) {
+      expect(d.chiTietNgay.map((x) => x.ngay)).toEqual([...d.chiTietNgay.map((x) => x.ngay)].sort());
+      expect(d.chiTietNgay).toHaveLength(d.soNgay);
+      expect(d.chiTietNgay.reduce((s, x) => s + x.tienKhoan, 0)).toBe(d.tienKhoan);
+      expect(d.chiTietNgay.reduce((s, x) => s + x.luongGio, 0)).toBe(d.luongGio);
+      expect(d.chiTietNgay.reduce((s, x) => s + x.gio, 0)).toBeCloseTo(d.gio, 9);
+      for (const x of d.chiTietNgay) {
+        expect(Number.isInteger(x.tienKhoan)).toBe(true);
+        expect(x.chenhLech).toBe(x.tienKhoan - x.luongGio);
+      }
+    }
+    const a = kq.nguoi.find((d) => d.ho_ten === 'A')!;
+    expect(a.chiTietNgay.map((x) => [x.ngay, x.luongGio])).toEqual([
+      ['2026-11-10', 150_000],
+      ['2026-11-20', 140_000],
+      ['2026-11-21', 160_000],
+    ]);
+    expect(a.chiTietNgay[2].tienKhoan).toBe(0);
+  });
+
+  it('chiNgay: chỉ còn đúng ngày đó, người không làm ngày đó không có dòng, Σ tiền người = tiền ngày', () => {
+    const kq = tinh('2026-11-20');
+    expect(kq.ngay.map((k) => k.ngay)).toEqual(['2026-11-20']);
+    expect(kq.nguoi.map((d) => d.ho_ten).sort()).toEqual(['A', 'B', 'D']);
+    expect(kq.tong.tongTien).toBe(104_000);
+    expect(kq.nguoi.reduce((s, d) => s + d.tienKhoan, 0)).toBe(104_000);
+    for (const d of kq.nguoi) {
+      expect(d.soNgay).toBe(1);
+      expect(d.chiTietNgay).toHaveLength(1);
+    }
+    const b = kq.nguoi.find((d) => d.ho_ten === 'B')!;
+    expect(b.luongGio).toBe(7.5 * 20_000 + 2 * 30_000);
+    // Cùng ngày, tiền của một người ở xem ngày = ở xem tháng (±1đ do làm tròn chéo người).
+    const bThang = tinh().nguoi.find((d) => d.ho_ten === 'B')!.chiTietNgay.find((x) => x.ngay === '2026-11-20')!;
+    expect(Math.abs(b.tienKhoan - bThang.tienKhoan)).toBeLessThanOrEqual(1);
+  });
+
+  it('người làm 2 chuyền trong một ngày: dòng ngày đó có đủ cả 2 chuyền, giờ cộng cả hai', () => {
+    const d = tinh().nguoi.find((x) => x.ho_ten === 'D')!;
+    expect(d.chiTietNgay).toHaveLength(1);
+    expect([...d.chiTietNgay[0].chuyen].sort()).toEqual(['TIA_DANH_GIA', 'XAN_NAI'].sort());
+    expect(d.chiTietNgay[0].gio).toBeCloseTo(3 + 4.5 + 1, 9);
+  });
+});

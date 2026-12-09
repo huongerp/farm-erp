@@ -18,9 +18,18 @@ export function docNoiDungIn(v: string | null | undefined): NoiDungIn {
 /** Route trang in bảng thưởng vượt tháng (đăng ký ở App.tsx). */
 export const DUONG_DAN_IN_THUONG_THANG = '/quan-ly-nha-so-che/bao-cao-nhan-cong/thuong-vuot-thang/in';
 
+/** Route trang in bảng lương khoán tháng (đăng ký ở App.tsx). */
+export const DUONG_DAN_IN_LUONG_KHOAN = '/quan-ly-nha-so-che/bao-cao-nhan-cong/luong-khoan/in';
+
 /** URL trang in bảng thưởng vượt tháng của một nhà sơ chế ("yyyy-mm"). */
 /** `ngay` (yyyy-mm-dd) → in bảng của một ngày thay vì cả tháng. */
 export function duongDanInThuongThang(idChiNhanh: string, thang: string, ngay?: string): string {
   const goc = `${DUONG_DAN_IN_THUONG_THANG}?cn=${encodeURIComponent(idChiNhanh)}&thang=${encodeURIComponent(thang)}`;
+  return ngay ? `${goc}&ngay=${encodeURIComponent(ngay)}` : goc;
+}
+
+/** URL trang in bảng lương khoán của một nhà sơ chế; `ngay` giới hạn bảng Theo người vào một ngày. */
+export function duongDanInLuongKhoan(idChiNhanh: string, thang: string, cheDo: 'ngay' | 'nguoi', ngay?: string): string {
+  const goc = `${DUONG_DAN_IN_LUONG_KHOAN}?cn=${encodeURIComponent(idChiNhanh)}&thang=${encodeURIComponent(thang)}&kxem=${cheDo}`;
   return ngay ? `${goc}&ngay=${encodeURIComponent(ngay)}` : goc;
 }
