@@ -152,6 +152,7 @@
   "kpiAudit.form.coSo": "Cơ sở (NSC / Kho)",
   "kpiAudit.form.chonCoSo": "Chọn cơ sở",
   "kpiAudit.form.chonNhanVien": "Chọn nhân viên",
+  "kpiAudit.form.nvChuaKhaiBao": "Nhân viên này chưa có trong danh sách NV audit — nhờ quản trị thêm ở tab Cài đặt.",
   "kpiAudit.form.hinhThuc": "Hình thức",
   "kpiAudit.form.diemAudit": "Điểm Audit chấm (0–100)",
   "kpiAudit.form.du20Muc": "Đủ 20 hạng mục kèm ảnh lỗi thực tế",

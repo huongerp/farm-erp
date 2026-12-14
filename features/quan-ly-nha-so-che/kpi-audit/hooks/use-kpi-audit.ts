@@ -113,7 +113,16 @@ export function useLuotThang(thang: string, idNhanVien: string) {
   });
 }
 
-export const useLuuLuot = (onDone?: () => void) => useMutationKpiAudit((p: LuotAuditInput) => luuLuot(p), 'kpiAudit.toast.daLuuLuot', onDone);
+/** `themNvAudit`: NV chưa có trong danh sách NV audit → thêm (mặc định, chỉ quản trị ghi được) trước khi lưu lượt. */
+export const useLuuLuot = (onDone?: () => void) =>
+  useMutationKpiAudit(
+    async ({ themNvAudit, ...p }: LuotAuditInput & { themNvAudit?: boolean }) => {
+      if (themNvAudit) await luuNhanVienAudit({ idNhanVien: p.idNhanVien, maAudit: '', idChiNhanhIds: [], idQuanLy: null, dangDung: true });
+      await luuLuot(p);
+    },
+    'kpiAudit.toast.daLuuLuot',
+    onDone
+  );
 export const useXoaLuot = () => useMutationKpiAudit((id: string) => xoaLuot(id), 'kpiAudit.toast.daXoaLuot');
 
 // ---- Nhập tháng ----

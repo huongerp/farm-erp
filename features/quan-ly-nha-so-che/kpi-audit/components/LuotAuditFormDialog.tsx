@@ -7,7 +7,7 @@ import Combobox from '../../../../components/ui/Combobox';
 import Input from '../../../../components/ui/Input';
 import Select from '../../../../components/ui/Select';
 import Textarea from '../../../../components/ui/Textarea';
-import { useNhaSoCheOptions } from '../../kpi-giam-sat/hooks/use-kpi-giam-sat';
+import { useGiamSatOptions, useNhaSoCheOptions } from '../../kpi-giam-sat/hooks/use-kpi-giam-sat';
 import type { HinhThucAudit, LuotAudit } from '../core/kpi-audit';
 import { luotAuditFormSchema } from '../core/schema';
 import type { LuotAuditInput } from '../core/types';
@@ -37,6 +37,7 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
   const formId = useId();
   const perm = useKpiAuditPermissions();
   const nvQ = useNhanVienAuditList();
+  const nvTatCa = useGiamSatOptions();
   const cn = useNhaSoCheOptions(true);
   const luuM = useLuuLuot(onClose);
 
@@ -59,7 +60,13 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
   // Audit viên sửa lượt đã tái kiểm: khoá ngày / cơ sở / điểm audit (DB cũng chặn).
   const khoa = luot != null && luot.diemTaiKiem != null && !perm.quanLy;
 
-  const optNv = useMemo(() => nvQ.ds.filter((r) => r.dangDung || r.idNhanVien === luot?.idNhanVien).map((r) => ({ value: r.idNhanVien, label: r.hoTen })), [nvQ.ds, luot?.idNhanVien]);
+  // NV audit đã khai báo lên đầu, sau đó mọi NV đang làm (danh sách NV audit có thể còn trống — lưu lượt đầu sẽ tự thêm).
+  const optNv = useMemo(() => {
+    const daKhaiBao = new Set(nvQ.ds.map((r) => r.idNhanVien));
+    const audit = nvQ.ds.filter((r) => r.dangDung || r.idNhanVien === luot?.idNhanVien).map((r) => ({ value: r.idNhanVien, label: r.hoTen }));
+    const khac = nvTatCa.ds.filter((o) => !daKhaiBao.has(o.value)).map((o) => ({ value: o.value, label: o.label }));
+    return [...audit, ...khac];
+  }, [nvQ.ds, nvTatCa.ds, luot?.idNhanVien]);
   // Cơ sở thuộc phạm vi của NV đó lên đầu.
   const optCoSo = useMemo(() => {
     const phamVi = new Set(nvQ.ds.find((r) => r.idNhanVien === idNhanVien)?.idChiNhanhIds ?? []);
@@ -98,8 +105,13 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
       setLoi(m);
       return;
     }
-    setLoi({});
     const d = r.data;
+    const themNvAudit = !nvQ.ds.some((x) => x.idNhanVien === d.idNhanVien);
+    if (themNvAudit && !perm.canAdmin) {
+      setLoi({ idNhanVien: t('kpiAudit.form.nvChuaKhaiBao') });
+      return;
+    }
+    setLoi({});
     const input: LuotAuditInput = {
       id: luot?.id,
       ngay: d.ngay,
@@ -116,7 +128,7 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
       ghiChu: d.ghiChu,
       ...(perm.quanLy ? { taiKiem: { diemTaiKiem: d.diemTaiKiem, boSotLoiNghiemTrong: d.boSotLoiNghiemTrong } } : {}),
     };
-    luuM.mutate(input);
+    luuM.mutate({ ...input, themNvAudit });
   };
 
   return createPortal(
