@@ -43,3 +43,23 @@ export const luotAuditFormSchema = z
 
 export type LuotAuditFormInput = z.input<typeof luotAuditFormSchema>;
 export type LuotAuditFormOutput = z.output<typeof luotAuditFormSchema>;
+
+/** 1 tiêu chí trong checklist của lượt: Không đạt bắt buộc mô tả lỗi (thiếu ảnh chỉ cảnh báo). */
+export const checklistItemSchema = z
+  .object({
+    idTieuChi: z.string(),
+    nhom: z.string(),
+    ten: z.string(),
+    cachKiem: z.string().nullable(),
+    trongYeu: z.boolean(),
+    ketQua: z.enum(['dat', 'khong_dat', 'na']).nullable(),
+    ghiChu: z.string(),
+    anh: z.array(z.string()),
+  })
+  .superRefine((d, ctx) => {
+    if (d.ketQua === 'khong_dat' && d.ghiChu.trim() === '') {
+      ctx.addIssue({ code: 'custom', path: ['ghiChu'], message: i18n.t('kpiAudit.validation.moTaLoiBatBuoc') });
+    }
+  });
+
+export const checklistFormSchema = z.array(checklistItemSchema);

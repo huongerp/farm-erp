@@ -21,6 +21,7 @@ import {
 } from '../hooks/use-kpi-audit';
 import { docSoThapPhan, hienPhanTram, laKpiTyLe, soKpi } from '../utils/dinh-dang';
 import NhanVienAuditDialog from './NhanVienAuditDialog';
+import TieuChiAuditKhoi from './TieuChiAuditKhoi';
 
 const LOAI: XepLoai[] = ['A', 'B', 'C', 'D'];
 
@@ -294,6 +295,7 @@ const CaiDatTab: React.FC = () => {
     <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-card shadow-sm overflow-hidden">
       <div className="flex-1 min-h-0 space-y-6 overflow-auto p-4">
         <DanhSachNhanVien sua={perm.canAdmin} />
+        <TieuChiAuditKhoi sua={perm.canAdmin} />
         {cd.isPending ? (
           <LoadingSpinnerWithText text={t('common.loading')} className="py-10" />
         ) : (

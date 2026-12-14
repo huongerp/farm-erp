@@ -1,14 +1,16 @@
 /** KPI nhân viên Audit (migration 137): đọc/ghi qua PostgREST. Công thức tính ở `core/kpi-audit.ts`. */
 import { db, throwDbError } from '../../../../lib/db';
 import { thangDauThang } from '../../kpi-giam-sat/core/phan-cong';
+import { checklistSangJson, type TieuChiAudit } from '../core/checklist';
 import { mapLuotAudit, mapNhapThangAudit, type KpiAuditCauHinh, type LuotAudit, type NhapThangAudit } from '../core/kpi-audit';
-import type { DuLieuChotAudit, KpiAuditChot, LuotAuditInput, NhanVienAudit, NhanVienAuditInput } from '../core/types';
+import type { DuLieuChotAudit, KpiAuditChot, LuotAuditInput, NhanVienAudit, NhanVienAuditInput, TieuChiAuditInput } from '../core/types';
 
 const T_NV = 'fp_var_kpi_audit_nhan_vien';
 const T_LUOT = 'fp_farm_kpi_audit_luot';
 const T_THANG = 'fp_farm_kpi_audit_thang';
 const T_CD = 'fp_var_kpi_audit_cai_dat';
 const T_CHOT = 'fp_farm_kpi_audit_chot';
+const T_TC = 'fp_var_kpi_audit_tieu_chi';
 
 const so = (id: string) => {
   const n = Number(id);
@@ -65,7 +67,7 @@ export async function xoaNhanVienAudit(id: string): Promise<void> {
 // ---- Nhật ký lượt audit ----
 const COT_LUOT =
   'id,ngay,id_nhan_vien,id_chi_nhanh,hinh_thuc,diem_audit,diem_tai_kiem,id_nguoi_tai_kiem,bo_sot_loi_nghiem_trong,' +
-  'du_20_muc,gui_bc_dung_han,so_loi,so_loi_co_bang_chung,so_loi_dong_dung_han,so_loi_lap_lai,ghi_chu';
+  'du_20_muc,gui_bc_dung_han,so_loi,so_loi_co_bang_chung,so_loi_dong_dung_han,so_loi_lap_lai,ghi_chu,checklist';
 
 /** Lượt trong tháng; `idNhanVien` rỗng = mọi NV (RLS tự lọc còn của mình nếu không phải cấp cao). */
 export async function getLuotThang(thang: string, idNhanVien: string | null): Promise<LuotAudit[]> {
@@ -91,6 +93,7 @@ export async function luuLuot(p: LuotAuditInput): Promise<void> {
     so_loi_dong_dung_han: p.soLoiDongDungHan,
     so_loi_lap_lai: p.soLoiLapLai,
     ghi_chu: p.ghiChu.trim() || null,
+    checklist: checklistSangJson(p.checklist ?? []),
   };
   // Người tái kiểm do trigger DB tự gán theo người ghi.
   if (p.taiKiem) {
@@ -106,6 +109,62 @@ export async function luuLuot(p: LuotAuditInput): Promise<void> {
 export async function xoaLuot(id: string): Promise<void> {
   const { error } = await db.from(T_LUOT).delete().eq('id', so(id));
   if (error) throwDbError(error, { resource: `${T_LUOT}.delete` });
+}
+
+/** 1 lượt theo id — dùng cho trang in phiếu đánh giá. */
+export async function getLuotTheoId(id: string): Promise<LuotAudit | null> {
+  const { data, error } = await db.from(T_LUOT).select(COT_LUOT).eq('id', so(id)).maybeSingle();
+  if (error) throwDbError(error, { resource: `${T_LUOT}.select` });
+  return data ? mapLuotAudit(data as unknown as Record<string, unknown>) : null;
+}
+
+// ---- Danh mục tiêu chí đánh giá farm ----
+function mapTieuChi(r: Record<string, unknown>): TieuChiAudit {
+  return {
+    id: String(r.id),
+    nhom: String(r.nhom ?? ''),
+    ten: String(r.ten ?? ''),
+    cachKiem: typeof r.cach_kiem === 'string' && r.cach_kiem !== '' ? r.cach_kiem : null,
+    trongYeu: r.trong_yeu === true,
+    thuTu: Number(r.thu_tu ?? 0),
+    dangDung: r.dang_dung !== false,
+  };
+}
+
+export async function getTieuChi(): Promise<TieuChiAudit[]> {
+  const { data, error } = await db
+    .from(T_TC)
+    .select('id,nhom,ten,cach_kiem,trong_yeu,thu_tu,dang_dung')
+    .order('thu_tu', { ascending: true })
+    .order('id', { ascending: true });
+  if (error) throwDbError(error, { resource: `${T_TC}.select` });
+  return ((data ?? []) as Record<string, unknown>[]).map(mapTieuChi);
+}
+
+export async function luuTieuChi(p: TieuChiAuditInput): Promise<void> {
+  const row = {
+    nhom: p.nhom.trim() || null,
+    ten: p.ten.trim(),
+    cach_kiem: p.cachKiem?.trim() || null,
+    trong_yeu: p.trongYeu,
+    thu_tu: p.thuTu,
+    dang_dung: p.dangDung,
+  };
+  const { error } = p.id ? await db.from(T_TC).update(row).eq('id', so(p.id)) : await db.from(T_TC).insert(row);
+  if (error) throwDbError(error, { resource: `${T_TC}.save` });
+}
+
+export async function xoaTieuChi(id: string): Promise<void> {
+  const { error } = await db.from(T_TC).delete().eq('id', so(id));
+  if (error) throwDbError(error, { resource: `${T_TC}.delete` });
+}
+
+/** Ghi lại thứ tự theo đúng danh sách id (thu_tu = 1, 2, 3…). */
+export async function luuThuTuTieuChi(ids: readonly string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i += 1) {
+    const { error } = await db.from(T_TC).update({ thu_tu: i + 1 }).eq('id', so(ids[i]));
+    if (error) throwDbError(error, { resource: `${T_TC}.thuTu` });
+  }
 }
 
 // ---- Nhập theo tháng ----

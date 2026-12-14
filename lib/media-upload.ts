@@ -19,6 +19,7 @@ export type ThuMucAnh =
   | 'giam-sat-chat-luong'
   | 'phan-anh-kh'
   | 'kpi-giam-sat'
+  | 'kpi-audit'
   | 'cong-ty';
 
 export async function uploadAnh(file: File, thuMuc: ThuMucAnh): Promise<string> {

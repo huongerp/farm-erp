@@ -8,10 +8,12 @@ import Input from '../../../../components/ui/Input';
 import Select from '../../../../components/ui/Select';
 import Textarea from '../../../../components/ui/Textarea';
 import { useGiamSatOptions, useNhaSoCheOptions } from '../../kpi-giam-sat/hooks/use-kpi-giam-sat';
+import { taoChecklistTuDanhMuc, tongHopChecklist, type ChecklistItem } from '../core/checklist';
 import type { HinhThucAudit, LuotAudit } from '../core/kpi-audit';
-import { luotAuditFormSchema } from '../core/schema';
+import { checklistFormSchema, luotAuditFormSchema } from '../core/schema';
 import type { LuotAuditInput } from '../core/types';
-import { useKpiAuditPermissions, useLuuLuot, useNhanVienAuditList } from '../hooks/use-kpi-audit';
+import { useKpiAuditPermissions, useLuuLuot, useNhanVienAuditList, useTieuChiAudit } from '../hooks/use-kpi-audit';
+import ChecklistAuditKhoi from './ChecklistAuditKhoi';
 
 interface Props {
   /** Có `luot` = sửa; không có = thêm mới. */
@@ -40,6 +42,7 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
   const nvTatCa = useGiamSatOptions();
   const cn = useNhaSoCheOptions(true);
   const luuM = useLuuLuot(onClose);
+  const tcQ = useTieuChiAudit();
 
   const [ngay, setNgay] = useState(luot?.ngay ?? ngayMacDinh);
   const [idNhanVien, setIdNhanVien] = useState(luot?.idNhanVien ?? (perm.quanLy ? idNhanVienMacDinh : (perm.currentEmployeeId ?? '')));
@@ -56,6 +59,17 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
   const [diemTaiKiem, setDiemTaiKiem] = useState(hien(luot?.diemTaiKiem));
   const [boSot, setBoSot] = useState(luot?.boSotLoiNghiemTrong ?? false);
   const [loi, setLoi] = useState<Record<string, string>>({});
+
+  // Checklist: sửa lượt dùng ảnh chụp đã lưu; lượt mới chụp từ danh mục đang dùng.
+  // Lượt cũ (checklist rỗng) hoặc danh mục chưa có tiêu chí → giữ nhập tay như trước.
+  const snapshotMacDinh = useMemo(() => (luot || !tcQ.data ? null : taoChecklistTuDanhMuc(tcQ.data)), [luot, tcQ.data]);
+  const [checklistSua, setChecklistSua] = useState<ChecklistItem[] | null>(() => (luot?.checklist?.length ? luot.checklist : null));
+  const checklist = checklistSua ?? snapshotMacDinh;
+  const setChecklist = setChecklistSua;
+  const [loiChecklist, setLoiChecklist] = useState<Record<string, string>>({});
+
+  const coChecklist = checklist != null && checklist.length > 0;
+  const tongHop = useMemo(() => tongHopChecklist(checklist ?? []), [checklist]);
 
   // Audit viên sửa lượt đã tái kiểm: khoá ngày / cơ sở / điểm audit (DB cũng chặn).
   const khoa = luot != null && luot.diemTaiKiem != null && !perm.quanLy;
@@ -80,16 +94,30 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
 
   const gui = (e: React.FormEvent) => {
     e.preventDefault();
+    // Không đạt bắt buộc mô tả lỗi; thiếu ảnh chỉ cảnh báo (không chặn lưu).
+    const loiCl: Record<string, string> = {};
+    if (coChecklist && checklist) {
+      const kqCl = checklistFormSchema.safeParse(checklist);
+      if (!kqCl.success) {
+        for (const i of kqCl.error.issues) {
+          const id = checklist[Number(i.path[0])]?.idTieuChi;
+          if (id && !loiCl[id]) loiCl[id] = i.message;
+        }
+      }
+    }
+    setLoiChecklist(loiCl);
+    if (Object.keys(loiCl).length > 0) return;
+
     const r = luotAuditFormSchema.safeParse({
       ngay,
       idNhanVien,
       idChiNhanh,
       hinhThuc,
-      diemAudit,
-      du20Muc,
+      diemAudit: coChecklist ? String(tongHop.diem) : diemAudit,
+      du20Muc: coChecklist ? tongHop.du20Muc : du20Muc,
       guiBcDungHan: guiBc,
-      soLoi,
-      soLoiCoBangChung: soBangChung,
+      soLoi: coChecklist ? String(tongHop.soLoi) : soLoi,
+      soLoiCoBangChung: coChecklist ? String(tongHop.soLoiCoBangChung) : soBangChung,
       soLoiDongDungHan: soDongHan,
       soLoiLapLai: soLap,
       ghiChu,
@@ -126,6 +154,7 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
       soLoiDongDungHan: d.soLoiDongDungHan,
       soLoiLapLai: d.soLoiLapLai,
       ghiChu: d.ghiChu,
+      checklist: coChecklist && checklist ? checklist : [],
       ...(perm.quanLy ? { taiKiem: { diemTaiKiem: d.diemTaiKiem, boSotLoiNghiemTrong: d.boSotLoiNghiemTrong } } : {}),
     };
     luuM.mutate({ ...input, themNvAudit });
@@ -135,7 +164,7 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
     <GenericDrawer
       variant="modal"
       title={t(luot ? 'kpiAudit.form.suaTieuDe' : 'kpiAudit.form.themTieuDe')}
-      maxWidthClass="max-w-2xl"
+      maxWidthClass="max-w-3xl"
       onClose={onClose}
       footer={
         <div className="flex w-full justify-end gap-2">
@@ -157,13 +186,42 @@ const LuotAuditFormDialog: React.FC<Props> = ({ luot, idNhanVienMacDinh, ngayMac
           )}
           <Combobox label={t('kpiAudit.form.coSo')} required options={optCoSo} value={idChiNhanh} placeholder={t('kpiAudit.form.chonCoSo')} searchPlaceholder={t('common.search')} disabled={khoa} onChange={(v: string) => setIdChiNhanh(v)} error={loi.idChiNhanh} />
           <Select label={t('kpiAudit.form.hinhThuc')} required options={optHinhThuc} value={hinhThuc} onChange={(e) => setHinhThuc(e.target.value as HinhThucAudit)} />
-          <Input label={t('kpiAudit.form.diemAudit')} required inputMode="decimal" value={diemAudit} disabled={khoa} onChange={(e) => setDiemAudit(e.target.value)} error={loi.diemAudit} />
+          {coChecklist && checklist && (
+            <div className="sm:col-span-2">
+              <ChecklistAuditKhoi items={checklist} onChange={setChecklist} khoa={khoa} loi={loiChecklist} />
+            </div>
+          )}
+          <Input
+            label={t('kpiAudit.form.diemAudit')}
+            required
+            inputMode="decimal"
+            value={coChecklist ? String(tongHop.diem).replace('.', ',') : diemAudit}
+            disabled={khoa || coChecklist}
+            onChange={(e) => setDiemAudit(e.target.value)}
+            error={loi.diemAudit}
+          />
           <div className="flex flex-col justify-end gap-2 pb-1">
-            <Tick label={t('kpiAudit.form.du20Muc')} checked={du20Muc} onChange={setDu20Muc} />
+            <Tick label={t('kpiAudit.form.du20Muc')} checked={coChecklist ? tongHop.du20Muc : du20Muc} disabled={coChecklist} onChange={setDu20Muc} />
             <Tick label={t('kpiAudit.form.guiBcDungHan')} checked={guiBc} onChange={setGuiBc} />
           </div>
-          <Input label={t('kpiAudit.form.soLoi')} required inputMode="numeric" value={soLoi} onChange={(e) => setSoLoi(e.target.value)} error={loi.soLoi} />
-          <Input label={t('kpiAudit.form.soLoiCoBangChung')} required inputMode="numeric" value={soBangChung} onChange={(e) => setSoBangChung(e.target.value)} error={loi.soLoiCoBangChung} />
+          <Input
+            label={t('kpiAudit.form.soLoi')}
+            required
+            inputMode="numeric"
+            value={coChecklist ? String(tongHop.soLoi) : soLoi}
+            disabled={coChecklist}
+            onChange={(e) => setSoLoi(e.target.value)}
+            error={loi.soLoi}
+          />
+          <Input
+            label={t('kpiAudit.form.soLoiCoBangChung')}
+            required
+            inputMode="numeric"
+            value={coChecklist ? String(tongHop.soLoiCoBangChung) : soBangChung}
+            disabled={coChecklist}
+            onChange={(e) => setSoBangChung(e.target.value)}
+            error={loi.soLoiCoBangChung}
+          />
           <Input label={t('kpiAudit.form.soLoiDongDungHan')} required inputMode="numeric" value={soDongHan} onChange={(e) => setSoDongHan(e.target.value)} error={loi.soLoiDongDungHan} />
           <Input label={t('kpiAudit.form.soLoiLapLai')} required inputMode="numeric" value={soLap} onChange={(e) => setSoLap(e.target.value)} error={loi.soLoiLapLai} />
           <div className="sm:col-span-2">

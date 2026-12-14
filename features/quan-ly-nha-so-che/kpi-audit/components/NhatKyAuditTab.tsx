@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { AlertTriangle, Check, Pencil, Plus, Printer, Trash2, X } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Select from '../../../../components/ui/Select';
 import EmptyState from '../../../../components/shared/EmptyState';
@@ -13,6 +13,7 @@ import { useConfirmStore } from '../../../../store/useConfirmStore';
 import { useNhaSoCheOptions } from '../../kpi-giam-sat/hooks/use-kpi-giam-sat';
 import ThanhChonThang from '../../kpi-giam-sat/components/ThanhChonThang';
 import { tongHopNhatKy, type LuotAudit } from '../core/kpi-audit';
+import { kpiAuditLuotPreviewUrl } from '../core/preview-url';
 import { thangHienTai, useCauHinhAudit, useKpiAuditPermissions, useLuotThang, useNhanVienAuditList, useXoaLuot } from '../hooks/use-kpi-audit';
 import { fmtPct, fmtSo, trangThaiLech } from '../utils/dinh-dang';
 import LuotAuditFormDialog from './LuotAuditFormDialog';
@@ -28,6 +29,7 @@ const NhatKyAuditTab: React.FC = () => {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const perm = useKpiAuditPermissions();
   const thangParam = searchParams.get('thang');
   const thang = thangParam && /^\d{4}-\d{2}$/.test(thangParam) ? thangParam : thangHienTai();
@@ -79,6 +81,9 @@ const NhatKyAuditTab: React.FC = () => {
     const icon = lon ? 16 : 14;
     return (
       <>
+        <button type="button" aria-label={t('kpiAudit.nhatKy.inPhieu')} title={t('kpiAudit.nhatKy.inPhieu')} onClick={() => navigate(kpiAuditLuotPreviewUrl(l.id))} className={cls}>
+          <Printer size={icon} />
+        </button>
         {duocSua(l) && (
           <button type="button" aria-label={t('common.edit')} onClick={() => setForm({ luot: l })} className={cls}>
             <Pencil size={icon} />

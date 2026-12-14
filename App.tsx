@@ -126,6 +126,10 @@ const KpiAuditPreviewPage = lazyWithFeatureI18n(
   'kpi-audit',
   () => import('./features/quan-ly-nha-so-che/kpi-audit/KpiAuditPreviewPage')
 );
+const KpiAuditLuotPreviewPage = lazyWithFeatureI18n(
+  'kpi-audit',
+  () => import('./features/quan-ly-nha-so-che/kpi-audit/KpiAuditLuotPreviewPage')
+);
 const DangKyNhanHangPreviewPage = lazyWithFeatureI18n(
   'dang-ky-nhan-hang',
   () => import('./features/quan-ly-nha-so-che/dang-ky-nhan-hang/DangKyNhanHangPreviewPage')
@@ -509,6 +513,18 @@ const App = () => {
           path="/quan-ly-nha-so-che/dang-ky-nhan-hang/preview/:id"
           element={
             <ProtectedRoute>
+        <Route
+          path="/quan-ly-nha-so-che/kpi-audit/in-luot"
+          element={
+            <ProtectedRoute>
+              <ModulePermissionGuard moduleId="quan-ly-nha-so-che/kpi-audit">
+                <Suspense fallback={<PageFallback />}>
+                  <KpiAuditLuotPreviewPage />
+                </Suspense>
+              </ModulePermissionGuard>
+            </ProtectedRoute>
+          }
+        />
               <ModulePermissionGuard moduleId="quan-ly-nha-so-che/dang-ky-nhan-hang">
                 <Suspense fallback={<PageFallback />}>
                   <DangKyNhanHangPreviewPage />

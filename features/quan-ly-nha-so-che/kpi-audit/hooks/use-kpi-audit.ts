@@ -14,21 +14,26 @@ import {
   type LuotAudit,
   type NhapThangAudit,
 } from '../core/kpi-audit';
-import { MODULE_ID, type DauBangAudit, type DuLieuChotAudit, type KpiAuditChot, type LuotAuditInput, type NhanVienAudit, type NhanVienAuditInput } from '../core/types';
+import { MODULE_ID, type DauBangAudit, type DuLieuChotAudit, type KpiAuditChot, type LuotAuditInput, type NhanVienAudit, type NhanVienAuditInput, type TieuChiAuditInput } from '../core/types';
 import {
   chotThang,
   getCauHinhHieuLuc,
   getChot,
   getLuotThang,
+  getLuotTheoId,
   getNhanVienAudit,
   getNhapThangAudit,
+  getTieuChi,
   luuCauHinh,
   luuLuot,
   luuNhanVienAudit,
   luuNhapThangAudit,
+  luuThuTuTieuChi,
+  luuTieuChi,
   moChotThang,
   xoaLuot,
   xoaNhanVienAudit,
+  xoaTieuChi,
 } from '../services/kpi-audit.service';
 
 export { khoaThang, thangHienTai } from '../../kpi-giam-sat/hooks/use-kpi-giam-sat';
@@ -124,6 +129,29 @@ export const useLuuLuot = (onDone?: () => void) =>
     onDone
   );
 export const useXoaLuot = () => useMutationKpiAudit((id: string) => xoaLuot(id), 'kpiAudit.toast.daXoaLuot');
+
+/** 1 lượt theo id (trang in phiếu đánh giá). */
+export function useLuotAudit(id: string) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_KPI_AUDIT, 'luotChiTiet', id],
+    queryFn: () => getLuotTheoId(id),
+    enabled: id !== '',
+    staleTime: 1000 * 30,
+  });
+}
+
+// ---- Danh mục tiêu chí đánh giá farm ----
+export function useTieuChiAudit() {
+  return useQuery({ queryKey: [...QUERY_KEY_KPI_AUDIT, 'tieuChi'], queryFn: getTieuChi, staleTime: 1000 * 60 * 5 });
+}
+
+export const useLuuTieuChi = (onDone?: () => void) =>
+  useMutationKpiAudit((p: TieuChiAuditInput) => luuTieuChi(p), 'kpiAudit.toast.daLuuTieuChi', onDone);
+
+export const useXoaTieuChi = () => useMutationKpiAudit((id: string) => xoaTieuChi(id), 'kpiAudit.toast.daXoaTieuChi');
+
+export const useLuuThuTuTieuChi = () =>
+  useMutationKpiAudit((ids: string[]) => luuThuTuTieuChi(ids), 'kpiAudit.toast.daLuuTieuChi');
 
 // ---- Nhập tháng ----
 export function useNhapThangAudit(thang: string, idNhanVien: string) {

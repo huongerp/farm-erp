@@ -15,6 +15,7 @@ export const THU_MUC_HOP_LE = [
   'giam-sat-chat-luong',
   'phan-anh-kh',
   'kpi-giam-sat',
+  'kpi-audit',
   'cong-ty',
 ] as const;
 export type ThuMuc = (typeof THU_MUC_HOP_LE)[number];

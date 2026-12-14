@@ -7,6 +7,8 @@
  * Bảng DB: migration 137-kpi-audit.sql.
  */
 
+import { mapChecklist, type ChecklistItem } from './checklist';
+
 export const MA_KPI = [
   'lich_audit',
   'du_20_muc',
@@ -154,6 +156,8 @@ export interface LuotAudit {
   soLoiDongDungHan: number;
   soLoiLapLai: number;
   ghiChu: string;
+  /** Ảnh chụp checklist tiêu chí lúc chấm; rỗng = lượt cũ nhập tay. */
+  checklist?: ChecklistItem[];
 }
 
 /** Ô nhập theo tháng × NV audit (dòng fp_farm_kpi_audit_thang). */
@@ -195,6 +199,7 @@ export function mapLuotAudit(r: Record<string, unknown>): LuotAudit {
     soLoiDongDungHan: so(r.so_loi_dong_dung_han),
     soLoiLapLai: so(r.so_loi_lap_lai),
     ghiChu: String(r.ghi_chu ?? ''),
+    checklist: mapChecklist(r.checklist),
   };
 }
 
