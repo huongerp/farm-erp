@@ -309,7 +309,7 @@ export async function deleteThuHoachManyDb(ids: string[]): Promise<void> {
 // ---------- Dự thu tháng (fp_farm_thu_hoach_thang) ----------
 
 const TABLE_THANG = 'fp_farm_thu_hoach_thang';
-const THANG_COLUMNS = 'id,nam,thang,id_chi_nhanh,ten_chi_nhanh,du_thu_thang,ghi_chu';
+const THANG_COLUMNS = 'id,nam,thang,id_chi_nhanh,ten_chi_nhanh,du_thu_thang,huy_ngoai_dong,ghi_chu';
 
 interface DbRowThang {
   id: number | string;
@@ -318,18 +318,26 @@ interface DbRowThang {
   id_chi_nhanh: number | string | null;
   ten_chi_nhanh: string | null;
   du_thu_thang: string | number | null;
+  huy_ngoai_dong: string | number | null;
   ghi_chu: string | null;
 }
 
+/** Giá trị số tuỳ chọn từ DB: rỗng/null → null, số không hợp lệ → null. */
+function soTuyChon(v: string | number | null | undefined): number | null {
+  if (v == null || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
 function rowThangToModel(row: DbRowThang): FarmThuHoachThang {
-  const duThu = row.du_thu_thang == null || row.du_thu_thang === '' ? null : Number(row.du_thu_thang);
   return {
     id: String(row.id),
     nam: Number(row.nam),
     thang: Number(row.thang),
     id_chi_nhanh: row.id_chi_nhanh != null ? String(row.id_chi_nhanh) : null,
     ten_chi_nhanh: row.ten_chi_nhanh ?? null,
-    du_thu_thang: duThu != null && Number.isFinite(duThu) ? duThu : null,
+    du_thu_thang: soTuyChon(row.du_thu_thang),
+    huy_ngoai_dong: soTuyChon(row.huy_ngoai_dong),
     ghi_chu: row.ghi_chu ?? null,
   };
 }
@@ -353,28 +361,31 @@ export async function getDuThuThangDb(
   return data ? rowThangToModel(data as unknown as DbRowThang) : null;
 }
 
-/** Ghi (thêm hoặc đè) dự thu tháng theo khoá (năm, tháng, chi nhánh). */
+/**
+ * Ghi (thêm hoặc đè) dự thu / huỷ ngoài đồng tháng theo khoá (năm, tháng, chi nhánh).
+ * Chỉ gửi trường có giá trị (bỏ key undefined) để lưu một ô không xoá ô kia thành null.
+ */
 export async function upsertDuThuThangDb(values: {
   nam: number;
   thang: number;
   id_chi_nhanh: string;
   ten_chi_nhanh?: string | null;
-  du_thu_thang: number;
+  du_thu_thang?: number;
+  huy_ngoai_dong?: number;
 }): Promise<FarmThuHoachThang> {
   const cn = parseIdToInt8(values.id_chi_nhanh);
   if (cn == null) throw new Error(i18n.t('thuHoach.validation.branchRequired'));
+  const payload: Record<string, unknown> = {
+    nam: values.nam,
+    thang: values.thang,
+    id_chi_nhanh: cn,
+    ten_chi_nhanh: values.ten_chi_nhanh ?? null,
+  };
+  if (values.du_thu_thang !== undefined) payload.du_thu_thang = values.du_thu_thang;
+  if (values.huy_ngoai_dong !== undefined) payload.huy_ngoai_dong = values.huy_ngoai_dong;
   const { data, error } = await db
     .from(TABLE_THANG)
-    .upsert(
-      {
-        nam: values.nam,
-        thang: values.thang,
-        id_chi_nhanh: cn,
-        ten_chi_nhanh: values.ten_chi_nhanh ?? null,
-        du_thu_thang: values.du_thu_thang,
-      },
-      { onConflict: 'nam,thang,id_chi_nhanh' }
-    )
+    .upsert(payload, { onConflict: 'nam,thang,id_chi_nhanh' })
     .select(THANG_COLUMNS)
     .single();
   if (error) throwDbError(error);

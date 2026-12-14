@@ -60,6 +60,8 @@ export const thuHoachKeHoachFormSchema = z.object({
   ),
   // Rỗng được: để trống thì không ghi bảng dự thu tháng.
   du_thu_thang: z.preprocess(preprocessOptionalNumber, z.coerce.number().finite().min(0).optional()),
+  // Rỗng được: huỷ ngoài đồng tháng, lưu cùng bảng dự thu tháng.
+  huy_ngoai_dong: z.preprocess(preprocessOptionalNumber, z.coerce.number().finite().min(0).optional()),
   du_thu_tuan: dayNum,
   thu_du_kien: z.array(z.enum(['t2', 't3', 't4', 't5', 't6', 't7', 'cn'])).default([]),
   ghi_chu: z.string().optional(),

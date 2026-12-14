@@ -63,6 +63,7 @@ export function defaultKeHoachFormValues(): ThuHoachKeHoachFormValues {
     tuan: 1,
     thang_ke_hoach: thangCuaTuan(nam, 1).thang,
     du_thu_thang: undefined,
+    huy_ngoai_dong: undefined,
     id_chi_nhanh: '',
     ten_chi_nhanh: '',
     du_thu_tuan: 0,
@@ -83,6 +84,7 @@ export function farmThuHoachToKeHoachForm(row: FarmThuHoach): ThuHoachKeHoachFor
     // Dự thu tháng không nằm trên bản ghi tuần: form tự nạp theo (năm, tháng, chi nhánh).
     thang_ke_hoach: thangCuaTuan(row.nam, row.tuan).thang,
     du_thu_thang: undefined,
+    huy_ngoai_dong: undefined,
     id_chi_nhanh: row.id_chi_nhanh ?? '',
     ten_chi_nhanh: row.ten_chi_nhanh ?? '',
     du_thu_tuan: row.du_thu_tuan ?? 0,

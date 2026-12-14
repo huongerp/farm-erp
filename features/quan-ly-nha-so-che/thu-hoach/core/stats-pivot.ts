@@ -3,17 +3,19 @@ import { THU_HOACH_DAY_SUFFIXES } from './types';
 import type { DongNgay } from './ngay-thu-hoach';
 
 /**
- * Tổng của một ô (nhiều ô ngày gộp lại). `duThu` = dự thu tháng (chỉ chế độ tháng; `null` = chưa nhập,
- * tổng = Σ các ô đã nhập). `moc` = mốc tính chênh lệch: ô = `duThu ?? keHoach`, tổng = Σ mốc các ô.
+ * Tổng của một ô (nhiều ô ngày gộp lại). `duThu` = dự thu tháng, `huy` = huỷ ngoài đồng tháng
+ * (chỉ chế độ tháng; `null` = chưa nhập, tổng = Σ các ô đã nhập).
+ * `moc` = mốc tính chênh lệch: ô = `duThu ?? keHoach`, tổng = Σ mốc các ô.
  */
 export interface FarmDayAgg {
   keHoach: number;
   thucTe: number;
   duThu: number | null;
+  huy: number | null;
   moc: number;
 }
 
-export const aggRong = (): FarmDayAgg => ({ keHoach: 0, thucTe: 0, duThu: null, moc: 0 });
+export const aggRong = (): FarmDayAgg => ({ keHoach: 0, thucTe: 0, duThu: null, huy: null, moc: 0 });
 
 /** Bảng thống kê: hàng = farm, cột = thứ trong tuần / tuần / tháng. */
 export const CHE_DO_THONG_KE = ['thu', 'tuan', 'thang'] as const;
@@ -47,6 +49,7 @@ function cong(dich: FarmDayAgg, them: FarmDayAgg) {
   dich.thucTe += them.thucTe;
   dich.moc += them.moc;
   if (them.duThu !== null) dich.duThu = (dich.duThu ?? 0) + them.duThu;
+  if (them.huy !== null) dich.huy = (dich.huy ?? 0) + them.huy;
 }
 
 /** Khoá tra «dự thu tháng» của một farm trong một tháng lịch (map truyền vào `pivotThongKe`). */
@@ -58,13 +61,14 @@ export function khoaKeHoachThang(farmKey: string, nam: number, thang: number): s
  * Gộp các ô ngày (đã lọc) thành bảng farm × cột. Chế độ `thu` luôn đủ 7 cột; `tuan` / `thang`
  * chỉ có các cột có dữ liệu, sắp tăng dần theo thời gian.
  *
- * Chế độ `thang` + `duThuThang`: ô (farm × tháng) có khoá trong map thì gắn `duThu` (KH vẫn là Σ KH
- * ngày) và mốc chênh lệch = dự thu; không có thì mốc = KH. Chế độ khác bỏ qua map.
+ * Chế độ `thang` + `duThuThang` / `huyThang`: ô (farm × tháng) có khoá trong map thì gắn `duThu` / `huy`
+ * (KH vẫn là Σ KH ngày) và mốc chênh lệch = dự thu; không có thì mốc = KH. Chế độ khác bỏ qua map.
  */
 export function pivotThongKe(
   dong: DongNgay[],
   cheDo: CheDoThongKe,
-  duThuThang?: ReadonlyMap<string, number>
+  duThuThang?: ReadonlyMap<string, number>,
+  huyThang?: ReadonlyMap<string, number>
 ): PivotThongKe {
   const cotMap = new Map<string, CotPivot>();
   if (cheDo === 'thu') {
@@ -92,11 +96,11 @@ export function pivotThongKe(
     for (const c of cotMap.values()) {
       const o = line.get(c.key);
       if (!o) continue;
-      const duThu =
-        cheDo === 'thang' && c.loai === 'thang'
-          ? duThuThang?.get(khoaKeHoachThang(farmKey, c.nam, c.thang))
-          : undefined;
+      const keyThang = cheDo === 'thang' && c.loai === 'thang' ? khoaKeHoachThang(farmKey, c.nam, c.thang) : undefined;
+      const duThu = keyThang != null ? duThuThang?.get(keyThang) : undefined;
+      const huy = keyThang != null ? huyThang?.get(keyThang) : undefined;
       o.duThu = duThu ?? null;
+      o.huy = huy ?? null;
       o.moc = duThu ?? o.keHoach;
     }
   }
@@ -127,11 +131,21 @@ export function pivotThongKe(
 }
 
 /**
- * Chênh lệch hiển thị: tháng = mốc − TT (mốc = dự thu tháng, chưa nhập thì KH; dương là còn thiếu);
+ * Chênh lệch hiển thị: tháng = mốc − Huỷ − TT (mốc = dự thu tháng, chưa nhập thì KH; dương là còn thiếu);
  * thứ / tuần = TT − KH (dương là vượt kế hoạch).
  */
 export function chenhLech(agg: FarmDayAgg, cheDo: CheDoThongKe): number {
-  return cheDo === 'thang' ? agg.moc - agg.thucTe : agg.thucTe - agg.keHoach;
+  return cheDo === 'thang' ? agg.moc - (agg.huy ?? 0) - agg.thucTe : agg.thucTe - agg.keHoach;
+}
+
+/**
+ * % chênh lệch (chưa làm tròn): tháng = CL ÷ mốc × 100; thứ / tuần = CL ÷ KH × 100.
+ * Mẫu số 0 → null.
+ */
+export function phanTramLech(agg: FarmDayAgg, cheDo: CheDoThongKe): number | null {
+  const mauSo = cheDo === 'thang' ? agg.moc : agg.keHoach;
+  if (mauSo === 0) return null;
+  return (chenhLech(agg, cheDo) / mauSo) * 100;
 }
 
 /** Tình trạng đạt kế hoạch của một tổng KH/TT. `null` khi cả KH lẫn TT bằng 0. */

@@ -128,8 +128,12 @@ const ThuHoachForm: React.FC<Props> = ({
   const duThuQuery = useDuThuThang(nam, thangKeHoach, idChiNhanh);
   /** Người dùng đã tự chọn tháng → thôi tự đổi theo năm/tuần. */
   const thangTuChon = useRef(false);
-  /** Số dự thu đã nạp từ DB cho khoá nào — để biết có đổi hay không khi lưu. */
-  const duDaNap = useRef<{ key: string; value: number | undefined } | null>(null);
+  /** Số dự thu / huỷ ngoài đồng đã nạp từ DB cho khoá nào — để biết có đổi hay không khi lưu. */
+  const duDaNap = useRef<{
+    key: string;
+    duThu: number | undefined;
+    huy: number | undefined;
+  } | null>(null);
   const duThuKey = `${nam}|${thangKeHoach}|${idChiNhanh}`;
 
   // Tháng mặc định theo Thứ 5 của tuần (đổi năm/tuần thì cập nhật lại nếu chưa tự chọn).
@@ -146,15 +150,21 @@ const ThuHoachForm: React.FC<Props> = ({
       return;
     }
     if (duThuQuery.isFetching || duDaNap.current?.key === duThuKey) return;
-    const value = duThuQuery.data?.du_thu_thang ?? undefined;
-    duDaNap.current = { key: duThuKey, value };
-    setValue('du_thu_thang', value);
+    const duThu = duThuQuery.data?.du_thu_thang ?? undefined;
+    const huy = duThuQuery.data?.huy_ngoai_dong ?? undefined;
+    duDaNap.current = { key: duThuKey, duThu, huy };
+    setValue('du_thu_thang', duThu);
+    setValue('huy_ngoai_dong', huy);
   }, [duThuQuery.isSuccess, duThuQuery.isFetching, duThuQuery.data, duThuKey, setValue]);
 
   useEffect(() => {
     // Không reset nếu người dùng đã bắt đầu sửa — cùng lý do đã sửa ở BaoCaoSoCheForm.
     if (isDirty) return;
-    reset({ ...defaultValues, du_thu_thang: duDaNap.current?.value });
+    reset({
+      ...defaultValues,
+      du_thu_thang: duDaNap.current?.duThu,
+      huy_ngoai_dong: duDaNap.current?.huy,
+    });
   }, [defaultValues, reset, isDirty]);
 
   useEffect(() => {
@@ -166,25 +176,40 @@ const ThuHoachForm: React.FC<Props> = ({
     if (b) setValue('ten_chi_nhanh', b.ten_chi_nhanh);
   }, [idChiNhanh, branches, setValue]);
 
-  /** Lưu phiếu tuần xong mới ghi dự thu tháng (chỉ khi có số và khác số đã nạp; để trống thì không ghi). */
+  /**
+   * Lưu phiếu tuần xong mới ghi dự thu / huỷ ngoài đồng tháng. Chỉ gửi ô có giá trị và khác số đã
+   * nạp (để trống thì không ghi, ô này không xoá ô kia).
+   */
   const luuTuanRoiGhiThang = async (luuTuan: () => Promise<unknown>, data: ThuHoachKeHoachFormValues) => {
     try {
       await luuTuan();
     } catch {
       return; // hook đã báo lỗi bằng toast
     }
-    const { thang_ke_hoach: thang, du_thu_thang: duThu } = data;
-    if (thang == null || duThu == null) return;
-    const daNap = duDaNap.current?.key === `${data.nam}|${thang}|${data.id_chi_nhanh}` ? duDaNap.current.value : undefined;
-    if (daNap === duThu) return;
+    const { thang_ke_hoach: thang, du_thu_thang: duThu, huy_ngoai_dong: huy } = data;
+    if (thang == null) return;
+    const keyMoi = `${data.nam}|${thang}|${data.id_chi_nhanh}`;
+    const daNap = duDaNap.current?.key === keyMoi ? duDaNap.current : null;
+    const duDoi = duThu != null && daNap?.duThu !== duThu;
+    const huyDoi = huy != null && daNap?.huy !== huy;
+    if (!duDoi && !huyDoi) return;
+    const payload: {
+      nam: number;
+      thang: number;
+      id_chi_nhanh: string;
+      ten_chi_nhanh: string | null;
+      du_thu_thang?: number;
+      huy_ngoai_dong?: number;
+    } = {
+      nam: data.nam,
+      thang,
+      id_chi_nhanh: data.id_chi_nhanh,
+      ten_chi_nhanh: data.ten_chi_nhanh ?? null,
+    };
+    if (duDoi) payload.du_thu_thang = duThu;
+    if (huyDoi) payload.huy_ngoai_dong = huy;
     try {
-      await upsertDuThuThang.mutateAsync({
-        nam: data.nam,
-        thang,
-        id_chi_nhanh: data.id_chi_nhanh,
-        ten_chi_nhanh: data.ten_chi_nhanh ?? null,
-        du_thu_thang: duThu,
-      });
+      await upsertDuThuThang.mutateAsync(payload);
     } catch {
       // hook đã báo lỗi bằng toast
     }
@@ -299,27 +324,50 @@ const ThuHoachForm: React.FC<Props> = ({
                 />
               )}
             />
-            <Controller
-              name="du_thu_thang"
-              control={control}
-              render={({ field }) => (
-                <NumberInput
-                  label={t('thuHoach.form.duThuThang')}
-                  value={field.value ?? 0}
-                  // Ô trống = 0 = chưa nhập → không ghi bảng dự thu tháng.
-                  onChange={(n) => field.onChange(n === 0 ? undefined : n)}
-                  onBlur={field.onBlur}
-                  min={0}
-                  maxFractionDigits={2}
-                  error={errors.du_thu_thang?.message}
-                />
-              )}
-            />
+            <div className="space-y-3">
+              <Controller
+                name="du_thu_thang"
+                control={control}
+                render={({ field }) => (
+                  <NumberInput
+                    label={t('thuHoach.form.duThuThang')}
+                    value={field.value ?? 0}
+                    // Ô trống = 0 = chưa nhập → không ghi bảng dự thu tháng.
+                    onChange={(n) => field.onChange(n === 0 ? undefined : n)}
+                    onBlur={field.onBlur}
+                    min={0}
+                    maxFractionDigits={2}
+                    error={errors.du_thu_thang?.message}
+                  />
+                )}
+              />
+              <Controller
+                name="huy_ngoai_dong"
+                control={control}
+                render={({ field }) => (
+                  <NumberInput
+                    label={t('thuHoach.form.huyNgoaiDong')}
+                    value={field.value ?? 0}
+                    // Ô trống = 0 = chưa nhập → không ghi cột huỷ ngoài đồng tháng.
+                    onChange={(n) => field.onChange(n === 0 ? undefined : n)}
+                    onBlur={field.onBlur}
+                    min={0}
+                    maxFractionDigits={2}
+                    error={errors.huy_ngoai_dong?.message}
+                  />
+                )}
+              />
+            </div>
           </FormGrid>
           {thangKeHoach != null && Number.isInteger(nam) && (
-            <p className="mt-1.5 text-caption text-muted-foreground">
-              {t('thuHoach.form.duThuThangHint', { thang: thangKeHoach, nam })}
-            </p>
+            <>
+              <p className="mt-1.5 text-caption text-muted-foreground">
+                {t('thuHoach.form.duThuThangHint', { thang: thangKeHoach, nam })}
+              </p>
+              <p className="mt-0.5 text-caption text-muted-foreground">
+                {t('thuHoach.form.huyNgoaiDongHint', { thang: thangKeHoach, nam })}
+              </p>
+            </>
           )}
           <div className="mt-3">
             <Controller

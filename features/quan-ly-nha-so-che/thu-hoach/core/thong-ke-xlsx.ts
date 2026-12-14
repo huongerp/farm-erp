@@ -1,8 +1,15 @@
 /**
- * Bảng XLSX của báo cáo thống kê thu hoạch: mỗi farm 3 dòng KH / TT / CL (chế độ tháng thêm dòng DT
- * đầu tiên, ô chưa nhập để trống), cùng cột với bản in.
+ * Bảng XLSX của báo cáo thống kê thu hoạch: mỗi farm các dòng KH / TT / CL / % (chế độ tháng thêm
+ * DT và Huỷ ở đầu, ô chưa nhập để trống), cùng cột với bản in.
  */
-import { aggRong, chenhLech, type CheDoThongKe, type PivotThongKe, type FarmDayAgg } from './stats-pivot';
+import {
+  aggRong,
+  chenhLech,
+  phanTramLech,
+  type CheDoThongKe,
+  type PivotThongKe,
+  type FarmDayAgg,
+} from './stats-pivot';
 
 export interface NhanXlsxThongKe {
   tieuDe: string;
@@ -10,9 +17,11 @@ export interface NhanXlsxThongKe {
   farm: string;
   chiTieu: string;
   dt: string;
+  huy: string;
   kh: string;
   tt: string;
   cl: string;
+  pct: string;
   tongCot: string;
   tongHang: string;
 }
@@ -31,8 +40,18 @@ function baDong(
     [nhanCot.kh, (a) => a.keHoach],
     [nhanCot.tt, (a) => a.thucTe],
     [nhanCot.cl, (a) => chenhLech(a, cheDo)],
+    [
+      nhanCot.pct,
+      (a) => {
+        const p = phanTramLech(a, cheDo);
+        return p === null ? '' : Math.round(p * 10) / 10;
+      },
+    ],
   ];
-  if (cheDo === 'thang') chiTieu.unshift([nhanCot.dt, (a) => a.duThu ?? '']);
+  if (cheDo === 'thang') {
+    chiTieu.unshift([nhanCot.dt, (a) => a.duThu ?? '']);
+    chiTieu.splice(1, 0, [nhanCot.huy, (a) => a.huy ?? '']);
+  }
   return chiTieu.map(([ten, gia], i) => [i === 0 ? nhan : '', ten, ...keys.map((k) => gia(o(k))), gia(tong)]);
 }
 

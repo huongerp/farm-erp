@@ -7,7 +7,14 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, formatNumberVN } from '../../../../../lib/utils';
 import { KhungPhieu } from '../../../../../components/shared/phieu-in/PhieuInParts';
-import { aggRong, chenhLech, type CheDoThongKe, type FarmDayAgg, type PivotThongKe } from '../../core/stats-pivot';
+import {
+  aggRong,
+  chenhLech,
+  phanTramLech,
+  type CheDoThongKe,
+  type FarmDayAgg,
+  type PivotThongKe,
+} from '../../core/stats-pivot';
 
 interface Props {
   tieuDe: string;
@@ -40,20 +47,27 @@ function BaDong({
   dam?: boolean;
 }) {
   const { t } = useTranslation();
-  const chiTieu: [string, (a: FarmDayAgg) => number | null][] = [
-    [t('thuHoach.stats.abbrKH'), (a) => a.keHoach],
-    [t('thuHoach.stats.abbrTT'), (a) => a.thucTe],
-    [t('thuHoach.stats.abbrCL'), (a) => chenhLech(a, cheDo)],
-  ];
-  if (cheDo === 'thang') chiTieu.unshift([t('thuHoach.stats.abbrDT'), (a) => a.duThu]);
-  const iCl = chiTieu.length - 1;
-  // Tháng: CL = DT (hoặc KH) − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
-  const dauThieu = cheDo === 'thang' ? 1 : -1;
   const hien = (v: number | null) => (v === null ? '—' : formatNumberVN(v));
+  const hienPct = (v: number | null) =>
+    v === null ? '—' : `${formatNumberVN(v, { maxFractionDigits: 1, minFractionDigits: 1 })}%`;
+  const chiTieu: [string, (a: FarmDayAgg) => number | null, (v: number | null) => string][] = [
+    [t('thuHoach.stats.abbrKH'), (a) => a.keHoach, hien],
+    [t('thuHoach.stats.abbrTT'), (a) => a.thucTe, hien],
+    [t('thuHoach.stats.abbrCL'), (a) => chenhLech(a, cheDo), hien],
+    [t('thuHoach.stats.abbrPct'), (a) => phanTramLech(a, cheDo), hienPct],
+  ];
+  if (cheDo === 'thang') {
+    chiTieu.unshift([t('thuHoach.stats.abbrDT'), (a) => a.duThu, hien]);
+    chiTieu.splice(1, 0, [t('thuHoach.stats.abbrHuy'), (a) => a.huy, hien]);
+  }
+  const iCl = chiTieu.length - 2;
+  const iPct = chiTieu.length - 1;
+  // Tháng: CL = DT (hoặc KH) − Huỷ − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
+  const dauThieu = cheDo === 'thang' ? 1 : -1;
   return (
     <>
-      {chiTieu.map(([ten, gia], i) => (
-        <tr key={ten} className={cn('break-inside-avoid', dam && 'font-semibold bg-gray-50', i === iCl && 'border-b-2 border-gray-400')}>
+      {chiTieu.map(([ten, gia, dinhDang], i) => (
+        <tr key={ten} className={cn('break-inside-avoid', dam && 'font-semibold bg-gray-50', i === iPct && 'border-b-2 border-gray-400')}>
           {i === 0 && (
             <td rowSpan={chiTieu.length} className="border border-gray-300 px-1.5 py-0.5 align-top font-semibold">
               {nhan}
@@ -62,20 +76,21 @@ function BaDong({
           <td className="border border-gray-300 px-1.5 py-0.5 text-gray-600">{ten}</td>
           {cot.map((k) => {
             const v = gia(o(k));
+            const toMau = (i === iCl || i === iPct) && v !== null;
             return (
               <td
                 key={k}
                 className={cn(
                   td,
-                  i === iCl && v !== null && v * dauThieu > 0 && 'text-red-600',
-                  i === iCl && v !== null && v * dauThieu < 0 && 'text-emerald-700'
+                  toMau && v * dauThieu > 0 && 'text-red-600',
+                  toMau && v * dauThieu < 0 && 'text-emerald-700'
                 )}
               >
-                {hien(v)}
+                {dinhDang(v)}
               </td>
             );
           })}
-          <td className={cn(td, 'font-semibold bg-gray-50')}>{hien(gia(tong))}</td>
+          <td className={cn(td, 'font-semibold bg-gray-50')}>{dinhDang(gia(tong))}</td>
         </tr>
       ))}
     </>

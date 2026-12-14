@@ -36,11 +36,15 @@ export const LOC_TRONG: ThongKeLoc = {
   tinhTrang: [],
 };
 
-/** `duThuThang`: map dự thu tháng (khoá `khoaKeHoachThang`), chỉ dùng ở chế độ tháng cho lọc tình trạng. */
+/**
+ * `duThuThang` / `huyThang`: map dự thu và huỷ ngoài đồng tháng (khoá `khoaKeHoachThang`),
+ * chỉ dùng ở chế độ tháng cho lọc tình trạng.
+ */
 export function locDongNgay(
   dong: DongNgay[],
   loc: ThongKeLoc,
-  duThuThang?: ReadonlyMap<string, number>
+  duThuThang?: ReadonlyMap<string, number>,
+  huyThang?: ReadonlyMap<string, number>
 ): DongNgay[] {
   const nam = new Set(loc.nam);
   const tuan = new Set(loc.tuan);
@@ -56,11 +60,11 @@ export function locDongNgay(
   if (!loc.tinhTrang.length) return ketQua;
 
   // Dùng chính pivot của bảng để mốc so sánh khớp số đang hiện (thứ / tuần: mốc = KH).
-  const { rowTotals } = pivotThongKe(ketQua, loc.cheDo, duThuThang);
+  const { rowTotals } = pivotThongKe(ketQua, loc.cheDo, duThuThang, huyThang);
   const canGiu = new Set(loc.tinhTrang);
   const farmGiu = new Set(
     [...rowTotals]
-      .filter(([, o]) => canGiu.has(tinhTrangDatKh({ keHoach: o.moc, thucTe: o.thucTe }) ?? ''))
+      .filter(([, o]) => canGiu.has(tinhTrangDatKh({ keHoach: o.moc - (o.huy ?? 0), thucTe: o.thucTe }) ?? ''))
       .map(([fk]) => fk)
   );
   return ketQua.filter((d) => farmGiu.has(d.farmKey));

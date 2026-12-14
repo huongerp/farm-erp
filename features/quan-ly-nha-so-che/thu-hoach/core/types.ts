@@ -14,6 +14,8 @@ export interface FarmThuHoachThang {
   ten_chi_nhanh: string | null;
   /** null = chưa nhập. */
   du_thu_thang: number | null;
+  /** Huỷ ngoài đồng cả tháng — null = chưa nhập. */
+  huy_ngoai_dong: number | null;
   ghi_chu: string | null;
 }
 

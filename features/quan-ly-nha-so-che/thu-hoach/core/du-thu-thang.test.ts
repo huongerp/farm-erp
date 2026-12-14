@@ -35,8 +35,8 @@ describe('pivotThongKe — dự thu tháng (DT) tách khỏi KH', () => {
     const p = pivotThongKe(dong, 'thang', duThuThang);
     const o4 = p.matrix.get('1')!.get('2026-04')!;
     const o5 = p.matrix.get('1')!.get('2026-05')!;
-    expect(o4).toEqual({ keHoach: 30, thucTe: 27, duThu: 100, moc: 100 });
-    expect(o5).toEqual({ keHoach: 5, thucTe: 5, duThu: null, moc: 5 });
+    expect(o4).toEqual({ keHoach: 30, thucTe: 27, duThu: 100, huy: null, moc: 100 });
+    expect(o5).toEqual({ keHoach: 5, thucTe: 5, duThu: null, huy: null, moc: 5 });
     expect(chenhLech(o4, 'thang')).toBe(73);
     expect(chenhLech(o5, 'thang')).toBe(0);
   });
@@ -44,10 +44,10 @@ describe('pivotThongKe — dự thu tháng (DT) tách khỏi KH', () => {
   it('tổng: DT = Σ ô đã nhập (null nếu không ô nào), CL tổng = Σ CL các ô', () => {
     const duThuThang = new Map([[khoaKeHoachThang('1', 2026, 4), 100]]);
     const p = pivotThongKe(dong, 'thang', duThuThang);
-    expect(p.rowTotals.get('1')).toEqual({ keHoach: 35, thucTe: 32, duThu: 100, moc: 105 });
+    expect(p.rowTotals.get('1')).toEqual({ keHoach: 35, thucTe: 32, duThu: 100, huy: null, moc: 105 });
     expect(p.rowTotals.get('2')!.duThu).toBeNull();
-    expect(p.colTotals.get('2026-05')).toEqual({ keHoach: 12, thucTe: 14, duThu: null, moc: 12 });
-    expect(p.grandTotal).toEqual({ keHoach: 42, thucTe: 41, duThu: 100, moc: 112 });
+    expect(p.colTotals.get('2026-05')).toEqual({ keHoach: 12, thucTe: 14, duThu: null, huy: null, moc: 12 });
+    expect(p.grandTotal).toEqual({ keHoach: 42, thucTe: 41, duThu: 100, huy: null, moc: 112 });
     const tongClO = [...p.matrix.values()].flatMap((l) => [...l.values()]).reduce((s, o) => s + chenhLech(o, 'thang'), 0);
     expect(chenhLech(p.grandTotal, 'thang')).toBe(tongClO);
   });
@@ -55,13 +55,13 @@ describe('pivotThongKe — dự thu tháng (DT) tách khỏi KH', () => {
   it('chế độ thứ / tuần bỏ qua dự thu tháng', () => {
     const duThuThang = new Map([[khoaKeHoachThang('1', 2026, 4), 100]]);
     expect(pivotThongKe(dong, 'tuan', duThuThang).grandTotal).toEqual(pivotThongKe(dong, 'tuan').grandTotal);
-    expect(pivotThongKe(dong, 'thu', duThuThang).grandTotal).toEqual({ keHoach: 42, thucTe: 41, duThu: null, moc: 42 });
+    expect(pivotThongKe(dong, 'thu', duThuThang).grandTotal).toEqual({ keHoach: 42, thucTe: 41, duThu: null, huy: null, moc: 42 });
   });
 });
 
 describe('chenhLech', () => {
   it('tháng = KH − TT (còn thiếu); thứ / tuần = TT − KH', () => {
-    const o = { keHoach: 100, thucTe: 27, duThu: null, moc: 100 };
+    const o = { keHoach: 100, thucTe: 27, duThu: null, huy: null, moc: 100 };
     expect(chenhLech(o, 'thang')).toBe(73);
     expect(chenhLech(o, 'tuan')).toBe(-73);
     expect(chenhLech(o, 'thu')).toBe(-73);

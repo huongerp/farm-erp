@@ -39,11 +39,22 @@ export function useThongKeThuHoach(loc: ThongKeLoc) {
     }
     return m;
   }, [dsDuThuThang]);
-  const dongLoc = useMemo(() => locDongNgay(dong, loc, duThuThang), [dong, loc, duThuThang]);
+  const huyThang = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of dsDuThuThang) {
+      if (r.id_chi_nhanh == null || r.huy_ngoai_dong == null) continue;
+      m.set(khoaKeHoachThang(r.id_chi_nhanh, r.nam, r.thang), r.huy_ngoai_dong);
+    }
+    return m;
+  }, [dsDuThuThang]);
+  const dongLoc = useMemo(
+    () => locDongNgay(dong, loc, duThuThang, huyThang),
+    [dong, loc, duThuThang, huyThang]
+  );
 
   const pivot = useMemo(
-    () => pivotThongKe(dongLoc, loc.cheDo, duThuThang),
-    [dongLoc, loc.cheDo, duThuThang]
+    () => pivotThongKe(dongLoc, loc.cheDo, duThuThang, huyThang),
+    [dongLoc, loc.cheDo, duThuThang, huyThang]
   );
   // Chế độ tháng mà đang lọc theo Tuần: DT vẫn là dự thu cả tháng → cần ghi chú dưới bảng.
   const ghiChuKhThang = loc.cheDo === 'thang' && loc.tuan.length > 0 && duThuThang.size > 0;

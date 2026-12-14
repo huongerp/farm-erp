@@ -15,6 +15,7 @@ import {
   TINH_TRANG_DAT_KH,
   aggRong,
   chenhLech,
+  phanTramLech,
   type CheDoThongKe,
   type FarmDayAgg,
 } from '../core/stats-pivot';
@@ -24,7 +25,7 @@ import { useKyChip } from '../hooks/use-ky-chip';
 import { taiXlsxThongKe } from '../utils/export-thong-ke';
 
 const DEFAULT_AGG = aggRong();
-const DEFAULT_METRIC_LABELS = { dt: 'DT', kh: 'KH', tt: 'TT', cl: 'CL' };
+const DEFAULT_METRIC_LABELS = { dt: 'DT', huy: 'Huỷ', kh: 'KH', tt: 'TT', cl: 'CL', pct: '%' };
 
 function AggCell({
   agg,
@@ -40,16 +41,32 @@ function AggCell({
   const a = agg ?? DEFAULT_AGG;
   const L = labels ?? DEFAULT_METRIC_LABELS;
   const cl = chenhLech(a, cheDo);
-  // Tháng: CL = DT (hoặc KH) − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
+  const pct = phanTramLech(a, cheDo);
+  // Tháng: CL = DT (hoặc KH) − Huỷ − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
   const thieu = cheDo === 'thang' ? cl > 0 : cl < 0;
   const vuot = cheDo === 'thang' ? cl < 0 : cl > 0;
+  const mauCl = cn(
+    'font-medium',
+    vuot && 'text-emerald-600 dark:text-emerald-500',
+    thieu && 'text-destructive'
+  );
+  const pctText =
+    pct === null
+      ? '—'
+      : `${formatNumberVN(pct, { maxFractionDigits: 1, minFractionDigits: 1 })}%`;
   return (
     <div className={cn('text-right text-caption leading-snug tabular-nums space-y-0.5', className)}>
       {cheDo === 'thang' && (
-        <div>
-          <span className="text-muted-foreground">{L.dt} </span>
-          {a.duThu === null ? '—' : formatNumberVN(a.duThu)}
-        </div>
+        <>
+          <div>
+            <span className="text-muted-foreground">{L.dt} </span>
+            {a.duThu === null ? '—' : formatNumberVN(a.duThu)}
+          </div>
+          <div>
+            <span className="text-muted-foreground">{L.huy} </span>
+            {a.huy === null ? '—' : formatNumberVN(a.huy)}
+          </div>
+        </>
       )}
       <div>
         <span className="text-muted-foreground">{L.kh} </span>
@@ -59,15 +76,13 @@ function AggCell({
         <span className="text-muted-foreground">{L.tt} </span>
         {formatNumberVN(a.thucTe)}
       </div>
-      <div
-        className={cn(
-          'font-medium',
-          vuot && 'text-emerald-600 dark:text-emerald-500',
-          thieu && 'text-destructive'
-        )}
-      >
+      <div className={mauCl}>
         <span className="text-muted-foreground font-normal">{L.cl} </span>
         {formatNumberVN(cl)}
+      </div>
+      <div className={mauCl}>
+        <span className="text-muted-foreground font-normal">{L.pct} </span>
+        {pctText}
       </div>
     </div>
   );
@@ -186,9 +201,11 @@ const ThongKeTab: React.FC = () => {
   const metricLabels = useMemo(
     () => ({
       dt: t('thuHoach.stats.abbrDT') || DEFAULT_METRIC_LABELS.dt,
+      huy: t('thuHoach.stats.abbrHuy') || DEFAULT_METRIC_LABELS.huy,
       kh: t('thuHoach.stats.abbrKH') || DEFAULT_METRIC_LABELS.kh,
       tt: t('thuHoach.stats.abbrTT') || DEFAULT_METRIC_LABELS.tt,
       cl: t('thuHoach.stats.abbrCL') || DEFAULT_METRIC_LABELS.cl,
+      pct: t('thuHoach.stats.abbrPct') || DEFAULT_METRIC_LABELS.pct,
     }),
     [t]
   );

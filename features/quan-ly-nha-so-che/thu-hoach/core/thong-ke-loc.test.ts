@@ -43,6 +43,16 @@ describe('locDongNgay', () => {
     // Chế độ tuần bỏ qua DT.
     expect(farm(['vuot'], 'tuan', duThu)).toEqual(['3']);
   });
+
+  it('chế độ tháng: tình trạng trừ huỷ ngoài đồng khỏi mốc', () => {
+    // Farm 3 tháng 4: DT 10, Huỷ 4 → mốc 6 < TT 8 → vượt.
+    const duThu = new Map([[khoaKeHoachThang('3', 2026, 4), 10]]);
+    const huy = new Map([[khoaKeHoachThang('3', 2026, 4), 4]]);
+    const farm = (tt: string[]) =>
+      [...new Set(locDongNgay(dong, { ...LOC_TRONG, cheDo: 'thang', tinhTrang: tt }, duThu, huy).map((d) => d.farmKey))];
+    expect(farm(['thieu'])).toEqual(['1']);
+    expect(farm(['vuot'])).toEqual(['3']);
+  });
 });
 
 describe('ghiThamSo / docThamSo', () => {
