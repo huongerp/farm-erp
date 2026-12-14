@@ -36,6 +36,8 @@ export const MODULES_WITH_APPROVE = new Set<string>([
   'quan-ly-nha-so-che/de-xuat-mua-hang',
   /** Phản ánh khách hàng: Duyệt = chốt bồi thường / hoàn tất vụ (trigger fn_pakh_kiem_sua, migration 114). */
   'quan-ly-nha-so-che/phan-anh-khach-hang',
+  /** KPI Audit: Duyệt = chốt tháng (rpc_kpi_audit_chot_thang, migration 137); mở chốt cần admin/all. */
+  'quan-ly-nha-so-che/kpi-audit',
   'phan-thuoc/phieu-kho-phan-thuoc',
   'phan-thuoc/de-xuat-mua-hang',
   /** Phiếu đề xuất vật tư: module_id trong phân quyền là mua-hang/... (URL /mua-hang/phieu-de-xuat-vat-tu) */
@@ -128,6 +130,7 @@ export const PERMISSION_FUNCTIONS: PermissionFunction[] = [
         { id: BASE('quan-ly-nha-so-che', 'bao-cao-nhan-cong'), nameKey: 'page.quanLyNhaSoChe.modules.baoCaoNhanCong' },
         { id: BASE('quan-ly-nha-so-che', 'bao-cao-so-che'), nameKey: 'page.quanLyNhaSoChe.modules.baoCaoSoChe' },
         { id: BASE('quan-ly-nha-so-che', 'kpi-giam-sat'), nameKey: 'page.quanLyNhaSoChe.modules.kpiGiamSat' },
+        { id: BASE('quan-ly-nha-so-che', 'kpi-audit'), nameKey: 'page.quanLyNhaSoChe.modules.kpiAudit' },
         { id: BASE('quan-ly-nha-so-che', 'du-bao-sl-dong-thung'), nameKey: 'page.quanLyNhaSoChe.modules.duBaoSlDongThung' },
         { id: BASE('quan-ly-nha-so-che', 'thong-ke-san-xuat'), nameKey: 'page.quanLyNhaSoChe.modules.thongKeSanXuat' },
       ]},

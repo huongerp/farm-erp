@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Sprout, Truck, PackagePlus, Package, BookOpen, Users, Layers, Boxes, BarChart3, ClipboardList, ClipboardCheck, ClipboardPen, Settings, BadgeCheck, UserCheck, ListChecks, Wrench, FlaskConical, SprayCan, MessageSquareWarning } from 'lucide-react';
+import { Sprout, Truck, PackagePlus, Package, BookOpen, Users, Layers, Boxes, BarChart3, ClipboardList, ClipboardCheck, ClipboardPen, Settings, BadgeCheck, UserCheck, ListChecks, Wrench, FlaskConical, SprayCan, MessageSquareWarning, ShieldCheck } from 'lucide-react';
 import type { ModuleItem } from '../components/dashboard/SubModuleCard';
 import type { ModuleGroup } from '../components/dashboard/ModuleDashboardLayout';
 
@@ -35,6 +35,7 @@ export const QUAN_LY_NHA_SO_CHE_MODULE_SLUGS: string[] = [
   'bao-cao-nhan-cong',
   'bao-cao-so-che',
   'kpi-giam-sat',
+  'kpi-audit',
   'du-bao-sl-dong-thung',
   'thong-ke-san-xuat',
   'de-xuat-mua-hang',
@@ -162,6 +163,13 @@ export function getQuanLyNhaSoCheGroups(
           descKey: 'page.quanLyNhaSoChe.descs.kpiGiamSat',
           icon: ClipboardCheck,
           color: 'bg-indigo-600',
+        }),
+        item({
+          slug: 'kpi-audit',
+          titleKey: 'page.quanLyNhaSoChe.modules.kpiAudit',
+          descKey: 'page.quanLyNhaSoChe.descs.kpiAudit',
+          icon: ShieldCheck,
+          color: 'bg-teal-600',
         }),
         item({
           slug: 'du-bao-sl-dong-thung',

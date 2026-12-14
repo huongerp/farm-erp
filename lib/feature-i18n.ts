@@ -52,6 +52,7 @@ export type FeatureI18nKey =
   | 'giam-sat-chat-luong'
   | 'phan-anh-khach-hang'
   | 'kpi-giam-sat'
+  | 'kpi-audit'
   | 'checklist-ban-giao'
   | 'checklist-mau'
   | 'bao-duong-thiet-bi'
@@ -101,6 +102,7 @@ const FEATURE_I18N_KEYS = new Set<FeatureI18nKey>([
   'giam-sat-chat-luong',
   'phan-anh-khach-hang',
   'kpi-giam-sat',
+  'kpi-audit',
   'checklist-ban-giao',
   'checklist-mau',
   'bao-duong-thiet-bi',
@@ -164,6 +166,7 @@ const FEATURE_I18N_LOADERS: Record<FeatureI18nKey, () => Promise<{ default: Reco
   'giam-sat-chat-luong': () => import('../features/quan-ly-nha-so-che/giam-sat-chat-luong/locales/vi.json'),
   'phan-anh-khach-hang': () => import('../features/quan-ly-nha-so-che/phan-anh-khach-hang/locales/vi.json'),
   'kpi-giam-sat': () => import('../features/quan-ly-nha-so-che/kpi-giam-sat/locales/vi.json'),
+  'kpi-audit': () => import('../features/quan-ly-nha-so-che/kpi-audit/locales/vi.json'),
   'checklist-ban-giao': () => import('../features/quan-ly-nha-so-che/checklist-ban-giao/locales/vi.json'),
   'checklist-mau': () => import('../features/quan-ly-nha-so-che/checklist-mau/locales/vi.json'),
   'bao-duong-thiet-bi': () => import('../features/quan-ly-nha-so-che/bao-duong-thiet-bi/locales/vi.json'),
@@ -213,6 +216,7 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'thanh-toan-doi-tac': ['danh-sach-doi-tac', 'thiet-lap-de-xuat-vat-tu'],
   'thiet-lap-tai-san': ['danh-muc-tai-san'],
   'thong-ke-san-xuat': ['bao-cao-nhan-cong', 'bao-cao-so-che', 'du-bao-sl-dong-thung'],
+  'kpi-audit': ['kpi-giam-sat'],
   'ton-kho': ['bao-cao-nhap-xuat-ton', 'phieu-kho'],
   'thong-ke-quy': ['thu-chi-quy'],
   'thu-hoach': ['danh-gia-dau-vao'],
