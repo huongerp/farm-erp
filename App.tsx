@@ -158,6 +158,10 @@ const NhatKyPhunCuiPreviewPage = lazyWithFeatureI18n(
   'nhat-ky-phun-cui',
   () => import('./features/quan-ly-nha-so-che/nhat-ky-phun-cui/NhatKyPhunCuiPreviewPage')
 );
+const PhieuOtPreviewPage = lazyWithFeatureI18n(
+  'tang-ca',
+  () => import('./features/quan-ly-nha-so-che/tang-ca/PhieuOtPreviewPage')
+);
 const ChecklistMauPreviewPage = lazyWithFeatureI18n(
   'checklist-mau',
   () => import('./features/quan-ly-nha-so-che/checklist-mau/ChecklistMauPreviewPage')
@@ -510,10 +514,6 @@ const App = () => {
           }
         />
         <Route
-          path="/quan-ly-nha-so-che/dang-ky-nhan-hang/preview/:id"
-          element={
-            <ProtectedRoute>
-        <Route
           path="/quan-ly-nha-so-che/kpi-audit/in-luot"
           element={
             <ProtectedRoute>
@@ -525,6 +525,10 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/quan-ly-nha-so-che/dang-ky-nhan-hang/preview/:id"
+          element={
+            <ProtectedRoute>
               <ModulePermissionGuard moduleId="quan-ly-nha-so-che/dang-ky-nhan-hang">
                 <Suspense fallback={<PageFallback />}>
                   <DangKyNhanHangPreviewPage />
@@ -648,6 +652,18 @@ const App = () => {
               <ModulePermissionGuard moduleId="quan-ly-nha-so-che/nhat-ky-phun-cui">
                 <Suspense fallback={<PageFallback />}>
                   <NhatKyPhunCuiPreviewPage />
+                </Suspense>
+              </ModulePermissionGuard>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/quan-ly-nha-so-che/tang-ca/preview/:id"
+          element={
+            <ProtectedRoute>
+              <ModulePermissionGuard moduleId="quan-ly-nha-so-che/tang-ca">
+                <Suspense fallback={<PageFallback />}>
+                  <PhieuOtPreviewPage />
                 </Suspense>
               </ModulePermissionGuard>
             </ProtectedRoute>

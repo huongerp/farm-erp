@@ -13,8 +13,8 @@ const BCNC_SUB = 'fp_farm_bao_cao_nhan_cong_ct_sub';
 const BCSC = 'fp_farm_bao_cao_so_che';
 const BCSC_CT = 'fp_farm_bao_cao_so_che_ct';
 
-/** Chỉ tiêu «chuối treo» trên Báo cáo sơ chế. */
-const MA_CHUOI_TREO = 'tong_buong_so_che';
+/** Chỉ tiêu «chuối treo» trên Báo cáo sơ chế — số buồng tồn cuối ngày. */
+const MA_CHUOI_TREO = 'sl_buong_ton_cuoi_ngay';
 
 interface DbBcnc {
   ngay: string;

@@ -1,7 +1,7 @@
 /**
  * Báo cáo tăng ca theo tuần của một nhà sơ chế — thuần, ngày dạng 'YYYY-MM-DD'.
  *
- * Nguồn: Báo cáo nhân công (giờ TC theo chuyền) + Báo cáo sơ chế (`tong_buong_so_che` = «chuối treo»).
+ * Nguồn: Báo cáo nhân công (giờ TC theo chuyền) + Báo cáo sơ chế (`sl_buong_ton_cuoi_ngay` = «chuối treo» — buồng tồn cuối ngày).
  * Nhóm giờ (chốt với Công 14/12/2026):
  *   - NSC = 4 chuyền sản xuất: xắn nải, tỉa, cân-tem-đóng thùng, tăng cường;
  *   - QL  = dòng «QL, nhóm trưởng» (`KHO_HUT_CHAN_KHONG`);

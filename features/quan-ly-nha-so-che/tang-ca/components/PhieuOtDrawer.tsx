@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Controller, useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
-import { Camera, ClipboardList, Gauge, Timer } from 'lucide-react';
+import { Camera, ClipboardList, Gauge, Printer, Timer } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Input from '../../../../components/ui/Input';
 import Select from '../../../../components/ui/Select';
@@ -94,6 +95,7 @@ interface FormProps extends Omit<PhieuOtDrawerProps, 'id'> {
 
 const PhieuOtForm: React.FC<FormProps> = ({ phieu, khoiTao, onClose, onMoPhieu }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const perm = useTangCaPermissions();
   const { farms } = useFarmTangCa();
   const isNew = !phieu;
@@ -335,6 +337,16 @@ const PhieuOtForm: React.FC<FormProps> = ({ phieu, khoiTao, onClose, onMoPhieu }
   const footer = (
     <div className="flex w-full flex-wrap items-center justify-between gap-2">
       <div className="flex gap-2">
+        {phieu && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(`/quan-ly-nha-so-che/tang-ca/preview/${phieu.id}`)}
+          >
+            <Printer size={14} className="mr-1.5" />
+            {t('tangCa.phieu.nut.inPhieu')}
+          </Button>
+        )}
         {!khongXoa && (
           <Button variant="destructive" size="sm" onClick={xacNhanXoa} disabled={dangLam}>
             {t('tangCa.phieu.nut.xoa')}
