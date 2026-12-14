@@ -47,6 +47,7 @@ const RAW_SUBMENU_MODULE_IMPORTS = {
   'bao-cao-so-che': () => import('../features/quan-ly-nha-so-che/bao-cao-so-che'),
   'du-bao-sl-dong-thung': () => import('../features/quan-ly-nha-so-che/du-bao-sl-dong-thung'),
   'thong-ke-san-xuat': () => import('../features/quan-ly-nha-so-che/thong-ke-san-xuat'),
+  'tang-ca': () => import('../features/quan-ly-nha-so-che/tang-ca'),
   'checklist-ban-giao': () => import('../features/quan-ly-nha-so-che/checklist-ban-giao'),
   'checklist-mau': () => import('../features/quan-ly-nha-so-che/checklist-mau'),
   'bao-duong-thiet-bi': () => import('../features/quan-ly-nha-so-che/bao-duong-thiet-bi'),

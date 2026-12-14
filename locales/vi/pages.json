@@ -118,6 +118,8 @@
   "page.quanLyNhaSoChe.descs.duBaoSlDongThung": "Dự báo số thùng đóng từ cân mẫu, kế hoạch và thực tế nhập buồng.",
   "page.quanLyNhaSoChe.modules.thongKeSanXuat": "Thống kê sản xuất",
   "page.quanLyNhaSoChe.descs.thongKeSanXuat": "Thống kê tổng hợp các chỉ tiêu sản xuất theo kỳ và chi nhánh.",
+  "page.quanLyNhaSoChe.modules.tangCa": "Tăng ca",
+  "page.quanLyNhaSoChe.descs.tangCa": "Báo cáo giờ tăng ca NSC / QL / NS và chuối treo theo tuần của từng nhà sơ chế.",
   "page.quanLyNhaSoChe.modules.deXuatMuaHang": "Đề xuất mua hàng",
   "page.quanLyNhaSoChe.descs.deXuatMuaHang": "Đề xuất mua vật tư sản xuất, bao bì thành phẩm cho nhà sơ chế; duyệt xong tạo luôn phiếu nhập kho.",
   "page.quanLyNhaSoChe.modules.phieuKhoPhanThuoc": "Phiếu kho",

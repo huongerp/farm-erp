@@ -43,6 +43,7 @@ export type FeatureI18nKey =
   | 'phieu-kho-phan-thuoc'
   | 'thiet-lap-de-xuat-mua-hang'
   | 'thong-ke-san-xuat'
+  | 'tang-ca'
   | 'thu-hoach'
   | 'danh-gia-dau-vao'
   | 'dang-ky-nhan-hang'
@@ -93,6 +94,7 @@ const FEATURE_I18N_KEYS = new Set<FeatureI18nKey>([
   'phieu-kho-phan-thuoc',
   'thiet-lap-de-xuat-mua-hang',
   'thong-ke-san-xuat',
+  'tang-ca',
   'thu-hoach',
   'danh-gia-dau-vao',
   'dang-ky-nhan-hang',
@@ -157,6 +159,7 @@ const FEATURE_I18N_LOADERS: Record<FeatureI18nKey, () => Promise<{ default: Reco
   'phieu-kho-phan-thuoc': () => import('../features/quan-ly-nha-so-che/phieu-kho-phan-thuoc/locales/vi.json'),
   'thiet-lap-de-xuat-mua-hang': () => import('../features/quan-ly-nha-so-che/thiet-lap-de-xuat-mua-hang/locales/vi.json'),
   'thong-ke-san-xuat': () => import('../features/quan-ly-nha-so-che/thong-ke-san-xuat/locales/vi.json'),
+  'tang-ca': () => import('../features/quan-ly-nha-so-che/tang-ca/locales/vi.json'),
   'thu-hoach': () => import('../features/quan-ly-nha-so-che/thu-hoach/locales/vi.json'),
   'danh-gia-dau-vao': () => import('../features/quan-ly-nha-so-che/danh-gia-dau-vao/locales/vi.json'),
   'dang-ky-nhan-hang': () => import('../features/quan-ly-nha-so-che/dang-ky-nhan-hang/locales/vi.json'),
@@ -217,6 +220,7 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'thiet-lap-tai-san': ['danh-muc-tai-san'],
   'thong-ke-san-xuat': ['bao-cao-nhan-cong', 'bao-cao-so-che', 'du-bao-sl-dong-thung'],
   'kpi-audit': ['kpi-giam-sat'],
+  'tang-ca': ['bao-cao-nhan-cong', 'bao-cao-so-che', 'danh-gia-dau-vao'],
   'ton-kho': ['bao-cao-nhap-xuat-ton', 'phieu-kho'],
   'thong-ke-quy': ['thu-chi-quy'],
   'thu-hoach': ['danh-gia-dau-vao'],
