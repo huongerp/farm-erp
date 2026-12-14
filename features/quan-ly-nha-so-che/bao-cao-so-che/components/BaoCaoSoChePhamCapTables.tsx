@@ -93,7 +93,9 @@ function PhamCapMobileFieldGrid({ fields }: { fields: PhamCapMobileField[] }) {
     <dl className="grid grid-cols-3 gap-x-3 gap-y-2">
       {fields.map((f) => (
         <div key={f.key} className="min-w-0">
-          <dt className="text-xs text-muted-foreground leading-tight">{t(PHAM_CAP_MOBILE_LABEL_KEY[f.key])}</dt>
+          <dt className="truncate text-xs text-muted-foreground leading-tight" title={t(PHAM_CAP_MOBILE_LABEL_KEY[f.key])}>
+            {t(PHAM_CAP_MOBILE_LABEL_KEY[f.key])}
+          </dt>
           <dd
             className={cn(
               'mt-0.5 text-sm font-semibold tabular-nums',
@@ -249,6 +251,19 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
   const atMax = fields.length >= PHAM_CAP_ROWS_MAX;
   const khoaDong = disabled || khoaCauTruc;
 
+  // Số thùng lấy thẳng từ phiếu nhập kho thành phẩm (cùng ngày + chi nhánh) — không cộng tay.
+  // Chạy lại khi số phiếu nhập tải xong / đổi, hoặc khi đổi tên phẩm cấp của dòng.
+  const tenPhamCapKey = (pham ?? []).map((r) => normalizePhamCapKey(r?.ten_pham_cap)).join('|');
+  useEffect(() => {
+    if (disabled || phieuNhapRefLoading || !phieuNhapByPhamCap) return;
+    (pham ?? []).forEach((r, idx) => {
+      const sl = lookupPhieuNhapSoLuong(phieuNhapByPhamCap, r?.ten_pham_cap);
+      if (sl === undefined || Number(r?.so_thung) === sl) return;
+      setValue(`pham_cap.${idx}.so_thung`, sl, { shouldDirty: true });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- không chạy theo từng lần gõ số thùng (quản trị được sửa tay)
+  }, [phieuNhapByPhamCap, phieuNhapRefLoading, tenPhamCapKey, disabled]);
+
   const rowsNode = fields.map((field, idx) => {
                 const base = `pham_cap.${idx}` as const;
                 const errTen = errors.pham_cap?.[idx]?.ten_pham_cap?.message as string | undefined;
@@ -261,6 +276,9 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                 const soThungVal = Number(pham?.[idx]?.so_thung) || 0;
                 const soThungMismatch =
                   slPhieuNhap !== undefined && soThungVal > 0 && slPhieuNhap > 0 && soThungVal !== slPhieuNhap;
+                // Có phiếu nhập cho phẩm cấp này → số thùng theo phiếu, chỉ quản trị sửa tay được.
+                const soThungTuPhieuNhap = slPhieuNhap !== undefined;
+                const khoaSoThung = soThungTuPhieuNhap && !canAdmin;
                 // Farm đã cài hệ số cho phẩm cấp này → người không phải admin không sửa được ô.
                 const khoaHeSoTheoCaiDat = coCaiDat(pham?.[idx]?.ten_pham_cap) && !canAdmin;
                 const cTen = (
@@ -316,7 +334,18 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                       <Controller
                         name={`${base}.so_thung`}
                         control={control}
-                        render={({ field }) => (
+                        render={({ field }) =>
+                          khoaSoThung ? (
+                            <Input
+                              type="text"
+                              readOnly
+                              value={formatNumberVN(Number(field.value) || 0)}
+                              title={t('baoCaoSoChe.phamCap.soThungTuPhieuNhapTitle')}
+                              className={cn('px-2 text-right tabular-nums', isMobile ? 'h-10' : 'h-8 text-xs')}
+                              disabled={disabled}
+                              aria-label={t('baoCaoSoChe.phamCap.colSoThung')}
+                            />
+                          ) : (
                           <NumberInput
                             value={field.value ?? 0}
                             onChange={field.onChange}
@@ -327,7 +356,8 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                             error={errSt}
                             disabled={disabled}
                           />
-                        )}
+                          )
+                        }
                       />
                   </>
                 );
@@ -441,35 +471,36 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
                         <div className="min-w-0">
-                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colSoKg')}</div>
+                          <div className="mb-1 truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colSoKg')}</div>
                           {cSoKg}
                         </div>
                         <div className="min-w-0">
-                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoLuongPhieuNhap')}</div>
-                          <div className="flex min-h-10 items-center justify-end rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">{cPn}</div>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colSoThung')}</div>
+                          <div
+                            className="mb-1 truncate text-caption text-muted-foreground"
+                            title={soThungTuPhieuNhap ? t('baoCaoSoChe.phamCap.soThungTuPhieuNhapTitle') : undefined}
+                          >
+                            {t(soThungTuPhieuNhap ? 'baoCaoSoChe.phamCap.mobileSoThungTuPhieuNhap' : 'baoCaoSoChe.phamCap.colSoThung')}
+                          </div>
                           {cSoThung}
                         </div>
                         <div className="min-w-0">
-                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileHeSo')}</div>
+                          <div className="mb-1 truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileHeSo')}</div>
                           {cHeSo}
                         </div>
                         <div className="min-w-0">
-                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTongKg')}</div>
+                          <div className="mb-1 truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTongKg')}</div>
                           <div className="flex min-h-10 items-center justify-end rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">{cTongKg}</div>
                         </div>
                         <div className="min-w-0">
-                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTyLe')}</div>
+                          <div className="mb-1 truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTyLe')}</div>
                           <div className="flex min-h-10 items-center justify-end rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">{cTyLe}</div>
                         </div>
                         <div className="min-w-0">
-                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoThungQuyDoi')}</div>
+                          <div className="mb-1 truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoThungQuyDoi')}</div>
                           <div className="flex min-h-10 items-center justify-end rounded-lg bg-muted/40 px-2.5 py-1.5 text-sm tabular-nums">{cQd}</div>
                         </div>
                         <div className="min-w-0 col-span-2">
-                          <div className="mb-1 text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colGhiChu')}</div>
+                          <div className="mb-1 truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colGhiChu')}</div>
                           {cGhiChu}
                         </div>
                       </div>
@@ -554,23 +585,23 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
             <div className="mb-2 text-sm font-semibold">{t('baoCaoSoChe.phamCap.totalRow')}</div>
             <div className="grid grid-cols-2 gap-2.5 text-sm tabular-nums">
               <div>
-                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoLuongPhieuNhap')}</div>
+                <div className="truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoLuongPhieuNhap')}</div>
                 <div className="font-semibold">{phieuNhapRefLoading ? '…' : formatNumberVN(phieuNhapRefTotal)}</div>
               </div>
               <div>
-                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colSoThung')}</div>
+                <div className="truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colSoThung')}</div>
                 <div className="font-semibold">{formatNumberVN(totals.so_thung)}</div>
               </div>
               <div>
-                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTongKg')}</div>
+                <div className="truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTongKg')}</div>
                 <div className="font-semibold">{formatNumberVN(totals.tong_kg)}</div>
               </div>
               <div>
-                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTyLe')}</div>
+                <div className="truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.colTyLe')}</div>
                 <div className="font-semibold">{pctDisplay(totals.ty_le_pct)}</div>
               </div>
               <div>
-                <div className="text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoThungQuyDoi')}</div>
+                <div className="truncate text-caption text-muted-foreground">{t('baoCaoSoChe.phamCap.mobileSoThungQuyDoi')}</div>
                 <div className="font-semibold">{formatNumberVN(totals.so_thung_quy_doi)}</div>
               </div>
             </div>

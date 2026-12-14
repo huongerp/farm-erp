@@ -119,7 +119,7 @@ export { sumPhamCapDisplayTotals as sumPhamCapTotals } from './pham-cap-derived'
 
 /** Chuẩn hoá tên phẩm cấp để ghép với phiếu nhập kho. */
 export function normalizePhamCapKey(value: string | null | undefined): string {
-  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return typeof value === 'string' ? value.normalize('NFC').trim().toLowerCase() : '';
 }
 
 /** Tra SL phiếu nhập theo tên phẩm cấp; `undefined` = không có dữ liệu đối chiếu. */

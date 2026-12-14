@@ -1,15 +1,40 @@
 import { db, fetchAllRows } from '../../../../lib/db';
 import { getKhoRef } from '../../../kho-van/danh-sach-kho/services/kho-service';
-import { normalizePhamCapKey } from '../core/pham-cap';
+import { BIEN_THE_SO_CHE } from '../../kho-bien-the/bien-the';
+import { tongPhieuNhapTheoPhamCap, type DongPhieuNhapThanhPham } from '../core/phieu-nhap-thanh-pham';
 
-const VIEW_PHIEU_KHO_CHI_TIET_FLAT = 'v_phieu_kho_chi_tiet_flat';
+/** Danh mục gốc chứa hàng thành phẩm (thùng chuối) trong kho Sơ chế. */
+const TEN_DANH_MUC_THANH_PHAM = 'Thành phẩm';
 
-interface PhieuNhapPhamCapRow {
-  pham_cap: string | null;
-  so_luong: number | string | null;
+interface DongPhieuNhapRow extends DongPhieuNhapThanhPham {
+  id_hang_hoa: number | string | null;
 }
 
-/** Tổng số lượng phiếu nhập kho theo phẩm cấp — cùng ngày + chi nhánh (mọi trạng thái). */
+/** id hàng hoá kho Sơ chế thuộc danh mục "Thành phẩm" (kể cả danh mục con). */
+async function fetchIdHangThanhPham(): Promise<Set<string>> {
+  const { data: dm, error: dmErr } = await db
+    .from(BIEN_THE_SO_CHE.bang.danhMucHangHoa)
+    .select('id')
+    .ilike('ten_danh_muc', TEN_DANH_MUC_THANH_PHAM);
+  if (dmErr) throw dmErr;
+  const dmIds = (dm ?? []).map((r: { id: number }) => r.id);
+  if (dmIds.length === 0) return new Set();
+
+  const list = dmIds.join(',');
+  const rows = await fetchAllRows<{ id: number }>((from, to) =>
+    db
+      .from(BIEN_THE_SO_CHE.bang.hangHoa)
+      .select('id')
+      .or(`danh_muc_id.in.(${list}),danh_muc_cha_id.in.(${list})`)
+      .range(from, to)
+  );
+  return new Set(rows.map((r) => String(r.id)));
+}
+
+/**
+ * Tổng số thùng phiếu nhập kho thành phẩm theo phẩm cấp báo cáo — cùng ngày + chi nhánh
+ * (kho Sơ chế của chi nhánh, bỏ phiếu "Không duyệt").
+ */
 export async function fetchPhieuNhapSoLuongByPhamCap(
   ngay: string,
   idChiNhanh: string
@@ -25,21 +50,19 @@ export async function fetchPhieuNhapSoLuongByPhamCap(
 
   if (khoIds.length === 0) return {};
 
-  const rows = await fetchAllRows<PhieuNhapPhamCapRow>((from, to) =>
-    db
-      .from(VIEW_PHIEU_KHO_CHI_TIET_FLAT)
-      .select('pham_cap, so_luong')
-      .eq('ngay', ngayTrim)
-      .eq('loai', 'nhập')
-      .in('kho_id', khoIds)
-      .range(from, to)
-  );
+  const [idThanhPham, rows] = await Promise.all([
+    fetchIdHangThanhPham(),
+    fetchAllRows<DongPhieuNhapRow>((from, to) =>
+      db
+        .from(BIEN_THE_SO_CHE.view.phieuKhoChiTietFlat)
+        .select('id_hang_hoa, ten_hang_hoa, pham_cap, so_luong')
+        .eq('ngay', ngayTrim)
+        .eq('loai', 'nhập')
+        .neq('trang_thai', 'Không duyệt')
+        .in('kho_id', khoIds)
+        .range(from, to)
+    ),
+  ]);
 
-  const map: Record<string, number> = {};
-  for (const row of rows) {
-    const key = normalizePhamCapKey(row.pham_cap);
-    if (!key) continue;
-    map[key] = (map[key] ?? 0) + (Number(row.so_luong) || 0);
-  }
-  return map;
+  return tongPhieuNhapTheoPhamCap(rows.filter((r) => idThanhPham.has(String(r.id_hang_hoa))));
 }
