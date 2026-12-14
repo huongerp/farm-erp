@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FarmThuHoach } from './types';
 import { traiPhangNgay } from './ngay-thu-hoach';
+import { khoaKeHoachThang } from './stats-pivot';
 import { LOC_TRONG, docThamSo, ghiThamSo, locDongNgay } from './thong-ke-loc';
 
 const dong = traiPhangNgay([
@@ -30,6 +31,17 @@ describe('locDongNgay', () => {
     expect(
       [...new Set(locDongNgay(dong, { ...LOC_TRONG, tuNgay: '2026-04-27', denNgay: '2026-04-27', tinhTrang: ['vuot'] }).map((d) => d.farmKey))]
     ).toEqual(['1']);
+  });
+
+  it('chế độ tháng: tình trạng so TT với DT nếu tháng đã nhập, chưa nhập thì với KH', () => {
+    const farm = (tt: string[], cheDo: 'thang' | 'tuan', duThu?: Map<string, number>) =>
+      [...new Set(locDongNgay(dong, { ...LOC_TRONG, cheDo, tinhTrang: tt }, duThu).map((d) => d.farmKey))];
+    // Farm 3 (tháng 4): KH 5 / TT 8 → vượt; DT 10 → thiếu. Farm 1 không nhập DT, giữ thiếu theo KH.
+    const duThu = new Map([[khoaKeHoachThang('3', 2026, 4), 10]]);
+    expect(farm(['thieu'], 'thang', duThu)).toEqual(['1', '3']);
+    expect(farm(['vuot'], 'thang', duThu)).toEqual([]);
+    // Chế độ tuần bỏ qua DT.
+    expect(farm(['vuot'], 'tuan', duThu)).toEqual(['3']);
   });
 });
 

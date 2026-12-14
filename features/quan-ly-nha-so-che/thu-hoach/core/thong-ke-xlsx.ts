@@ -1,13 +1,15 @@
 /**
- * Bảng XLSX của báo cáo thống kê thu hoạch: mỗi farm 3 dòng KH / TT / CL, cùng cột với bản in.
+ * Bảng XLSX của báo cáo thống kê thu hoạch: mỗi farm 3 dòng KH / TT / CL (chế độ tháng thêm dòng DT
+ * đầu tiên, ô chưa nhập để trống), cùng cột với bản in.
  */
-import { chenhLech, type CheDoThongKe, type PivotThongKe, type FarmDayAgg } from './stats-pivot';
+import { aggRong, chenhLech, type CheDoThongKe, type PivotThongKe, type FarmDayAgg } from './stats-pivot';
 
 export interface NhanXlsxThongKe {
   tieuDe: string;
   moTaLoc: string;
   farm: string;
   chiTieu: string;
+  dt: string;
   kh: string;
   tt: string;
   cl: string;
@@ -25,17 +27,13 @@ function baDong(
   tong: FarmDayAgg,
   cheDo: CheDoThongKe
 ): OXlsx[][] {
-  const dong = (ten: string, gia: (a: FarmDayAgg) => number, dau: string): OXlsx[] => [
-    dau,
-    ten,
-    ...keys.map((k) => gia(o(k))),
-    gia(tong),
+  const chiTieu: [string, (a: FarmDayAgg) => OXlsx][] = [
+    [nhanCot.kh, (a) => a.keHoach],
+    [nhanCot.tt, (a) => a.thucTe],
+    [nhanCot.cl, (a) => chenhLech(a, cheDo)],
   ];
-  return [
-    dong(nhanCot.kh, (a) => a.keHoach, nhan),
-    dong(nhanCot.tt, (a) => a.thucTe, ''),
-    dong(nhanCot.cl, (a) => chenhLech(a, cheDo), ''),
-  ];
+  if (cheDo === 'thang') chiTieu.unshift([nhanCot.dt, (a) => a.duThu ?? '']);
+  return chiTieu.map(([ten, gia], i) => [i === 0 ? nhan : '', ten, ...keys.map((k) => gia(o(k))), gia(tong)]);
 }
 
 /** Mảng 2 chiều cho `XLSX.utils.aoa_to_sheet`: tiêu đề, mô tả lọc, dòng trống, header, dữ liệu. */
@@ -47,7 +45,7 @@ export function taoAoaThongKe(
   cheDo: CheDoThongKe
 ): OXlsx[][] {
   const keys = pivot.cot.map((c) => c.key);
-  const rong: FarmDayAgg = { keHoach: 0, thucTe: 0 };
+  const rong = aggRong();
   const aoa: OXlsx[][] = [
     [nhan.tieuDe],
     [nhan.moTaLoc],

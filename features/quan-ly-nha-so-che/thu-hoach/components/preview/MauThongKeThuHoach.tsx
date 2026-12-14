@@ -1,12 +1,13 @@
 /**
- * Mẫu in báo cáo thống kê thu hoạch: hàng = farm (3 dòng KH / TT / CL), cột = thứ / tuần / tháng.
+ * Mẫu in báo cáo thống kê thu hoạch: hàng = farm (3 dòng KH / TT / CL, chế độ tháng thêm DT đầu),
+ * cột = thứ / tuần / tháng.
  * Khổ / lề / cỡ chữ / bề rộng cột do khung PhieuInPage lo.
  */
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, formatNumberVN } from '../../../../../lib/utils';
 import { KhungPhieu } from '../../../../../components/shared/phieu-in/PhieuInParts';
-import { chenhLech, type CheDoThongKe, type FarmDayAgg, type PivotThongKe } from '../../core/stats-pivot';
+import { aggRong, chenhLech, type CheDoThongKe, type FarmDayAgg, type PivotThongKe } from '../../core/stats-pivot';
 
 interface Props {
   tieuDe: string;
@@ -15,11 +16,11 @@ interface Props {
   pivot: PivotThongKe;
   nhanCot: string[];
   tenFarm: (fk: string) => string;
-  /** Chế độ tháng đang lọc theo Tuần: KH vẫn là dự thu cả tháng → ghi chú dưới bảng. */
+  /** Chế độ tháng đang lọc theo Tuần: DT vẫn là dự thu cả tháng → ghi chú dưới bảng. */
   ghiChuKhThang?: boolean;
 }
 
-const RONG: FarmDayAgg = { keHoach: 0, thucTe: 0 };
+const RONG = aggRong();
 const th = 'border border-gray-400 bg-gray-100 px-1.5 py-1 font-semibold align-middle';
 const td = 'border border-gray-300 px-1.5 py-0.5 tabular-nums text-right';
 
@@ -39,19 +40,22 @@ function BaDong({
   dam?: boolean;
 }) {
   const { t } = useTranslation();
-  const chiTieu: [string, (a: FarmDayAgg) => number][] = [
+  const chiTieu: [string, (a: FarmDayAgg) => number | null][] = [
     [t('thuHoach.stats.abbrKH'), (a) => a.keHoach],
     [t('thuHoach.stats.abbrTT'), (a) => a.thucTe],
     [t('thuHoach.stats.abbrCL'), (a) => chenhLech(a, cheDo)],
   ];
-  // Tháng: CL = KH − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
+  if (cheDo === 'thang') chiTieu.unshift([t('thuHoach.stats.abbrDT'), (a) => a.duThu]);
+  const iCl = chiTieu.length - 1;
+  // Tháng: CL = DT (hoặc KH) − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
   const dauThieu = cheDo === 'thang' ? 1 : -1;
+  const hien = (v: number | null) => (v === null ? '—' : formatNumberVN(v));
   return (
     <>
       {chiTieu.map(([ten, gia], i) => (
-        <tr key={ten} className={cn('break-inside-avoid', dam && 'font-semibold bg-gray-50', i === 2 && 'border-b-2 border-gray-400')}>
+        <tr key={ten} className={cn('break-inside-avoid', dam && 'font-semibold bg-gray-50', i === iCl && 'border-b-2 border-gray-400')}>
           {i === 0 && (
-            <td rowSpan={3} className="border border-gray-300 px-1.5 py-0.5 align-top font-semibold">
+            <td rowSpan={chiTieu.length} className="border border-gray-300 px-1.5 py-0.5 align-top font-semibold">
               {nhan}
             </td>
           )}
@@ -63,15 +67,15 @@ function BaDong({
                 key={k}
                 className={cn(
                   td,
-                  i === 2 && v * dauThieu > 0 && 'text-red-600',
-                  i === 2 && v * dauThieu < 0 && 'text-emerald-700'
+                  i === iCl && v !== null && v * dauThieu > 0 && 'text-red-600',
+                  i === iCl && v !== null && v * dauThieu < 0 && 'text-emerald-700'
                 )}
               >
-                {formatNumberVN(v)}
+                {hien(v)}
               </td>
             );
           })}
-          <td className={cn(td, 'font-semibold bg-gray-50')}>{formatNumberVN(gia(tong))}</td>
+          <td className={cn(td, 'font-semibold bg-gray-50')}>{hien(gia(tong))}</td>
         </tr>
       ))}
     </>

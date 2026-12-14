@@ -13,6 +13,7 @@ import { cn, formatNumberVN } from '../../../../lib/utils';
 import {
   CHE_DO_THONG_KE,
   TINH_TRANG_DAT_KH,
+  aggRong,
   chenhLech,
   type CheDoThongKe,
   type FarmDayAgg,
@@ -22,8 +23,8 @@ import { useThongKeThuHoach } from '../hooks/use-thong-ke-thu-hoach';
 import { useKyChip } from '../hooks/use-ky-chip';
 import { taiXlsxThongKe } from '../utils/export-thong-ke';
 
-const DEFAULT_AGG: FarmDayAgg = { keHoach: 0, thucTe: 0 };
-const DEFAULT_METRIC_LABELS = { kh: 'KH', tt: 'TT', cl: 'CL' };
+const DEFAULT_AGG = aggRong();
+const DEFAULT_METRIC_LABELS = { dt: 'DT', kh: 'KH', tt: 'TT', cl: 'CL' };
 
 function AggCell({
   agg,
@@ -33,17 +34,23 @@ function AggCell({
 }: {
   agg?: FarmDayAgg | null;
   className?: string;
-  labels?: { kh: string; tt: string; cl: string } | null;
+  labels?: typeof DEFAULT_METRIC_LABELS | null;
   cheDo: CheDoThongKe;
 }) {
   const a = agg ?? DEFAULT_AGG;
   const L = labels ?? DEFAULT_METRIC_LABELS;
   const cl = chenhLech(a, cheDo);
-  // Tháng: CL = KH − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
+  // Tháng: CL = DT (hoặc KH) − TT nên dương = còn thiếu (đỏ); thứ / tuần: dương = vượt kế hoạch (xanh).
   const thieu = cheDo === 'thang' ? cl > 0 : cl < 0;
   const vuot = cheDo === 'thang' ? cl < 0 : cl > 0;
   return (
     <div className={cn('text-right text-caption leading-snug tabular-nums space-y-0.5', className)}>
+      {cheDo === 'thang' && (
+        <div>
+          <span className="text-muted-foreground">{L.dt} </span>
+          {a.duThu === null ? '—' : formatNumberVN(a.duThu)}
+        </div>
+      )}
       <div>
         <span className="text-muted-foreground">{L.kh} </span>
         {formatNumberVN(a.keHoach)}
@@ -178,6 +185,7 @@ const ThongKeTab: React.FC = () => {
 
   const metricLabels = useMemo(
     () => ({
+      dt: t('thuHoach.stats.abbrDT') || DEFAULT_METRIC_LABELS.dt,
       kh: t('thuHoach.stats.abbrKH') || DEFAULT_METRIC_LABELS.kh,
       tt: t('thuHoach.stats.abbrTT') || DEFAULT_METRIC_LABELS.tt,
       cl: t('thuHoach.stats.abbrCL') || DEFAULT_METRIC_LABELS.cl,

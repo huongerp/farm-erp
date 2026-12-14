@@ -30,6 +30,7 @@ export async function taiXlsxThongKe(
       moTaLoc,
       farm: t('thuHoach.stats.colFarm'),
       chiTieu: t('thuHoach.stats.colChiTieu'),
+      dt: t('thuHoach.stats.metricDT'),
       kh: t('thuHoach.stats.metricKH'),
       tt: t('thuHoach.stats.metricTT'),
       cl: t(cheDo === 'thang' ? 'thuHoach.stats.metricCLThang' : 'thuHoach.stats.metricCL'),

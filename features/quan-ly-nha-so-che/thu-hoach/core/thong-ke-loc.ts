@@ -6,9 +6,9 @@ import type { DongNgay } from './ngay-thu-hoach';
 import {
   CHE_DO_THONG_KE,
   TINH_TRANG_DAT_KH,
+  pivotThongKe,
   tinhTrangDatKh,
   type CheDoThongKe,
-  type FarmDayAgg,
 } from './stats-pivot';
 
 export interface ThongKeLoc {
@@ -19,7 +19,10 @@ export interface ThongKeLoc {
   nam: string[];
   tuan: string[];
   farm: string[];
-  /** Tình trạng đạt KH của farm, tính trên tổng cả kỳ đã lọc. */
+  /**
+   * Tình trạng đạt KH của farm, tính trên tổng cả kỳ đã lọc. Chế độ tháng so TT với mốc của bảng:
+   * tháng có dự thu (DT) thì lấy DT, chưa nhập thì lấy KH.
+   */
   tinhTrang: string[];
 }
 
@@ -33,7 +36,12 @@ export const LOC_TRONG: ThongKeLoc = {
   tinhTrang: [],
 };
 
-export function locDongNgay(dong: DongNgay[], loc: ThongKeLoc): DongNgay[] {
+/** `duThuThang`: map dự thu tháng (khoá `khoaKeHoachThang`), chỉ dùng ở chế độ tháng cho lọc tình trạng. */
+export function locDongNgay(
+  dong: DongNgay[],
+  loc: ThongKeLoc,
+  duThuThang?: ReadonlyMap<string, number>
+): DongNgay[] {
   const nam = new Set(loc.nam);
   const tuan = new Set(loc.tuan);
   const farm = new Set(loc.farm);
@@ -47,16 +55,13 @@ export function locDongNgay(dong: DongNgay[], loc: ThongKeLoc): DongNgay[] {
   });
   if (!loc.tinhTrang.length) return ketQua;
 
-  const tongFarm = new Map<string, FarmDayAgg>();
-  for (const d of ketQua) {
-    const o = tongFarm.get(d.farmKey) ?? { keHoach: 0, thucTe: 0 };
-    o.keHoach += d.keHoach;
-    o.thucTe += d.thucTe;
-    tongFarm.set(d.farmKey, o);
-  }
+  // Dùng chính pivot của bảng để mốc so sánh khớp số đang hiện (thứ / tuần: mốc = KH).
+  const { rowTotals } = pivotThongKe(ketQua, loc.cheDo, duThuThang);
   const canGiu = new Set(loc.tinhTrang);
   const farmGiu = new Set(
-    [...tongFarm].filter(([, o]) => canGiu.has(tinhTrangDatKh(o) ?? '')).map(([fk]) => fk)
+    [...rowTotals]
+      .filter(([, o]) => canGiu.has(tinhTrangDatKh({ keHoach: o.moc, thucTe: o.thucTe }) ?? ''))
+      .map(([fk]) => fk)
   );
   return ketQua.filter((d) => farmGiu.has(d.farmKey));
 }

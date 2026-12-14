@@ -17,16 +17,16 @@ describe('pivotThongKe', () => {
   it('theo tháng: tuần vắt tháng tách đúng theo ngày lịch', () => {
     const p = pivotThongKe(dong, 'thang');
     expect(p.cot.map((c) => c.key)).toEqual(['2026-04', '2026-05']);
-    expect(p.matrix.get('1')!.get('2026-04')).toEqual({ keHoach: 30, thucTe: 27 });
-    expect(p.matrix.get('1')!.get('2026-05')).toEqual({ keHoach: 5, thucTe: 5 });
-    expect(p.matrix.get('2')!.get('2026-05')).toEqual({ keHoach: 7, thucTe: 9 });
+    expect(p.matrix.get('1')!.get('2026-04')).toMatchObject({ keHoach: 30, thucTe: 27 });
+    expect(p.matrix.get('1')!.get('2026-05')).toMatchObject({ keHoach: 5, thucTe: 5 });
+    expect(p.matrix.get('2')!.get('2026-05')).toMatchObject({ keHoach: 7, thucTe: 9 });
   });
 
   it('ba chế độ cho cùng tổng hàng / cột / toàn bảng', () => {
     for (const cheDo of ['thu', 'tuan', 'thang'] as const) {
       const p = pivotThongKe(dong, cheDo);
-      expect(p.grandTotal).toEqual({ keHoach: 42, thucTe: 41 });
-      expect(p.rowTotals.get('1')).toEqual({ keHoach: 35, thucTe: 32 });
+      expect(p.grandTotal).toMatchObject({ keHoach: 42, thucTe: 41 });
+      expect(p.rowTotals.get('1')).toMatchObject({ keHoach: 35, thucTe: 32 });
       const tongCot = [...p.colTotals.values()].reduce((s, o) => s + o.keHoach, 0);
       expect(tongCot).toBe(42);
     }

@@ -22,7 +22,6 @@ export function useThongKeThuHoach(loc: ThongKeLoc) {
   const { data: branches = [] } = useBranches();
 
   const dong = useMemo(() => traiPhangNgay(list), [list]);
-  const dongLoc = useMemo(() => locDongNgay(dong, loc), [dong, loc]);
 
   // Dự thu tháng chỉ dùng ở chế độ tháng. Tháng lịch của tuần vắt năm có thể thuộc năm kề bên → nạp ±1 năm.
   const namCanNap = useMemo(() => {
@@ -31,22 +30,23 @@ export function useThongKeThuHoach(loc: ThongKeLoc) {
     for (const r of list) for (const n of [r.nam - 1, r.nam, r.nam + 1]) nams.add(n);
     return [...nams];
   }, [list, loc.cheDo]);
-  const { data: duThuThang = [], isLoading: dangNapDuThu } = useDuThuThangList(namCanNap);
-  const keHoachThang = useMemo(() => {
+  const { data: dsDuThuThang = [], isLoading: dangNapDuThu } = useDuThuThangList(namCanNap);
+  const duThuThang = useMemo(() => {
     const m = new Map<string, number>();
-    for (const r of duThuThang) {
+    for (const r of dsDuThuThang) {
       if (r.id_chi_nhanh == null || r.du_thu_thang == null) continue;
       m.set(khoaKeHoachThang(r.id_chi_nhanh, r.nam, r.thang), r.du_thu_thang);
     }
     return m;
-  }, [duThuThang]);
+  }, [dsDuThuThang]);
+  const dongLoc = useMemo(() => locDongNgay(dong, loc, duThuThang), [dong, loc, duThuThang]);
 
   const pivot = useMemo(
-    () => pivotThongKe(dongLoc, loc.cheDo, keHoachThang),
-    [dongLoc, loc.cheDo, keHoachThang]
+    () => pivotThongKe(dongLoc, loc.cheDo, duThuThang),
+    [dongLoc, loc.cheDo, duThuThang]
   );
-  // Chế độ tháng mà đang lọc theo Tuần: KH vẫn là dự thu cả tháng → cần ghi chú dưới bảng.
-  const ghiChuKhThang = loc.cheDo === 'thang' && loc.tuan.length > 0 && keHoachThang.size > 0;
+  // Chế độ tháng mà đang lọc theo Tuần: DT vẫn là dự thu cả tháng → cần ghi chú dưới bảng.
+  const ghiChuKhThang = loc.cheDo === 'thang' && loc.tuan.length > 0 && duThuThang.size > 0;
 
   const branchLabelMap = useMemo(
     () => new Map(branches.map((b) => [String(b.id), b.ten_chi_nhanh])),
