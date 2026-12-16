@@ -237,7 +237,7 @@
   "kpiAudit.checklist.canhBaoThieuAnh": "Còn {{n}} lỗi chưa có ảnh bằng chứng — vẫn lưu được nhưng sẽ không tính là «đủ hạng mục kèm ảnh lỗi».",
   "kpiAudit.checklist.moTaLoi": "Mô tả lỗi",
   "kpiAudit.checklist.anhLoi": "Ảnh lỗi",
-  "kpiAudit.checklist.anhLoiHint": "Chụp ảnh lỗi thực tế tại farm (tối đa 6 ảnh)",
+  "kpiAudit.checklist.anhLoiHint": "Chụp ảnh lỗi thực tế tại farm (tối đa 6 ảnh, ảnh tự động nén khi tải lên)",
   "kpiAudit.toast.daLuuNhanVien": "Đã lưu nhân viên audit",
   "kpiAudit.toast.daXoaNhanVien": "Đã xoá nhân viên audit",
   "kpiAudit.toast.daLuuLuot": "Đã lưu lượt audit",

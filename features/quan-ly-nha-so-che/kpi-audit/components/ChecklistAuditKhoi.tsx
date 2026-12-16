@@ -10,6 +10,9 @@ import { fmtSo } from '../utils/dinh-dang';
 
 const uploadAnhKpiAudit = (file: File) => uploadAnh(file, 'kpi-audit');
 
+/** Giới hạn ảnh gốc (trước khi nén) — ảnh điện thoại thường 3–8 MB; khớp MEDIA_MAX_MB của server. */
+const MAX_MB_ANH_GOC = 15;
+
 interface Props {
   items: ChecklistItem[];
   onChange: (items: ChecklistItem[]) => void;
@@ -121,6 +124,7 @@ const ChecklistAuditKhoi: React.FC<Props> = ({ items, onChange, khoa = false, lo
                       value={it.anh.map((src) => ({ id: src, src }))}
                       onChange={(imgs) => capNhat(it.idTieuChi, { anh: imgs.map((x) => x.src) })}
                       uploadFile={uploadAnhKpiAudit}
+                      maxSizeMB={MAX_MB_ANH_GOC}
                       maxFiles={6}
                       columns={3}
                       disabled={khoa}
