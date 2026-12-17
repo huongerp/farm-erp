@@ -47,8 +47,9 @@ describe('docDanhSachPhamCap', () => {
     expect(docDanhSachPhamCap(null)).toBeNull();
     expect(docDanhSachPhamCap('Nải')).toBeNull();
   });
-  it('phamCapXuatKhauDeLuu: trùng mặc định Nải + CP + CP lớn + CP nhỏ (mọi thứ tự / hoa thường) → null', () => {
-    expect(phamCapXuatKhauDeLuu(['cp nhỏ', 'cp', 'Nải', 'CP LỚN'])).toBeNull();
+  it('phamCapXuatKhauDeLuu: trùng mặc định Nải + CP + CP lớn + CP nhỏ + CP 18kg (mọi thứ tự / hoa thường) → null', () => {
+    expect(phamCapXuatKhauDeLuu(['cp nhỏ', 'cp', 'Nải', 'CP 18KG', 'CP LỚN'])).toBeNull();
+    expect(phamCapXuatKhauDeLuu(['cp nhỏ', 'cp', 'Nải', 'CP LỚN'])).toEqual(['cp nhỏ', 'cp', 'Nải', 'CP LỚN']);
     expect(phamCapXuatKhauDeLuu(['cp', 'Nải'])).toEqual(['cp', 'Nải']);
     expect(phamCapXuatKhauDeLuu([])).toBeNull();
     expect(phamCapXuatKhauDeLuu(['Nải', 'CP', 'CL', '18KG'])).toEqual(['Nải', 'CP', 'CL', '18KG']);

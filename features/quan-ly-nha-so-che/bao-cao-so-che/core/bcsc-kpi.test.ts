@@ -128,12 +128,18 @@ describe('computeTyLeXuatKhauPct — % Nải + % CP theo kg', () => {
     expect(computeTyLeXuatKhauPct([pc('Nội địa', 10)])).toBe(0);
   });
 
-  it('danh sách phẩm cấp theo cài đặt farm: Nải + CP + CL + 18KG (khác hoa thường); rỗng / null → Nải + CP', () => {
+  it('danh sách phẩm cấp theo cài đặt farm: Nải + CP + CL + 18KG (khác hoa thường); rỗng / null → mặc định Nải + CP + CP 18kg (= 18KG)', () => {
     const rows = [pc('Nải', 10), pc('CP', 10), pc('cl', 10), pc('18kg', 10), pc('Nội địa', 10)];
     expect(computeTyLeXuatKhauPct(rows, ['Nải', 'CP', 'CL', '18KG'])).toBeCloseTo(80, 6);
     expect(computeTyLeXuatKhauPct(rows, ['CL'])).toBeCloseTo(20, 6);
-    expect(computeTyLeXuatKhauPct(rows, [])).toBeCloseTo(40, 6);
-    expect(computeTyLeXuatKhauPct(rows, null)).toBeCloseTo(40, 6);
+    expect(computeTyLeXuatKhauPct(rows, [])).toBeCloseTo(60, 6);
+    expect(computeTyLeXuatKhauPct(rows, null)).toBeCloseTo(60, 6);
+  });
+
+  it('cài đặt farm còn lưu «18KG» vẫn tính dòng «CP 18kg» (dòng mặc định đã đổi tên)', () => {
+    const rows = [pc('Nải', 10), pc('CP', 10), pc('CP 18kg', 10), pc('Nội địa', 10)];
+    expect(computeTyLeXuatKhauPct(rows, ['Nải', 'CP', '18KG'])).toBeCloseTo(75, 6);
+    expect(computeTyLeXuatKhauPct(rows, null)).toBeCloseTo(75, 6);
   });
 
   it('mặc định: farm tách «CP lớn» + «CP nhỏ» cho % bằng khi gộp «CP»', () => {

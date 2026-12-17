@@ -253,12 +253,26 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
 
   // Số thùng lấy thẳng từ phiếu nhập kho thành phẩm (cùng ngày + chi nhánh) — không cộng tay.
   // Chạy lại khi số phiếu nhập tải xong / đổi, hoặc khi đổi tên phẩm cấp của dòng.
+  // Effect chạy theo từng phím gõ tên: gõ «CP 18kg» sẽ đi qua «CP» (khớp → điền số CP). Nhớ số đã tự
+  // điền theo id dòng; tên không còn khớp mà số thùng vẫn đúng số đã tự điền → trả về 0.
+  const soThungTuDienRef = useRef(new Map<string, number>());
   const tenPhamCapKey = (pham ?? []).map((r) => normalizePhamCapKey(r?.ten_pham_cap)).join('|');
   useEffect(() => {
     if (disabled || phieuNhapRefLoading || !phieuNhapByPhamCap) return;
+    const tuDien = soThungTuDienRef.current;
     (pham ?? []).forEach((r, idx) => {
+      const rowId = fields[idx]?.id;
+      const soThung = Number(r?.so_thung) || 0;
       const sl = lookupPhieuNhapSoLuong(phieuNhapByPhamCap, r?.ten_pham_cap);
-      if (sl === undefined || Number(r?.so_thung) === sl) return;
+      if (sl === undefined) {
+        if (rowId && tuDien.has(rowId)) {
+          if (soThung !== 0 && soThung === tuDien.get(rowId)) setValue(`pham_cap.${idx}.so_thung`, 0, { shouldDirty: true });
+          tuDien.delete(rowId);
+        }
+        return;
+      }
+      if (rowId) tuDien.set(rowId, sl);
+      if (soThung === sl) return;
       setValue(`pham_cap.${idx}.so_thung`, sl, { shouldDirty: true });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- không chạy theo từng lần gõ số thùng (quản trị được sửa tay)

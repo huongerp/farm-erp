@@ -10,25 +10,25 @@ interface DongPhieuNhapRow extends DongPhieuNhapThanhPham {
   id_hang_hoa: number | string | null;
 }
 
-/** id hàng hoá kho Sơ chế thuộc danh mục "Thành phẩm" (kể cả danh mục con). */
-async function fetchIdHangThanhPham(): Promise<Set<string>> {
+/** Hàng hoá kho Sơ chế thuộc danh mục "Thành phẩm" (kể cả danh mục con): id → mô tả ("Thùng 18kg"…). */
+async function fetchHangThanhPham(): Promise<Map<string, string | null>> {
   const { data: dm, error: dmErr } = await db
     .from(BIEN_THE_SO_CHE.bang.danhMucHangHoa)
     .select('id')
     .ilike('ten_danh_muc', TEN_DANH_MUC_THANH_PHAM);
   if (dmErr) throw dmErr;
   const dmIds = (dm ?? []).map((r: { id: number }) => r.id);
-  if (dmIds.length === 0) return new Set();
+  if (dmIds.length === 0) return new Map();
 
   const list = dmIds.join(',');
-  const rows = await fetchAllRows<{ id: number }>((from, to) =>
+  const rows = await fetchAllRows<{ id: number; mo_ta: string | null }>((from, to) =>
     db
       .from(BIEN_THE_SO_CHE.bang.hangHoa)
-      .select('id')
+      .select('id, mo_ta')
       .or(`danh_muc_id.in.(${list}),danh_muc_cha_id.in.(${list})`)
       .range(from, to)
   );
-  return new Set(rows.map((r) => String(r.id)));
+  return new Map(rows.map((r) => [String(r.id), r.mo_ta]));
 }
 
 /**
@@ -50,8 +50,8 @@ export async function fetchPhieuNhapSoLuongByPhamCap(
 
   if (khoIds.length === 0) return {};
 
-  const [idThanhPham, rows] = await Promise.all([
-    fetchIdHangThanhPham(),
+  const [hangThanhPham, rows] = await Promise.all([
+    fetchHangThanhPham(),
     fetchAllRows<DongPhieuNhapRow>((from, to) =>
       db
         .from(BIEN_THE_SO_CHE.view.phieuKhoChiTietFlat)
@@ -64,5 +64,9 @@ export async function fetchPhieuNhapSoLuongByPhamCap(
     ),
   ]);
 
-  return tongPhieuNhapTheoPhamCap(rows.filter((r) => idThanhPham.has(String(r.id_hang_hoa))));
+  return tongPhieuNhapTheoPhamCap(
+    rows
+      .filter((r) => hangThanhPham.has(String(r.id_hang_hoa)))
+      .map((r) => ({ ...r, mo_ta: hangThanhPham.get(String(r.id_hang_hoa)) ?? null }))
+  );
 }

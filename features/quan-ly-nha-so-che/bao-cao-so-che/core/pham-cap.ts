@@ -13,7 +13,7 @@ export const PHAM_CAP_PRESETS: readonly { ten: string }[] = [
   { ten: 'CL' },
   { ten: 'Nội địa' },
   { ten: 'Nội địa 8kg' },
-  { ten: '18KG' },
+  { ten: 'CP 18kg' },
 ] as const;
 
 /** Dữ liệu nhập form / lưu DB. */
@@ -43,7 +43,7 @@ export function emptyPhamCapRow(): PhamCapRowFormValues {
   };
 }
 
-/** 6 dòng mặc định (Nải, CP, CL, Nội địa, Nội địa 8kg, 18KG) — form mới và phiếu DB chưa có dòng. */
+/** 6 dòng mặc định (Nải, CP, CL, Nội địa, Nội địa 8kg, CP 18kg) — form mới và phiếu DB chưa có dòng. */
 export function defaultPhamCapRows(): PhamCapRowFormValues[] {
   return PHAM_CAP_PRESETS.map((p) => ({
     ten_pham_cap: p.ten,
@@ -122,13 +122,22 @@ export function normalizePhamCapKey(value: string | null | undefined): string {
   return typeof value === 'string' ? value.normalize('NFC').trim().toLowerCase() : '';
 }
 
+/** Tên cũ → khoá phiếu nhập: dòng mặc định «18KG» (phiếu trước khi đổi tên) nhận số «CP 18kg». */
+const BI_DANH_PHIEU_NHAP: Record<string, string> = { '18kg': 'cp 18kg' };
+
+/** Khoá tra map SL phiếu nhập của một tên phẩm cấp (đã chuẩn hoá + bí danh tên cũ). */
+function khoaPhieuNhap(tenPhamCap: string | null | undefined): string {
+  const key = normalizePhamCapKey(tenPhamCap);
+  return BI_DANH_PHIEU_NHAP[key] ?? key;
+}
+
 /** Tra SL phiếu nhập theo tên phẩm cấp; `undefined` = không có dữ liệu đối chiếu. */
 export function lookupPhieuNhapSoLuong(
   map: Record<string, number> | undefined,
   tenPhamCap: string | null | undefined
 ): number | undefined {
   if (!map) return undefined;
-  const key = normalizePhamCapKey(tenPhamCap);
+  const key = khoaPhieuNhap(tenPhamCap);
   if (!key) return undefined;
   return key in map ? map[key] : undefined;
 }
@@ -142,7 +151,7 @@ export function sumPhieuNhapRefForRows(
   const seen = new Set<string>();
   let total = 0;
   for (const row of rows) {
-    const key = normalizePhamCapKey(row.ten_pham_cap);
+    const key = khoaPhieuNhap(row.ten_pham_cap);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     if (key in map) total += map[key];
