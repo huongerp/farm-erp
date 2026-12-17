@@ -26,7 +26,7 @@ import { CHUYEN_PRODUCTION_CODES, type LoaiChuyen } from './types';
 export const MA_CHI_TIEU_SO_CHE = 'tong_buong_so_che';
 
 /** Tên phẩm cấp gợi ý sẵn ở Cài đặt đơn giá khoán. */
-export const PHAM_CAP_GOI_Y = ['Nải', 'CP', 'CP lớn', 'CP nhỏ', 'CL', 'Nội địa', 'Nội địa 8kg', 'Nội địa 6kg', '18KG'] as const;
+export const PHAM_CAP_GOI_Y = ['Nải', 'CP', 'CP lớn', 'CP nhỏ', 'CL', 'Nội địa', 'Nội địa 8kg', 'Nội địa 6kg', 'CP 18kg'] as const;
 
 const num = (v: unknown) => {
   const n = Number(v);

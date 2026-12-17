@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import i18n from '../../../../lib/i18n';
-import { emptyPhamCapRows, PHAM_CAP_ROWS_MAX } from './pham-cap';
+import { emptyPhamCapRows, PHAM_CAP_ROWS_MAX, phamCapTrungTen } from './pham-cap';
 import { HE_SO_QUY_DOI_MAX } from './he-so-quy-doi';
 import { kpiThuongArraySchema } from '../../shared/kpi-thuong/schema';
 import { defaultBcscKpiThuongRows } from './kpi-thuong-presets';
@@ -45,6 +45,14 @@ const phamCapArraySchema = z
           message: reqMsg('baoCaoSoChe.validation.phamCapTenWhenNumbers'),
         });
       }
+    });
+    // Hai dòng cùng tên (vd. hai dòng «CP») sẽ cùng nhận một số phiếu nhập → chặn khi lưu.
+    phamCapTrungTen(arr).forEach((truoc, i) => {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['pham_cap', i, 'ten_pham_cap'],
+        message: i18n.t('baoCaoSoChe.validation.phamCapTrungTen', { dong: truoc + 1 }),
+      });
     });
   });
 

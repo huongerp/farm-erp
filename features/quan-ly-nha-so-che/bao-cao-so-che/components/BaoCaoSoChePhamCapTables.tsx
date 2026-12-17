@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useId, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Controller,
@@ -8,7 +8,7 @@ import {
   type FieldErrors,
   type UseFormSetValue,
 } from 'react-hook-form';
-import { Plus, Trash2, Package } from 'lucide-react';
+import { Plus, Trash2, Package, AlertTriangle } from 'lucide-react';
 import NumberInput from '../../../../components/ui/NumberInput';
 import Input from '../../../../components/ui/Input';
 import Combobox from '../../../../components/ui/Combobox';
@@ -18,7 +18,10 @@ import type { BaoCaoSoCheFormValues } from '../core/schema';
 import type { FarmBaoCaoSoChePhamCapRow } from '../core/pham-cap';
 import {
   PHAM_CAP_ROWS_MAX,
+  PHAM_CAP_PRESETS,
   emptyPhamCapRow,
+  phamCapTrungTen,
+  phamCapPhieuNhapChuaCoDong,
   sumPhamCapTotals,
   lookupPhieuNhapSoLuong,
   sumPhieuNhapRefForRows,
@@ -250,6 +253,13 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
   );
   const atMax = fields.length >= PHAM_CAP_ROWS_MAX;
   const khoaDong = disabled || khoaCauTruc;
+  // Chặn nhập sai tên: báo trùng ngay khi gõ (schema chặn lúc lưu) + phẩm cấp phiếu nhập chưa có dòng nhận.
+  const trungTen = useMemo(() => phamCapTrungTen(pham ?? []), [pham]);
+  const thieuDong = useMemo(
+    () => (phieuNhapRefLoading ? [] : phamCapPhieuNhapChuaCoDong(phieuNhapByPhamCap, pham ?? [])),
+    [phieuNhapByPhamCap, phieuNhapRefLoading, pham]
+  );
+  const goiYTenId = `${useId()}-pham-cap-goi-y`;
 
   // Số thùng lấy thẳng từ phiếu nhập kho thành phẩm (cùng ngày + chi nhánh) — không cộng tay.
   // Chạy lại khi số phiếu nhập tải xong / đổi, hoặc khi đổi tên phẩm cấp của dòng.
@@ -280,7 +290,10 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
 
   const rowsNode = fields.map((field, idx) => {
                 const base = `pham_cap.${idx}` as const;
-                const errTen = errors.pham_cap?.[idx]?.ten_pham_cap?.message as string | undefined;
+                const dongTrung = trungTen.get(idx);
+                const errTen =
+                  (errors.pham_cap?.[idx]?.ten_pham_cap?.message as string | undefined) ??
+                  (dongTrung !== undefined ? t('baoCaoSoChe.phamCap.trungTenDong', { dong: dongTrung + 1 }) : undefined);
                 const errSo = errors.pham_cap?.[idx]?.so_tham_chieu?.message as string | undefined;
                 const errSt = errors.pham_cap?.[idx]?.so_thung?.message as string | undefined;
                 const errHeSo = errors.pham_cap?.[idx]?.he_so_quy_doi?.message as string | undefined;
@@ -310,6 +323,7 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                               if (!khoaDong) fillHeSoForRow(idx, f.value, true, true);
                             }}
                             placeholder={t('baoCaoSoChe.phamCap.tenPlaceholder')}
+                            list={goiYTenId}
                             className={isMobile ? 'h-10' : 'text-xs h-8'}
                             error={errTen}
                             disabled={khoaDong}
@@ -700,6 +714,21 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
           </tbody>
         </table>
       </div>
+      )}
+      <datalist id={goiYTenId}>
+        {PHAM_CAP_PRESETS.map((p) => (
+          <option key={p.ten} value={p.ten} />
+        ))}
+      </datalist>
+      {thieuDong.length > 0 && (
+        <div className="mt-3 space-y-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+          {thieuDong.map((d) => (
+            <p key={d.ten} className="flex items-start gap-1.5">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              {t('baoCaoSoChe.phamCap.thieuDongPhieuNhap', { ten: d.ten, soLuong: formatNumberVN(d.soLuong) })}
+            </p>
+          ))}
+        </div>
       )}
     </FormSection>
   );

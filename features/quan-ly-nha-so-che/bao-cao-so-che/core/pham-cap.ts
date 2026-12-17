@@ -125,8 +125,8 @@ export function normalizePhamCapKey(value: string | null | undefined): string {
 /** Tên cũ → khoá phiếu nhập: dòng mặc định «18KG» (phiếu trước khi đổi tên) nhận số «CP 18kg». */
 const BI_DANH_PHIEU_NHAP: Record<string, string> = { '18kg': 'cp 18kg' };
 
-/** Khoá tra map SL phiếu nhập của một tên phẩm cấp (đã chuẩn hoá + bí danh tên cũ). */
-function khoaPhieuNhap(tenPhamCap: string | null | undefined): string {
+/** Khoá so khớp một tên phẩm cấp (đã chuẩn hoá + bí danh tên cũ) — tra phiếu nhập, soi trùng tên. */
+export function khoaPhamCap(tenPhamCap: string | null | undefined): string {
   const key = normalizePhamCapKey(tenPhamCap);
   return BI_DANH_PHIEU_NHAP[key] ?? key;
 }
@@ -137,7 +137,7 @@ export function lookupPhieuNhapSoLuong(
   tenPhamCap: string | null | undefined
 ): number | undefined {
   if (!map) return undefined;
-  const key = khoaPhieuNhap(tenPhamCap);
+  const key = khoaPhamCap(tenPhamCap);
   if (!key) return undefined;
   return key in map ? map[key] : undefined;
 }
@@ -151,10 +151,49 @@ export function sumPhieuNhapRefForRows(
   const seen = new Set<string>();
   let total = 0;
   for (const row of rows) {
-    const key = khoaPhieuNhap(row.ten_pham_cap);
+    const key = khoaPhamCap(row.ten_pham_cap);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     if (key in map) total += map[key];
   }
   return total;
+}
+
+/**
+ * Dòng trùng tên phẩm cấp với một dòng phía trên (so theo `khoaPhamCap`, «18KG» = «CP 18kg»):
+ * chỉ số dòng trùng → chỉ số dòng gặp trước. Hai dòng cùng tên sẽ cùng nhận một số phiếu nhập.
+ */
+export function phamCapTrungTen(
+  rows: readonly Pick<PhamCapRowFormValues, 'ten_pham_cap'>[]
+): Map<number, number> {
+  const dauTien = new Map<string, number>();
+  const trung = new Map<number, number>();
+  rows.forEach((r, idx) => {
+    const key = khoaPhamCap(r?.ten_pham_cap);
+    if (!key) return;
+    const truoc = dauTien.get(key);
+    if (truoc === undefined) dauTien.set(key, idx);
+    else trung.set(idx, truoc);
+  });
+  return trung;
+}
+
+/** Tên hiển thị của khoá phẩm cấp: tên dòng mặc định nếu khớp, không thì chính khoá. */
+function tenHienThiKhoa(key: string): string {
+  return PHAM_CAP_PRESETS.find((p) => normalizePhamCapKey(p.ten) === key)?.ten ?? key;
+}
+
+/**
+ * Phẩm cấp có hàng trên phiếu nhập (SL > 0) mà báo cáo chưa có dòng nào nhận — thường do gõ sai tên
+ * («CP13kg», «CP 18 kg»…) hoặc xoá mất dòng. Số thùng đó sẽ không vào báo cáo.
+ */
+export function phamCapPhieuNhapChuaCoDong(
+  map: Record<string, number> | undefined,
+  rows: readonly Pick<PhamCapRowFormValues, 'ten_pham_cap'>[]
+): { ten: string; soLuong: number }[] {
+  if (!map) return [];
+  const coDong = new Set(rows.map((r) => khoaPhamCap(r?.ten_pham_cap)).filter(Boolean));
+  return Object.entries(map)
+    .filter(([key, sl]) => sl > 0 && !coDong.has(key))
+    .map(([key, sl]) => ({ ten: tenHienThiKhoa(key), soLuong: sl }));
 }
