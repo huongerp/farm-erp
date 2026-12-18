@@ -261,33 +261,6 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
   );
   const goiYTenId = `${useId()}-pham-cap-goi-y`;
 
-  // Số thùng lấy thẳng từ phiếu nhập kho thành phẩm (cùng ngày + chi nhánh) — không cộng tay.
-  // Chạy lại khi số phiếu nhập tải xong / đổi, hoặc khi đổi tên phẩm cấp của dòng.
-  // Effect chạy theo từng phím gõ tên: gõ «CP 18kg» sẽ đi qua «CP» (khớp → điền số CP). Nhớ số đã tự
-  // điền theo id dòng; tên không còn khớp mà số thùng vẫn đúng số đã tự điền → trả về 0.
-  const soThungTuDienRef = useRef(new Map<string, number>());
-  const tenPhamCapKey = (pham ?? []).map((r) => normalizePhamCapKey(r?.ten_pham_cap)).join('|');
-  useEffect(() => {
-    if (disabled || phieuNhapRefLoading || !phieuNhapByPhamCap) return;
-    const tuDien = soThungTuDienRef.current;
-    (pham ?? []).forEach((r, idx) => {
-      const rowId = fields[idx]?.id;
-      const soThung = Number(r?.so_thung) || 0;
-      const sl = lookupPhieuNhapSoLuong(phieuNhapByPhamCap, r?.ten_pham_cap);
-      if (sl === undefined) {
-        if (rowId && tuDien.has(rowId)) {
-          if (soThung !== 0 && soThung === tuDien.get(rowId)) setValue(`pham_cap.${idx}.so_thung`, 0, { shouldDirty: true });
-          tuDien.delete(rowId);
-        }
-        return;
-      }
-      if (rowId) tuDien.set(rowId, sl);
-      if (soThung === sl) return;
-      setValue(`pham_cap.${idx}.so_thung`, sl, { shouldDirty: true });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- không chạy theo từng lần gõ số thùng (quản trị được sửa tay)
-  }, [phieuNhapByPhamCap, phieuNhapRefLoading, tenPhamCapKey, disabled]);
-
   const rowsNode = fields.map((field, idx) => {
                 const base = `pham_cap.${idx}` as const;
                 const dongTrung = trungTen.get(idx);
@@ -303,9 +276,6 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                 const soThungVal = Number(pham?.[idx]?.so_thung) || 0;
                 const soThungMismatch =
                   slPhieuNhap !== undefined && soThungVal > 0 && slPhieuNhap > 0 && soThungVal !== slPhieuNhap;
-                // Có phiếu nhập cho phẩm cấp này → số thùng theo phiếu, chỉ quản trị sửa tay được.
-                const soThungTuPhieuNhap = slPhieuNhap !== undefined;
-                const khoaSoThung = soThungTuPhieuNhap && !canAdmin;
                 // Farm đã cài hệ số cho phẩm cấp này → người không phải admin không sửa được ô.
                 const khoaHeSoTheoCaiDat = coCaiDat(pham?.[idx]?.ten_pham_cap) && !canAdmin;
                 const cTen = (
@@ -362,18 +332,7 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                       <Controller
                         name={`${base}.so_thung`}
                         control={control}
-                        render={({ field }) =>
-                          khoaSoThung ? (
-                            <Input
-                              type="text"
-                              readOnly
-                              value={formatNumberVN(Number(field.value) || 0)}
-                              title={t('baoCaoSoChe.phamCap.soThungTuPhieuNhapTitle')}
-                              className={cn('px-2 text-right tabular-nums', isMobile ? 'h-10' : 'h-8 text-xs')}
-                              disabled={disabled}
-                              aria-label={t('baoCaoSoChe.phamCap.colSoThung')}
-                            />
-                          ) : (
+                        render={({ field }) => (
                           <NumberInput
                             value={field.value ?? 0}
                             onChange={field.onChange}
@@ -384,8 +343,7 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                             error={errSt}
                             disabled={disabled}
                           />
-                          )
-                        }
+                        )}
                       />
                   </>
                 );
@@ -503,11 +461,8 @@ export const BaoCaoSoChePhamCapFormSection: React.FC<{
                           {cSoKg}
                         </div>
                         <div className="min-w-0">
-                          <div
-                            className="mb-1 truncate text-caption text-muted-foreground"
-                            title={soThungTuPhieuNhap ? t('baoCaoSoChe.phamCap.soThungTuPhieuNhapTitle') : undefined}
-                          >
-                            {t(soThungTuPhieuNhap ? 'baoCaoSoChe.phamCap.mobileSoThungTuPhieuNhap' : 'baoCaoSoChe.phamCap.colSoThung')}
+                          <div className="mb-1 truncate text-caption text-muted-foreground">
+                            {t('baoCaoSoChe.phamCap.colSoThung')}
                           </div>
                           {cSoThung}
                         </div>

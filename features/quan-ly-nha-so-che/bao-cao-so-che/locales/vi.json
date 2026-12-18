@@ -193,8 +193,6 @@
   "baoCaoSoChe.phamCap.colSoThungQD": "Số thùng",
   "baoCaoSoChe.phamCap.colGhiChu": "Ghi chú",
   "baoCaoSoChe.phamCap.mobileSoLuongPhieuNhap": "SL phiếu nhập",
-  "baoCaoSoChe.phamCap.mobileSoThungTuPhieuNhap": "Số thùng (phiếu nhập)",
-  "baoCaoSoChe.phamCap.soThungTuPhieuNhapTitle": "Tự lấy theo phiếu nhập kho thành phẩm cùng ngày + chi nhánh, không nhập tay.",
   "baoCaoSoChe.phamCap.mobileSoThungQuyDoi": "Số thùng quy đổi",
   "baoCaoSoChe.phamCap.totalRow": "Tổng cộng",
   "baoCaoSoChe.phamCap.addRow": "Thêm dòng",
