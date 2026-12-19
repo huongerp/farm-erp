@@ -1,0 +1,377 @@
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
+import { Calendar, ChevronLeft, ChevronRight, Save } from 'lucide-react';
+import Button from '../../../../components/ui/Button';
+import Input from '../../../../components/ui/Input';
+import NumberInput from '../../../../components/ui/NumberInput';
+import EmptyState from '../../../../components/shared/EmptyState';
+import ErrorState from '../../../../components/shared/ErrorState';
+import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
+import { useModulePermissionFromContext } from '../../../../components/shared/ModulePermissionGuard';
+import { useConfirmStore } from '../../../../store/useConfirmStore';
+import { TRANG_THAI } from '../../../../lib/constants';
+import { cn, formatNumberVN, formatYmdToDisplay } from '../../../../lib/utils';
+import { useBranches } from '../../../he-thong/chi-nhanh/hooks/use-chi-nhanh';
+import {
+  KE_HOACH_NHAN_SU_TRUONG_SO,
+  addCalendarDaysIso,
+  dungBangKeHoachNhanSu,
+  homNayYmd,
+  laNgayYmdHopLe,
+  locDongNhapThayDoi,
+  tinhTongKeHoachNhanSu,
+  type KeHoachNhanSuDong,
+  type KeHoachNhanSuNhap,
+  type KeHoachNhanSuTruongSo,
+} from '../core/ke-hoach-nhan-su';
+import { useThuHoachViewScope } from '../hooks/use-thu-hoach-view-scope';
+import { useKeHoachNhanSuNgay, useLuuKeHoachNhanSu } from '../hooks/use-ke-hoach-nhan-su';
+
+interface TrangThaiNhap {
+  ngay: string;
+  dong: KeHoachNhanSuDong[];
+  goc: KeHoachNhanSuNhap[];
+}
+
+const th =
+  'px-2.5 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap border-b border-r border-border align-bottom';
+const thL = cn(th, 'text-left');
+const td = 'px-2.5 py-2 text-sm text-right tabular-nums whitespace-nowrap border-b border-r border-border/60';
+const tdL = cn(td, 'text-left font-medium');
+const colDinh = 'sticky left-0 z-[1] bg-card border-r border-border';
+
+function soTuDong(n: number | null): string {
+  return n == null ? '—' : formatNumberVN(n, { maxFractionDigits: 4 });
+}
+
+function soNhanSu(n: number): string {
+  return formatNumberVN(n, { maxFractionDigits: 0 });
+}
+
+/** Ô nhập số nhân sự (nguyên, không âm). */
+const OSoNhanSu: React.FC<{
+  value: number;
+  onChange: (v: number) => void;
+  disabled: boolean;
+}> = ({ value, onChange, disabled }) => (
+  <NumberInput
+    value={value}
+    onChange={onChange}
+    min={0}
+    max={999_999}
+    maxFractionDigits={0}
+    compact
+    placeholder="—"
+    disabled={disabled}
+    className="h-9 text-right bg-amber-50/60 dark:bg-amber-950/20"
+  />
+);
+
+/** Tab Kế hoạch nhân sự sơ chế: chọn ngày, xem bảng nhu cầu theo nhà sơ chế, nhập tay & lưu. */
+const KeHoachNhanSuTab: React.FC = () => {
+  const { t } = useTranslation();
+  const { canCreate, canUpdate } = useModulePermissionFromContext();
+  const coQuyenLuu = canCreate || canUpdate;
+  const confirm = useConfirmStore((s) => s.confirm);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const ngayParam = searchParams.get('ngay');
+  const ngay = laNgayYmdHopLe(ngayParam) ? ngayParam : homNayYmd();
+
+  const doiNgay = (next: string) => {
+    if (!laNgayYmdHopLe(next)) return;
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set('ngay', next);
+        return p;
+      },
+      { replace: true }
+    );
+  };
+
+  const viewScope = useThuHoachViewScope();
+  const { data: branches = [], isLoading: dangTaiChiNhanh } = useBranches();
+
+  const nhaSoChe = useMemo(() => {
+    const hoatDong = branches.filter((b) => b.trang_thai === TRANG_THAI.DANG_DUNG);
+    const allowed = new Set(viewScope.allowedBranchIds.map(String));
+    return hoatDong
+      .filter((b) => viewScope.viewAll || allowed.has(String(b.id)))
+      .map((b) => ({ id: String(b.id), ten: b.ten_chi_nhanh }));
+  }, [branches, viewScope.viewAll, viewScope.allowedBranchIds]);
+
+  const dangChuanBi = viewScope.isLoading || dangTaiChiNhanh;
+  const duLieu = useKeHoachNhanSuNgay(ngay, !dangChuanBi && nhaSoChe.length > 0);
+  const data = duLieu.data;
+  const [trangThai, setTrangThai] = useState<TrangThaiNhap | null>(null);
+  const boNhap = trangThai && trangThai.ngay === ngay ? trangThai : null;
+
+  // Ngày mới (hoặc lần đầu có dữ liệu): dựng bảng từ nguồn + phần nhập tay đã lưu.
+  // Cùng ngày mà query tự tải lại (sau khi lưu) thì giữ bản nháp để không mất thao tác đang gõ.
+  if (data && !boNhap) {
+    setTrangThai({
+      ngay,
+      dong: dungBangKeHoachNhanSu(nhaSoChe, data.duThu, data.bcsc, data.nhap),
+      goc: data.nhap,
+    });
+  }
+
+  const dong = useMemo(
+    () => boNhap?.dong ?? (data ? dungBangKeHoachNhanSu(nhaSoChe, data.duThu, data.bcsc, data.nhap) : []),
+    [boNhap?.dong, data, nhaSoChe]
+  );
+  const goc = useMemo(() => boNhap?.goc ?? data?.nhap ?? [], [boNhap?.goc, data?.nhap]);
+  const tong = useMemo(() => tinhTongKeHoachNhanSu(dong), [dong]);
+  const rowsCanLuu = useMemo(() => locDongNhapThayDoi(dong, goc), [dong, goc]);
+  const coThayDoi = rowsCanLuu.length > 0;
+
+  const luu = useLuuKeHoachNhanSu();
+
+  const xinDoiNgay = (next: string) => {
+    if (!laNgayYmdHopLe(next) || next === ngay) return;
+    if (!coThayDoi) {
+      doiNgay(next);
+      return;
+    }
+    confirm({
+      title: t('thuHoach.keHoachNhanSu.boThayDoiTitle'),
+      message: t('thuHoach.keHoachNhanSu.boThayDoiMessage'),
+      variant: 'warning',
+      confirmText: t('common.discard'),
+      cancelText: t('common.cancel'),
+      onConfirm: () => doiNgay(next),
+    });
+  };
+
+  const capNhat = (id: string, patch: Partial<KeHoachNhanSuDong>) => {
+    setTrangThai((prev) => {
+      if (!prev || prev.ngay !== ngay) return prev;
+      return {
+        ...prev,
+        dong: prev.dong.map((d) => (d.id_chi_nhanh === id ? { ...d, ...patch } : d)),
+      };
+    });
+  };
+
+  const luuThayDoi = async () => {
+    if (!coQuyenLuu || !coThayDoi || luu.isPending) return;
+    try {
+      const daLuu = await luu.mutateAsync({ ngay, rows: rowsCanLuu });
+      const map = new Map(daLuu.map((r) => [String(r.id_chi_nhanh), r]));
+      setTrangThai((prev) => {
+        if (!prev || prev.ngay !== ngay) return prev;
+        return {
+          ngay,
+          dong: prev.dong.map((d) => {
+            const s = map.get(String(d.id_chi_nhanh));
+            if (!s) return d;
+            return {
+              ...d,
+              ns_dk_lam_viec: s.ns_dk_lam_viec,
+              ns_dam_bao_so_che: s.ns_dam_bao_so_che,
+              ns_can_bo_sung: s.ns_can_bo_sung,
+              ns_du: s.ns_du,
+              tang_cuong_nsc: s.tang_cuong_nsc,
+              tang_cuong_lo: s.tang_cuong_lo,
+              ghi_chu: s.ghi_chu ?? '',
+            };
+          }),
+          goc: [...prev.goc.filter((g) => !map.has(String(g.id_chi_nhanh))), ...daLuu],
+        };
+      });
+    } catch {
+      /* hook đã hiện toast lỗi */
+    }
+  };
+
+  const renderBody = () => {
+    if (dangChuanBi) {
+      return <LoadingSpinnerWithText text={t('thuHoach.loading')} className="py-10" />;
+    }
+    if (nhaSoChe.length === 0) {
+      return <EmptyState title={t('thuHoach.keHoachNhanSu.empty')} />;
+    }
+    if (duLieu.isError) {
+      return <ErrorState onRetry={() => duLieu.refetch()} />;
+    }
+    if (!data) {
+      return <LoadingSpinnerWithText text={t('thuHoach.loading')} className="py-10" />;
+    }
+
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-caption text-muted-foreground">{t('thuHoach.keHoachNhanSu.hint')}</p>
+        <div className={cn('overflow-x-auto rounded-lg border border-border transition-opacity', duLieu.isFetching && 'opacity-60')}>
+          <table className="w-full border-collapse text-sm min-w-[1460px]">
+            <thead className="bg-muted">
+              <tr>
+                <th className={cn(thL, 'sticky left-0 z-[2] bg-muted min-w-[132px]')}>
+                  {t('thuHoach.keHoachNhanSu.col.nhaSoChe')}
+                </th>
+                <th className={cn(th, 'min-w-[96px]')}>{t('thuHoach.keHoachNhanSu.col.tonDauNgay')}</th>
+                <th className={cn(th, 'min-w-[92px]')}>{t('thuHoach.keHoachNhanSu.col.duThu')}</th>
+                <th className={cn(th, 'min-w-[104px]')}>{t('thuHoach.keHoachNhanSu.col.slThuThucTe')}</th>
+                <th className={cn(th, 'min-w-[104px]')}>{t('thuHoach.keHoachNhanSu.col.chenhLechTh')}</th>
+                <th className={cn(th, 'min-w-[110px]')}>{t('thuHoach.keHoachNhanSu.col.nsDkLamViec')}</th>
+                <th className={cn(th, 'min-w-[132px]')}>{t('thuHoach.keHoachNhanSu.col.nsDamBaoSoChe')}</th>
+                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.nsCanBoSung')}</th>
+                <th className={cn(th, 'min-w-[92px]')}>{t('thuHoach.keHoachNhanSu.col.nsDu')}</th>
+                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.tangCuongNsc')}</th>
+                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.tangCuongLo')}</th>
+                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.nangSuatSc')}</th>
+                <th className={cn(thL, 'min-w-[224px]')}>{t('thuHoach.keHoachNhanSu.col.ghiChu')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dong.map((d) => {
+                const cl = d.chenh_lech_th;
+                const mauCl =
+                  cl == null
+                    ? 'text-muted-foreground/60'
+                    : cl > 0
+                      ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                      : cl < 0
+                        ? 'text-destructive font-medium'
+                        : '';
+                return (
+                  <tr key={d.id_chi_nhanh} className="hover:bg-muted/20">
+                    <td className={cn(tdL, colDinh, 'whitespace-nowrap')}>{d.ten_nha_so_che}</td>
+                    <td className={cn(td, 'bg-muted/20', d.ton_dau_ngay == null && 'text-muted-foreground/60')}>
+                      {soTuDong(d.ton_dau_ngay)}
+                    </td>
+                    <td className={cn(td, 'bg-muted/20', d.du_thu == null && 'text-muted-foreground/60')}>
+                      {soTuDong(d.du_thu)}
+                    </td>
+                    <td className={cn(td, 'bg-muted/20', d.sl_thu_thuc_te == null && 'text-muted-foreground/60')}>
+                      {soTuDong(d.sl_thu_thuc_te)}
+                    </td>
+                    <td className={cn(td, 'bg-muted/20', mauCl)}>{soTuDong(cl)}</td>
+                    {KE_HOACH_NHAN_SU_TRUONG_SO.map((k: KeHoachNhanSuTruongSo) => (
+                      <td key={k} className="p-1.5 border-b border-r border-border/60 min-w-[88px]">
+                        <OSoNhanSu
+                          value={d[k]}
+                          onChange={(v) => capNhat(d.id_chi_nhanh, { [k]: v })}
+                          disabled={!coQuyenLuu}
+                        />
+                      </td>
+                    ))}
+                    <td className={cn(td, 'bg-muted/20', d.nang_suat_sc == null && 'text-muted-foreground/60')}>
+                      {soTuDong(d.nang_suat_sc)}
+                    </td>
+                    <td className="p-1.5 border-b border-r border-border/60">
+                      <Input
+                        value={d.ghi_chu}
+                        onChange={(e) => capNhat(d.id_chi_nhanh, { ghi_chu: e.target.value })}
+                        disabled={!coQuyenLuu}
+                        placeholder="—"
+                        aria-label={`${t('thuHoach.keHoachNhanSu.col.ghiChu')} ${d.ten_nha_so_che}`}
+                        className="h-9 min-w-[210px] text-body-sm bg-amber-50/60 dark:bg-amber-950/20"
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr className="bg-muted/60 font-semibold">
+                <td className={cn(tdL, 'sticky left-0 z-[1] bg-muted')}>
+                  {t('thuHoach.keHoachNhanSu.tongCong')}
+                </td>
+                <td className={td}>{soTuDong(tong.ton_dau_ngay)}</td>
+                <td className={td}>{soTuDong(tong.du_thu)}</td>
+                <td className={td}>{soTuDong(tong.sl_thu_thuc_te)}</td>
+                <td
+                  className={cn(
+                    td,
+                    tong.chenh_lech_th != null && tong.chenh_lech_th > 0 && 'text-emerald-600 dark:text-emerald-400',
+                    tong.chenh_lech_th != null && tong.chenh_lech_th < 0 && 'text-destructive'
+                  )}
+                >
+                  {soTuDong(tong.chenh_lech_th)}
+                </td>
+                {KE_HOACH_NHAN_SU_TRUONG_SO.map((k) => (
+                  <td key={k} className={td}>
+                    {soNhanSu(tong[k])}
+                  </td>
+                ))}
+                <td className={td}>—</td>
+                <td className="border-b border-r border-border/60 bg-muted/60" />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      <div className="shrink-0 flex flex-col gap-2 px-4 py-3 border-b border-border lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-foreground">{t('thuHoach.keHoachNhanSu.title')}</h2>
+          <p className="text-xs text-muted-foreground">{t('thuHoach.keHoachNhanSu.subtitle')}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {t('thuHoach.keHoachNhanSu.ngayLamViec')}:{' '}
+            <span className="font-semibold text-destructive tabular-nums">{formatYmdToDisplay(ngay)}</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {coThayDoi && (
+            <span className="text-caption text-amber-600 dark:text-amber-400 mr-1">
+              {t('thuHoach.keHoachNhanSu.coThayDoi')}
+            </span>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => xinDoiNgay(addCalendarDaysIso(ngay, -1))}
+            aria-label={t('thuHoach.keHoachNhanSu.ngayTruoc')}
+          >
+            <ChevronLeft size={16} />
+          </Button>
+          <div className="relative w-[150px]">
+            <Calendar className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+            <input
+              type="date"
+              value={ngay}
+              onChange={(e) => xinDoiNgay(e.target.value)}
+              aria-label={t('thuHoach.keHoachNhanSu.ngayLamViec')}
+              className="w-full h-9 pl-8 pr-2 bg-muted/40 border border-border/60 rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40"
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => xinDoiNgay(addCalendarDaysIso(ngay, 1))}
+            aria-label={t('thuHoach.keHoachNhanSu.ngaySau')}
+          >
+            <ChevronRight size={16} />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => xinDoiNgay(homNayYmd())}
+            disabled={ngay === homNayYmd()}
+          >
+            {t('thuHoach.keHoachNhanSu.homNay')}
+          </Button>
+          <Button
+            size="sm"
+            onClick={luuThayDoi}
+            isLoading={luu.isPending}
+            disabled={!coQuyenLuu || !coThayDoi}
+          >
+            <Save size={16} />
+            <span className="ml-1">{t('common.save')}</span>
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4">{renderBody()}</div>
+    </div>
+  );
+};
+
+export default KeHoachNhanSuTab;

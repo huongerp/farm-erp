@@ -1,0 +1,314 @@
+import type { KeHoachDayKey, ThuHoachDaySuffix } from './types';
+import { THU_HOACH_DAY_SUFFIXES } from './types';
+
+const MOT_NGAY = 86_400_000;
+
+/** `?ngay=` trên URL có phải ngày yyyy-mm-dd có thật không. */
+export function laNgayYmdHopLe(v: string | null | undefined): v is string {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+export function homNayYmd(now: Date = new Date()): string {
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${mm}-${dd}`;
+}
+
+export function addCalendarDaysIso(isoDate: string, deltaDays: number): string {
+  const raw = isoDate.slice(0, 10);
+  const [y, m, d] = raw.split('-').map(Number);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return raw;
+  const dt = new Date(y, m - 1, d + deltaDays);
+  const yy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+/** Các cột nhân sự nhập tay của bảng Kế hoạch nhân sự sơ chế (DB: integer >= 0). */
+export const KE_HOACH_NHAN_SU_TRUONG_SO = [
+  'ns_dk_lam_viec',
+  'ns_dam_bao_so_che',
+  'ns_can_bo_sung',
+  'ns_du',
+  'tang_cuong_nsc',
+  'tang_cuong_lo',
+] as const;
+export type KeHoachNhanSuTruongSo = (typeof KE_HOACH_NHAN_SU_TRUONG_SO)[number];
+
+/** Một dòng nhập tay đã lưu / sẽ lưu (khoá tự nhiên: ngày + chi nhánh). */
+export interface KeHoachNhanSuNhap {
+  id_chi_nhanh: string;
+  ten_chi_nhanh: string | null;
+  ns_dk_lam_viec: number;
+  ns_dam_bao_so_che: number;
+  ns_can_bo_sung: number;
+  ns_du: number;
+  tang_cuong_nsc: number;
+  tang_cuong_lo: number;
+  ghi_chu: string | null;
+}
+
+/** Một nhà sơ chế để dựng dòng bảng (lấy từ danh mục chi nhánh). */
+export interface NhaSoCheNguon {
+  id: string;
+  ten: string;
+}
+
+/** Dòng Thu hoạch tuần rút gọn để cộng kế hoạch đúng ngày (các cột ke_hoach_t2…cn). */
+export type DongKeHoachTuan = {
+  id_chi_nhanh?: string | number | null;
+} & Partial<Record<KeHoachDayKey, string | number | null>>;
+
+/** Dự thu (kế hoạch) của một nhà sơ chế trong ngày. */
+export interface DongDuThuNgay {
+  id_chi_nhanh: string;
+  du_thu: number;
+}
+
+/** Dữ liệu Báo cáo sơ chế một ngày: header + chi tiết chỉ tiêu + KPI/thưởng. */
+export interface BcscNgayNguon {
+  id_chi_nhanh?: string | number | null;
+  ct?: { ma_chi_tieu: string; gia_tri: string | number | null }[] | null;
+  kpi?: { ten_hang_muc: string | null; thuc_te: string | null }[] | null;
+}
+
+export interface SoLieuBcscTheoChiNhanh {
+  id_chi_nhanh: string;
+  ton_dau_ngay: number | null;
+  sl_thu_thuc_te: number | null;
+  nang_suat_sc: number | null;
+}
+
+export interface KeHoachNhanSuDong {
+  id_chi_nhanh: string;
+  ten_nha_so_che: string;
+  /** Tồn đầu ngày — Báo cáo sơ chế cùng ngày (chỉ tiêu sl_buong_ton_dau_ngay). */
+  ton_dau_ngay: number | null;
+  /** Dự thu — kế hoạch đúng ngày trên phiếu Thu hoạch tuần. */
+  du_thu: number | null;
+  /** SL thu thực tế — Tổng thu hoạch trên Báo cáo sơ chế cùng ngày. */
+  sl_thu_thuc_te: number | null;
+  /** Chênh lệch TH = SL thu thực tế − Dự thu. */
+  chenh_lech_th: number | null;
+  /** Năng suất sơ chế thực tế trên Báo cáo sơ chế (thùng / giờ công). */
+  nang_suat_sc: number | null;
+  ns_dk_lam_viec: number;
+  ns_dam_bao_so_che: number;
+  ns_can_bo_sung: number;
+  ns_du: number;
+  tang_cuong_nsc: number;
+  tang_cuong_lo: number;
+  ghi_chu: string;
+}
+
+export interface KeHoachNhanSuTong {
+  ton_dau_ngay: number | null;
+  du_thu: number | null;
+  sl_thu_thuc_te: number | null;
+  chenh_lech_th: number | null;
+  ns_dk_lam_viec: number;
+  ns_dam_bao_so_che: number;
+  ns_can_bo_sung: number;
+  ns_du: number;
+  tang_cuong_nsc: number;
+  tang_cuong_lo: number;
+}
+
+/**
+ * Ngày yyyy-mm-dd → (năm ISO, tuần ISO, thứ trong tuần) khớp cột ke_hoach_t2…cn của Thu hoạch.
+ * Nghịch đảo của `ngayCuaThu` trong `ngay-thu-hoach.ts`.
+ */
+export function tuanIsoCuaNgay(ngay: string): { nam: number; tuan: number; thu: ThuHoachDaySuffix } {
+  const [y, m, d] = ngay.slice(0, 10).split('-').map(Number);
+  const ms = Date.UTC(y, m - 1, d);
+  if (!Number.isFinite(ms)) throw new Error('Ngày không hợp lệ');
+  const date = new Date(ms);
+  const day = date.getUTCDay() || 7;
+  const thu = THU_HOACH_DAY_SUFFIXES[day - 1];
+  const thu5 = new Date(ms + (4 - day) * MOT_NGAY);
+  const nam = thu5.getUTCFullYear();
+  const ngay4Thang1 = Date.UTC(nam, 0, 4);
+  const thu2Tuan1 = ngay4Thang1 - ((new Date(ngay4Thang1).getUTCDay() + 6) % 7) * MOT_NGAY;
+  const tuan = Math.floor((ms - thu2Tuan1) / (7 * MOT_NGAY)) + 1;
+  return { nam, tuan, thu };
+}
+
+/**
+ * Cộng kế hoạch của đúng thứ `thu` theo chi nhánh. Chi nhánh đã có phiếu tuần thì có mặt trong
+ * kết quả (kể cả kế hoạch ngày = 0); chưa có phiếu thì không có trong map → hiện «—».
+ */
+export function gopDuThuNgay(rows: readonly DongKeHoachTuan[], thu: ThuHoachDaySuffix): DongDuThuNgay[] {
+  const cot: KeHoachDayKey = `ke_hoach_${thu}`;
+  const map = new Map<string, number>();
+  for (const row of rows) {
+    if (row.id_chi_nhanh == null || row.id_chi_nhanh === '') continue;
+    const id = String(row.id_chi_nhanh);
+    const n = Number(row[cot] ?? 0);
+    map.set(id, (map.get(id) ?? 0) + (Number.isFinite(n) ? n : 0));
+  }
+  return [...map].map(([id_chi_nhanh, du_thu]) => ({ id_chi_nhanh, du_thu }));
+}
+
+function soHoacNull(v: string | number | null | undefined): number | null {
+  if (v == null || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(String(v).trim());
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Đọc số từ ô KPI dạng text (chấp nhận «4.2848» hoặc «4,2848»). */
+export function docSoKpi(raw: string | null | undefined): number | null {
+  if (raw == null) return null;
+  let s = String(raw).trim().replace(/\s/g, '');
+  if (!s) return null;
+  if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(',', '.');
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function laDongNangSuat(ten: string | null | undefined): boolean {
+  const s = (ten ?? '').trim().toLowerCase();
+  return s.includes('năng suất sơ chế') || s.includes('năng suất');
+}
+
+/** Tách tồn đầu ngày, tổng thu hoạch, năng suất sơ chế từ các phiếu Báo cáo sơ chế cùng ngày. */
+export function tachSoLieuBcscTheoChiNhanh(rows: readonly BcscNgayNguon[]): SoLieuBcscTheoChiNhanh[] {
+  const map = new Map<string, SoLieuBcscTheoChiNhanh>();
+  for (const row of rows) {
+    if (row.id_chi_nhanh == null || row.id_chi_nhanh === '') continue;
+    const id = String(row.id_chi_nhanh);
+    const ct = row.ct ?? [];
+    const tonDau = soHoacNull(ct.find((c) => c.ma_chi_tieu === 'sl_buong_ton_dau_ngay')?.gia_tri);
+    const thuHoat = soHoacNull(ct.find((c) => c.ma_chi_tieu === 'tong_buong_thu_hoach')?.gia_tri);
+    const kpi = (row.kpi ?? []).find((k) => laDongNangSuat(k.ten_hang_muc));
+    map.set(id, {
+      id_chi_nhanh: id,
+      ton_dau_ngay: tonDau,
+      sl_thu_thuc_te: thuHoat,
+      nang_suat_sc: docSoKpi(kpi?.thuc_te),
+    });
+  }
+  return [...map.values()];
+}
+
+export function chuanHoaSoNhanSu(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+}
+
+export function chuanHoaGhiChuNhap(v: unknown): string {
+  return typeof v === 'string' ? v.trim() : '';
+}
+
+/** Dựng bảng một ngày: dòng theo danh sách nhà sơ chế; cột nguồn tự lấy, cột nhân sự lấy từ dữ liệu đã nhập. */
+export function dungBangKeHoachNhanSu(
+  nhaSoChe: readonly NhaSoCheNguon[],
+  duThu: readonly DongDuThuNgay[],
+  bcsc: readonly SoLieuBcscTheoChiNhanh[],
+  nhap: readonly KeHoachNhanSuNhap[]
+): KeHoachNhanSuDong[] {
+  const duThuMap = new Map(duThu.map((r) => [r.id_chi_nhanh, r.du_thu]));
+  const bcscMap = new Map(bcsc.map((r) => [r.id_chi_nhanh, r]));
+  const nhapMap = new Map(nhap.map((r) => [r.id_chi_nhanh, r]));
+
+  return nhaSoChe.map((nsc) => {
+    const id = String(nsc.id);
+    const dt = duThuMap.get(id) ?? null;
+    const bc = bcscMap.get(id);
+    const tt = bc?.sl_thu_thuc_te ?? null;
+    const n = nhapMap.get(id);
+    return {
+      id_chi_nhanh: id,
+      ten_nha_so_che: nsc.ten,
+      ton_dau_ngay: bc?.ton_dau_ngay ?? null,
+      du_thu: dt,
+      sl_thu_thuc_te: tt,
+      chenh_lech_th: dt != null && tt != null ? tt - dt : null,
+      nang_suat_sc: bc?.nang_suat_sc ?? null,
+      ns_dk_lam_viec: chuanHoaSoNhanSu(n?.ns_dk_lam_viec),
+      ns_dam_bao_so_che: chuanHoaSoNhanSu(n?.ns_dam_bao_so_che),
+      ns_can_bo_sung: chuanHoaSoNhanSu(n?.ns_can_bo_sung),
+      ns_du: chuanHoaSoNhanSu(n?.ns_du),
+      tang_cuong_nsc: chuanHoaSoNhanSu(n?.tang_cuong_nsc),
+      tang_cuong_lo: chuanHoaSoNhanSu(n?.tang_cuong_lo),
+      ghi_chu: n?.ghi_chu ?? '',
+    };
+  });
+}
+
+function congCoTheGiaTri(vals: readonly (number | null)[]): number | null {
+  const so = vals.filter((v): v is number => v != null);
+  return so.length > 0 ? so.reduce((s, v) => s + v, 0) : null;
+}
+
+export function tinhTongKeHoachNhanSu(rows: readonly KeHoachNhanSuDong[]): KeHoachNhanSuTong {
+  const cong = (key: KeHoachNhanSuTruongSo) => rows.reduce((s, r) => s + r[key], 0);
+  return {
+    ton_dau_ngay: congCoTheGiaTri(rows.map((r) => r.ton_dau_ngay)),
+    du_thu: congCoTheGiaTri(rows.map((r) => r.du_thu)),
+    sl_thu_thuc_te: congCoTheGiaTri(rows.map((r) => r.sl_thu_thuc_te)),
+    chenh_lech_th: congCoTheGiaTri(rows.map((r) => r.chenh_lech_th)),
+    ns_dk_lam_viec: cong('ns_dk_lam_viec'),
+    ns_dam_bao_so_che: cong('ns_dam_bao_so_che'),
+    ns_can_bo_sung: cong('ns_can_bo_sung'),
+    ns_du: cong('ns_du'),
+    tang_cuong_nsc: cong('tang_cuong_nsc'),
+    tang_cuong_lo: cong('tang_cuong_lo'),
+  };
+}
+
+export function dongNhapTuBang(dong: KeHoachNhanSuDong): KeHoachNhanSuNhap {
+  const ghiChu = chuanHoaGhiChuNhap(dong.ghi_chu);
+  return {
+    id_chi_nhanh: dong.id_chi_nhanh,
+    ten_chi_nhanh: dong.ten_nha_so_che,
+    ns_dk_lam_viec: chuanHoaSoNhanSu(dong.ns_dk_lam_viec),
+    ns_dam_bao_so_che: chuanHoaSoNhanSu(dong.ns_dam_bao_so_che),
+    ns_can_bo_sung: chuanHoaSoNhanSu(dong.ns_can_bo_sung),
+    ns_du: chuanHoaSoNhanSu(dong.ns_du),
+    tang_cuong_nsc: chuanHoaSoNhanSu(dong.tang_cuong_nsc),
+    tang_cuong_lo: chuanHoaSoNhanSu(dong.tang_cuong_lo),
+    ghi_chu: ghiChu || null,
+  };
+}
+
+function laDongNhapRong(dong: KeHoachNhanSuNhap): boolean {
+  return (
+    KE_HOACH_NHAN_SU_TRUONG_SO.every((k) => chuanHoaSoNhanSu(dong[k]) === 0) &&
+    chuanHoaGhiChuNhap(dong.ghi_chu) === ''
+  );
+}
+
+function haiDongNhapKhac(a: KeHoachNhanSuNhap, b: KeHoachNhanSuNhap): boolean {
+  return (
+    KE_HOACH_NHAN_SU_TRUONG_SO.some(
+      (k) => chuanHoaSoNhanSu(a[k]) !== chuanHoaSoNhanSu(b[k])
+    ) || chuanHoaGhiChuNhap(a.ghi_chu) !== chuanHoaGhiChuNhap(b.ghi_chu)
+  );
+}
+
+/**
+ * Chỉ trả các dòng nhập tay đã đổi so với bản gốc (hoặc bản gốc chưa có mà người dùng đã nhập).
+ * Không gửi dòng chưa từng nhập để ngày mới không sinh loạt dòng 0 vô ích.
+ */
+export function locDongNhapThayDoi(
+  draft: readonly KeHoachNhanSuDong[],
+  goc: readonly KeHoachNhanSuNhap[]
+): KeHoachNhanSuNhap[] {
+  const gocMap = new Map(goc.map((r) => [String(r.id_chi_nhanh), r]));
+  const out: KeHoachNhanSuNhap[] = [];
+  for (const dong of draft) {
+    const moi = dongNhapTuBang(dong);
+    const cu = gocMap.get(String(dong.id_chi_nhanh));
+    if (cu) {
+      if (haiDongNhapKhac(moi, cu)) out.push(moi);
+    } else if (!laDongNhapRong(moi)) {
+      out.push(moi);
+    }
+  }
+  return out;
+}

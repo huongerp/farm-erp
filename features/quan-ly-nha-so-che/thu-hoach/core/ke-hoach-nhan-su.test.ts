@@ -1,0 +1,225 @@
+import { describe, expect, it } from 'vitest';
+import { ngayCuaThu } from './ngay-thu-hoach';
+import { THU_HOACH_DAY_SUFFIXES } from './types';
+import {
+  docSoKpi,
+  dungBangKeHoachNhanSu,
+  gopDuThuNgay,
+  locDongNhapThayDoi,
+  tachSoLieuBcscTheoChiNhanh,
+  tinhTongKeHoachNhanSu,
+  tuanIsoCuaNgay,
+  type DongKeHoachTuan,
+  type KeHoachNhanSuDong,
+  type KeHoachNhanSuNhap,
+} from './ke-hoach-nhan-su';
+
+describe('tuanIsoCuaNgay', () => {
+  it('đi ngược đúng với ngayCuaThu, kể cả các ngày vắt năm', () => {
+    const thu2 = ngayCuaThu(2026, 1, 't2');
+    const cacNgayThu = ['2025-12-29', '2025-12-31', '2026-01-01'];
+    for (const ngay of cacNgayThu) {
+      const { nam, tuan, thu } = tuanIsoCuaNgay(ngay);
+      expect(ngayCuaThu(nam, tuan, thu)).toBe(ngay);
+      expect(thu2).toBe('2025-12-29');
+    }
+    for (const thu of THU_HOACH_DAY_SUFFIXES) {
+      expect(tuanIsoCuaNgay(ngayCuaThu(2026, 51, thu)).tuan).toBe(51);
+      expect(tuanIsoCuaNgay(ngayCuaThu(2026, 51, thu)).thu).toBe(thu);
+    }
+    expect(tuanIsoCuaNgay('2026-12-17')).toEqual({ nam: 2026, tuan: 51, thu: 't5' });
+  });
+});
+
+describe('gopDuThuNgay', () => {
+  it('cộng kế hoạch đúng thứ theo chi nhánh, kể cả nhiều phiếu trùng farm và giá trị 0', () => {
+    const rows: DongKeHoachTuan[] = [
+      { id_chi_nhanh: 1, ke_hoach_t5: '400', ke_hoach_t6: 10 },
+      { id_chi_nhanh: '1', ke_hoach_t5: 50 },
+      { id_chi_nhanh: 2, ke_hoach_t5: 0 },
+      { id_chi_nhanh: null, ke_hoach_t5: 999 },
+    ];
+    expect(gopDuThuNgay(rows, 't5')).toEqual([
+      { id_chi_nhanh: '1', du_thu: 450 },
+      { id_chi_nhanh: '2', du_thu: 0 },
+    ]);
+  });
+});
+
+describe('docSoKpi + tách Báo cáo sơ chế', () => {
+  it('đọc số kiểu Việt Nam / quốc tế và bỏ qua chuỗi rỗng', () => {
+    expect(docSoKpi('4.2848')).toBeCloseTo(4.2848);
+    expect(docSoKpi('4,2848')).toBeCloseTo(4.2848);
+    expect(docSoKpi(' 1.234,5 ')).toBeCloseTo(1234.5);
+    expect(docSoKpi('')).toBeNull();
+    expect(docSoKpi('—')).toBeNull();
+  });
+
+  it('lấy tồn đầu ngày, tổng thu hoạch và năng suất sơ chế theo từng chi nhánh', () => {
+    const bcsc = tachSoLieuBcscTheoChiNhanh([
+      {
+        id_chi_nhanh: 1,
+        ct: [
+          { ma_chi_tieu: 'sl_buong_ton_dau_ngay', gia_tri: '48' },
+          { ma_chi_tieu: 'tong_buong_thu_hoach', gia_tri: 570 },
+        ],
+        kpi: [
+          { ten_hang_muc: 'Tỷ lệ nải chuỗi lỗi', thuc_te: '1' },
+          { ten_hang_muc: 'Năng suất sơ chế', thuc_te: '2,1' },
+        ],
+      },
+      {
+        id_chi_nhanh: '2',
+        ct: [{ ma_chi_tieu: 'sl_buong_ton_dau_ngay', gia_tri: 0 }],
+        kpi: null,
+      },
+    ]);
+    expect(bcsc).toEqual([
+      { id_chi_nhanh: '1', ton_dau_ngay: 48, sl_thu_thuc_te: 570, nang_suat_sc: 2.1 },
+      { id_chi_nhanh: '2', ton_dau_ngay: 0, sl_thu_thuc_te: null, nang_suat_sc: null },
+    ]);
+  });
+});
+
+const nhapGoc = (over: Partial<KeHoachNhanSuNhap> = {}): KeHoachNhanSuNhap => ({
+  id_chi_nhanh: '1',
+  ten_chi_nhanh: 'NSC FP1',
+  ns_dk_lam_viec: 21,
+  ns_dam_bao_so_che: 22,
+  ns_can_bo_sung: 1,
+  ns_du: 0,
+  tang_cuong_nsc: 0,
+  tang_cuong_lo: 0,
+  ghi_chu: '1 ns fp5',
+  ...over,
+});
+
+describe('dựng bảng + tổng cộng', () => {
+  it('chép đúng cột nguồn, tự tính chênh lệch và để trống khi thiếu một nguồn', () => {
+    const rows = dungBangKeHoachNhanSu(
+      [
+        { id: '1', ten: 'NSC FP1' },
+        { id: '2', ten: 'NSC FP2' },
+        { id: '3', ten: 'NSC FP7' },
+      ],
+      [
+        { id_chi_nhanh: '1', du_thu: 400 },
+        { id_chi_nhanh: '2', du_thu: 150 },
+      ],
+      [
+        {
+          id_chi_nhanh: '1',
+          ton_dau_ngay: 0,
+          sl_thu_thuc_te: 343,
+          nang_suat_sc: 3.2,
+        },
+        {
+          id_chi_nhanh: '2',
+          ton_dau_ngay: 0,
+          sl_thu_thuc_te: null,
+          nang_suat_sc: 3,
+        },
+      ],
+      [nhapGoc()]
+    );
+    expect(rows[0]).toMatchObject({
+      ten_nha_so_che: 'NSC FP1',
+      du_thu: 400,
+      sl_thu_thuc_te: 343,
+      chenh_lech_th: -57,
+      nang_suat_sc: 3.2,
+      ns_dk_lam_viec: 21,
+      ghi_chu: '1 ns fp5',
+    });
+    expect(rows[1]).toMatchObject({
+      du_thu: 150,
+      sl_thu_thuc_te: null,
+      chenh_lech_th: null,
+      nang_suat_sc: 3,
+      ns_dk_lam_viec: 0,
+    });
+    expect(rows[2]).toMatchObject({ du_thu: null, ton_dau_ngay: null, chenh_lech_th: null });
+
+    expect(tinhTongKeHoachNhanSu(rows)).toEqual({
+      ton_dau_ngay: 0,
+      du_thu: 550,
+      sl_thu_thuc_te: 343,
+      chenh_lech_th: -57,
+      ns_dk_lam_viec: 21,
+      ns_dam_bao_so_che: 22,
+      ns_can_bo_sung: 1,
+      ns_du: 0,
+      tang_cuong_nsc: 0,
+      tang_cuong_lo: 0,
+    });
+  });
+
+  it('tổng cột nguồn là null khi mọi dòng đều chưa có số', () => {
+    const rows = dungBangKeHoachNhanSu([{ id: '7', ten: 'NSC FP7' }], [], [], []);
+    const tong = tinhTongKeHoachNhanSu(rows);
+    expect(tong.du_thu).toBeNull();
+    expect(tong.ton_dau_ngay).toBeNull();
+    expect(tong.chenh_lech_th).toBeNull();
+  });
+});
+
+describe('locDongNhapThayDoi', () => {
+  const dong = (over: Partial<KeHoachNhanSuDong> = {}): KeHoachNhanSuDong => ({
+    id_chi_nhanh: '1',
+    ten_nha_so_che: 'NSC FP1',
+    ton_dau_ngay: 0,
+    du_thu: 400,
+    sl_thu_thuc_te: 343,
+    chenh_lech_th: -57,
+    nang_suat_sc: 3.2,
+    ns_dk_lam_viec: 21,
+    ns_dam_bao_so_che: 22,
+    ns_can_bo_sung: 1,
+    ns_du: 0,
+    tang_cuong_nsc: 0,
+    tang_cuong_lo: 0,
+    ghi_chu: '1 ns fp5',
+    ...over,
+  });
+
+  it('không gửi dòng chưa đổi; gửi đúng dòng đã sửa (kể cả xoá về 0)', () => {
+    const draft = [dong()];
+    expect(locDongNhapThayDoi(draft, [nhapGoc()])).toEqual([]);
+
+    const daSua = [
+      dong({ ns_dk_lam_viec: 20, ghi_chu: '  ghi chú mới  ' }),
+      dong({
+        id_chi_nhanh: '2',
+        ten_nha_so_che: 'NSC FP2',
+        ns_dk_lam_viec: 0,
+        ns_dam_bao_so_che: 0,
+        ns_can_bo_sung: 0,
+        ghi_chu: '',
+      }),
+    ];
+    expect(locDongNhapThayDoi(daSua, [nhapGoc()])).toEqual([
+      {
+        ...nhapGoc(),
+        ns_dk_lam_viec: 20,
+        ghi_chu: 'ghi chú mới',
+      },
+    ]);
+  });
+
+  it('ngày mới không sinh dòng 0 nếu người dùng chưa nhập gì', () => {
+    const chuaNhap = [
+      dong({
+        ns_dk_lam_viec: 0,
+        ns_dam_bao_so_che: 0,
+        ns_can_bo_sung: 0,
+        ghi_chu: '   ',
+      }),
+    ];
+    expect(locDongNhapThayDoi(chuaNhap, [])).toEqual([]);
+
+    const daNhap = [dong({ ns_dk_lam_viec: 5, ns_dam_bao_so_che: 0, ns_can_bo_sung: 0, ghi_chu: '' })];
+    expect(locDongNhapThayDoi(daNhap, [])).toEqual([
+      expect.objectContaining({ id_chi_nhanh: '1', ns_dk_lam_viec: 5, ghi_chu: null }),
+    ]);
+  });
+});

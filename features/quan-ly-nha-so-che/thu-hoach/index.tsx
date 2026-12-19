@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { List, BarChart3 } from 'lucide-react';
+import { List, BarChart3, Users } from 'lucide-react';
 import TabGroup from '../../../components/ui/TabGroup';
 import DanhSachTab from './components/DanhSachTab';
 import ThongKeTab from './components/ThongKeTab';
+import KeHoachNhanSuTab from './components/KeHoachNhanSuTab';
 
-const VALID_TABS = ['nhap-lieu', 'stats'] as const;
+const VALID_TABS = ['nhap-lieu', 'stats', 'ke-hoach-nhan-su'] as const;
 type TabId = (typeof VALID_TABS)[number];
 
 const ThuHoachPage: React.FC = () => {
@@ -38,6 +39,7 @@ const ThuHoachPage: React.FC = () => {
     () => [
       { id: 'nhap-lieu', label: t('thuHoach.tabs.nhapLieu'), icon: List },
       { id: 'stats', label: t('thuHoach.tabs.thongKe'), icon: BarChart3 },
+      { id: 'ke-hoach-nhan-su', label: t('thuHoach.tabs.keHoachNhanSu'), icon: Users },
     ],
     [t]
   );
@@ -53,6 +55,11 @@ const ThuHoachPage: React.FC = () => {
         {activeTab === 'stats' && (
           <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-card shadow-sm overflow-hidden">
             <ThongKeTab />
+          </div>
+        )}
+        {activeTab === 'ke-hoach-nhan-su' && (
+          <div className="flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+            <KeHoachNhanSuTab />
           </div>
         )}
       </div>
