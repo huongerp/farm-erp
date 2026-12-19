@@ -1,6 +1,7 @@
 import { db, fetchAllRows } from '../../../../lib/db';
 import type { Branch } from '../core/types';
 import type { BranchFormValues } from '../core/schema';
+import type { FarmFormValues } from '../core/farm-schema';
 import type { TrangThai } from '../../../../lib/constants';
 import { TRANG_THAI } from '../../../../lib/constants';
 import { throwDbError } from '../../../../lib/db-errors';
@@ -8,7 +9,7 @@ import { throwDbError } from '../../../../lib/db-errors';
 const TABLE = 'fp_var_chi_nhanh';
 
 const CHI_NHANH_COLUMNS =
-  'id,ma_chi_nhanh,ten_chi_nhanh,dia_chi,tinh_thanh,quan_huyen,vi_do,kinh_do,duong_dan_map,trang_thai,tg_tao,tg_cap_nhat';
+  'id,ma_chi_nhanh,ten_chi_nhanh,dia_chi,tinh_thanh,quan_huyen,vi_do,kinh_do,duong_dan_map,trang_thai,co_so_che,tg_tao,tg_cap_nhat';
 
 function rowToBranch(row: Record<string, unknown>): Branch {
   return {
@@ -22,6 +23,7 @@ function rowToBranch(row: Record<string, unknown>): Branch {
     kinh_do: row.kinh_do != null ? Number(row.kinh_do) : null,
     duong_dan_map: (row.duong_dan_map as string) ?? null,
     trang_thai: (row.trang_thai as TrangThai) ?? TRANG_THAI.DANG_DUNG,
+    co_so_che: row.co_so_che !== false,
     tg_tao: (row.tg_tao as string) ?? new Date().toISOString(),
     tg_cap_nhat: (row.tg_cap_nhat as string) ?? new Date().toISOString(),
   };
@@ -45,6 +47,7 @@ export async function createBranch(data: BranchFormValues): Promise<Branch> {
     kinh_do: data.kinh_do != null ? Number(data.kinh_do) : null,
     duong_dan_map: data.duong_dan_map?.trim() || null,
     trang_thai: data.trang_thai,
+    co_so_che: data.co_so_che ?? true,
   };
 
   const { data: inserted, error } = await db
@@ -68,6 +71,7 @@ export async function updateBranch(id: string, data: BranchFormValues): Promise<
     kinh_do: data.kinh_do != null ? Number(data.kinh_do) : null,
     duong_dan_map: data.duong_dan_map?.trim() || null,
     trang_thai: data.trang_thai,
+    co_so_che: data.co_so_che ?? true,
     tg_cap_nhat: new Date().toISOString(),
   };
 
@@ -107,4 +111,38 @@ export async function deleteBranches(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const { error } = await db.from(TABLE).delete().in('id', ids);
   if (error) throwDbError(error);
+}
+
+/** Farm mới từ form nhanh: chỉ ghi các cột cơ bản, địa chỉ/tọa độ để DB mặc định. */
+export async function createFarm(data: FarmFormValues): Promise<Branch> {
+  const { data: inserted, error } = await db
+    .from(TABLE)
+    .insert({
+      ma_chi_nhanh: data.ma_chi_nhanh.trim().toUpperCase(),
+      ten_chi_nhanh: data.ten_chi_nhanh.trim(),
+      trang_thai: data.trang_thai,
+      co_so_che: data.co_so_che,
+    })
+    .select(CHI_NHANH_COLUMNS)
+    .single();
+  if (error) throwDbError(error);
+  return rowToBranch(inserted);
+}
+
+/** Sửa farm từ form nhanh: không ghi đè địa chỉ, tọa độ, đường dẫn bản đồ. */
+export async function updateFarm(id: string, data: FarmFormValues): Promise<Branch> {
+  const { data: updated, error } = await db
+    .from(TABLE)
+    .update({
+      ma_chi_nhanh: data.ma_chi_nhanh.trim().toUpperCase(),
+      ten_chi_nhanh: data.ten_chi_nhanh.trim(),
+      trang_thai: data.trang_thai,
+      co_so_che: data.co_so_che,
+      tg_cap_nhat: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .select(CHI_NHANH_COLUMNS)
+    .single();
+  if (error) throwDbError(error);
+  return rowToBranch(updated);
 }

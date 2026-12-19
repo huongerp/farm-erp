@@ -45,6 +45,8 @@
   "branch.form.afternoonIn": "Vào chiều",
   "branch.form.afternoonOut": "Ra chiều",
   "branch.form.status": "Trạng thái",
+  "branch.form.coSoChe": "Có sơ chế",
+  "branch.form.coSoCheHint": "Farm hiện trong bảng Kế hoạch nhân sự sơ chế (Thu hoạch). Tắt với farm không có sơ chế.",
   "branch.form.save": "Lưu thay đổi",
   "branch.form.create": "Tạo chi nhánh",
   "branch.store.nameCol": "Tên chi nhánh",

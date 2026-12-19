@@ -11,6 +11,8 @@ export interface Branch {
   kinh_do: number | null;
   duong_dan_map?: string | null;
   trang_thai: TrangThai;
+  /** Farm có nhà sơ chế (migration 145). */
+  co_so_che: boolean;
   tg_tao: string;
   tg_cap_nhat: string;
 }
@@ -25,4 +27,5 @@ export interface BranchFormState {
   kinh_do: number | null;
   duong_dan_map?: string | null;
   trang_thai: TrangThai;
+  co_so_che?: boolean;
 }

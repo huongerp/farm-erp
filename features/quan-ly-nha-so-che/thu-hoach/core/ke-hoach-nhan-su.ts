@@ -1,5 +1,6 @@
 import type { KeHoachDayKey, ThuHoachDaySuffix } from './types';
 import { THU_HOACH_DAY_SUFFIXES } from './types';
+import { TRANG_THAI } from '../../../../lib/constants';
 
 const MOT_NGAY = 86_400_000;
 
@@ -56,6 +57,53 @@ export interface KeHoachNhanSuNhap {
 export interface NhaSoCheNguon {
   id: string;
   ten: string;
+}
+
+/** Farm/chi nhánh đầy đủ hơn để lọc nhà sơ chế theo cờ và phạm vi xem. */
+export interface FarmSoCheNguon extends NhaSoCheNguon {
+  co_so_che: boolean;
+  trang_thai: string;
+}
+
+export interface LocNhaSoCheOptions {
+  viewAll: boolean;
+  allowedIds: readonly string[];
+  /** Id farm người dùng bỏ chọn (ẩn khỏi bảng, lưu ở máy). */
+  anIds: Iterable<string>;
+}
+
+/**
+ * Lọc farm thành danh sách nhà sơ chế của tab Kế hoạch nhân sự:
+ * đang dùng, có sơ chế, trong phạm vi được xem và không bị bỏ chọn.
+ */
+export function locNhaSoChe(
+  farms: readonly FarmSoCheNguon[],
+  { viewAll, allowedIds, anIds }: LocNhaSoCheOptions
+): NhaSoCheNguon[] {
+  const allowed = new Set(allowedIds.map(String));
+  const hidden = new Set(anIds);
+  return farms
+    .filter(
+      (f) =>
+        f.trang_thai === TRANG_THAI.DANG_DUNG &&
+        f.co_so_che &&
+        (viewAll || allowed.has(String(f.id))) &&
+        !hidden.has(String(f.id))
+    )
+    .map((f) => ({ id: String(f.id), ten: f.ten }));
+}
+
+/** Đọc danh sách id farm bị bỏ chọn từ localStorage; dữ liệu hỏng thì coi như chưa bỏ chọn. */
+export function docFarmAn(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const ids = parsed.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim());
+    return [...new Set(ids)];
+  } catch {
+    return [];
+  }
 }
 
 /** Dòng Thu hoạch tuần rút gọn để cộng kế hoạch đúng ngày (các cột ke_hoach_t2…cn). */

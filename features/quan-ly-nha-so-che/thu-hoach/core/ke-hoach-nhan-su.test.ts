@@ -6,6 +6,8 @@ import {
   dungBangKeHoachNhanSu,
   gopDuThuNgay,
   locDongNhapThayDoi,
+  locNhaSoChe,
+  docFarmAn,
   tachSoLieuBcscTheoChiNhanh,
   tinhTongKeHoachNhanSu,
   tuanIsoCuaNgay,
@@ -28,6 +30,34 @@ describe('tuanIsoCuaNgay', () => {
       expect(tuanIsoCuaNgay(ngayCuaThu(2026, 51, thu)).thu).toBe(thu);
     }
     expect(tuanIsoCuaNgay('2026-12-17')).toEqual({ nam: 2026, tuan: 51, thu: 't5' });
+  });
+});
+
+describe('locNhaSoChe', () => {
+  it('chỉ lấy farm đang dùng, có sơ chế, thuộc phạm vi và không bị bỏ chọn', () => {
+    const farms = [
+      { id: '1', ten: 'Farm BP', co_so_che: true, trang_thai: 'Đang dùng' },
+      { id: '2', ten: 'Farm fp1', co_so_che: false, trang_thai: 'Đang dùng' },
+      { id: '3', ten: 'Farm fp2', co_so_che: true, trang_thai: 'Ngừng' },
+      { id: '4', ten: 'Farm fp3', co_so_che: true, trang_thai: 'Đang dùng' },
+      { id: '5', ten: 'Farm fp4', co_so_che: true, trang_thai: 'Đang dùng' },
+    ];
+    expect(locNhaSoChe(farms, { viewAll: true, allowedIds: [], anIds: ['4'] })).toEqual([
+      { id: '1', ten: 'Farm BP' },
+      { id: '5', ten: 'Farm fp4' },
+    ]);
+    expect(locNhaSoChe(farms, { viewAll: false, allowedIds: ['1', '5'], anIds: [] })).toEqual([
+      { id: '1', ten: 'Farm BP' },
+      { id: '5', ten: 'Farm fp4' },
+    ]);
+  });
+});
+
+describe('docFarmAn', () => {
+  it('đọc mảng id, bỏ trùng và trả rỗng khi dữ liệu hỏng', () => {
+    expect(docFarmAn('["4"," 5 ","4",1,null]')).toEqual(['4', '5']);
+    expect(docFarmAn('{')).toEqual([]);
+    expect(docFarmAn(null)).toEqual([]);
   });
 });
 

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Calendar, ChevronLeft, ChevronRight, Save } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, ListFilter, Save, Tractor } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Input from '../../../../components/ui/Input';
 import NumberInput from '../../../../components/ui/NumberInput';
@@ -20,16 +20,33 @@ import {
   homNayYmd,
   laNgayYmdHopLe,
   locDongNhapThayDoi,
+  locNhaSoChe,
+  docFarmAn,
   tinhTongKeHoachNhanSu,
+  type FarmSoCheNguon,
   type KeHoachNhanSuDong,
   type KeHoachNhanSuNhap,
   type KeHoachNhanSuTruongSo,
 } from '../core/ke-hoach-nhan-su';
 import { useThuHoachViewScope } from '../hooks/use-thu-hoach-view-scope';
 import { useKeHoachNhanSuNgay, useLuuKeHoachNhanSu } from '../hooks/use-ke-hoach-nhan-su';
+import ChonFarmDrawer from './ChonFarmDrawer';
+import QuanLyFarmDrawer from './QuanLyFarmDrawer';
+
+const FARM_AN_STORAGE_KEY = 'erp.ke-hoach-nhan-su.farm-an';
+
+function docFarmAnDaLuu(): string[] {
+  try {
+    return docFarmAn(localStorage.getItem(FARM_AN_STORAGE_KEY));
+  } catch {
+    return [];
+  }
+}
 
 interface TrangThaiNhap {
   ngay: string;
+  /** Khoá danh sách farm đang hiển thị — đổi farm thì dựng lại bảng. */
+  khoa: string;
   dong: KeHoachNhanSuDong[];
   goc: KeHoachNhanSuNhap[];
 }
@@ -71,9 +88,12 @@ const OSoNhanSu: React.FC<{
 /** Tab Kế hoạch nhân sự sơ chế: chọn ngày, xem bảng nhu cầu theo nhà sơ chế, nhập tay & lưu. */
 const KeHoachNhanSuTab: React.FC = () => {
   const { t } = useTranslation();
-  const { canCreate, canUpdate } = useModulePermissionFromContext();
+  const { canCreate, canUpdate, canDelete } = useModulePermissionFromContext();
   const coQuyenLuu = canCreate || canUpdate;
   const confirm = useConfirmStore((s) => s.confirm);
+  const [farmAn, setFarmAn] = useState<string[]>(docFarmAnDaLuu);
+  const [moChonFarm, setMoChonFarm] = useState(false);
+  const [moQuanLyFarm, setMoQuanLyFarm] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const ngayParam = searchParams.get('ngay');
@@ -94,25 +114,44 @@ const KeHoachNhanSuTab: React.FC = () => {
   const viewScope = useThuHoachViewScope();
   const { data: branches = [], isLoading: dangTaiChiNhanh } = useBranches();
 
-  const nhaSoChe = useMemo(() => {
-    const hoatDong = branches.filter((b) => b.trang_thai === TRANG_THAI.DANG_DUNG);
-    const allowed = new Set(viewScope.allowedBranchIds.map(String));
-    return hoatDong
-      .filter((b) => viewScope.viewAll || allowed.has(String(b.id)))
-      .map((b) => ({ id: String(b.id), ten: b.ten_chi_nhanh }));
-  }, [branches, viewScope.viewAll, viewScope.allowedBranchIds]);
+  const allowed = useMemo(() => new Set(viewScope.allowedBranchIds.map(String)), [viewScope.allowedBranchIds]);
+  const farmsTrongPhamVi = useMemo(
+    () => branches.filter((b) => viewScope.viewAll || allowed.has(String(b.id))),
+    [branches, viewScope.viewAll, allowed]
+  );
+  const farmsNguon = useMemo<FarmSoCheNguon[]>(
+    () =>
+      farmsTrongPhamVi.map((b) => ({
+        id: String(b.id),
+        ten: b.ten_chi_nhanh,
+        co_so_che: b.co_so_che,
+        trang_thai: b.trang_thai,
+      })),
+    [farmsTrongPhamVi]
+  );
+  const farmCoSoChe = useMemo(
+    () => farmsNguon.filter((f) => f.trang_thai === TRANG_THAI.DANG_DUNG && f.co_so_che),
+    [farmsNguon]
+  );
+  const nhaSoChe = useMemo(
+    () => locNhaSoChe(farmsNguon, { viewAll: true, allowedIds: [], anIds: farmAn }),
+    [farmsNguon, farmAn]
+  );
+  const khoaNhaSoChe = useMemo(() => nhaSoChe.map((f) => `${f.id}:${f.ten}`).join('|'), [nhaSoChe]);
 
   const dangChuanBi = viewScope.isLoading || dangTaiChiNhanh;
   const duLieu = useKeHoachNhanSuNgay(ngay, !dangChuanBi && nhaSoChe.length > 0);
   const data = duLieu.data;
   const [trangThai, setTrangThai] = useState<TrangThaiNhap | null>(null);
-  const boNhap = trangThai && trangThai.ngay === ngay ? trangThai : null;
+  const boNhap =
+    trangThai && trangThai.ngay === ngay && trangThai.khoa === khoaNhaSoChe ? trangThai : null;
 
-  // Ngày mới (hoặc lần đầu có dữ liệu): dựng bảng từ nguồn + phần nhập tay đã lưu.
+  // Ngày mới (hoặc lần đầu có dữ liệu / đổi danh sách farm): dựng bảng từ nguồn + phần nhập tay đã lưu.
   // Cùng ngày mà query tự tải lại (sau khi lưu) thì giữ bản nháp để không mất thao tác đang gõ.
   if (data && !boNhap) {
     setTrangThai({
       ngay,
+      khoa: khoaNhaSoChe,
       dong: dungBangKeHoachNhanSu(nhaSoChe, data.duThu, data.bcsc, data.nhap),
       goc: data.nhap,
     });
@@ -145,6 +184,56 @@ const KeHoachNhanSuTab: React.FC = () => {
     });
   };
 
+  const apDungChonFarm = (nextAn: string[]) => {
+    const truoc = new Set(farmAn);
+    const sau = new Set(nextAn);
+    const doi = truoc.size !== sau.size || [...truoc].some((id) => !sau.has(id));
+    if (!doi) {
+      setMoChonFarm(false);
+      return;
+    }
+    const ap = () => {
+      setFarmAn(nextAn);
+      try {
+        localStorage.setItem(FARM_AN_STORAGE_KEY, JSON.stringify(nextAn));
+      } catch {
+        /* trình duyệt chặn bộ nhớ cục bộ — chỉ mất lựa chọn sau khi tải lại */
+      }
+      setTrangThai(null);
+      setMoChonFarm(false);
+    };
+    if (!coThayDoi) {
+      ap();
+      return;
+    }
+    confirm({
+      title: t('thuHoach.keHoachNhanSu.boThayDoiTitle'),
+      message: t('thuHoach.keHoachNhanSu.boThayDoiChonFarm'),
+      variant: 'warning',
+      confirmText: t('common.discard'),
+      cancelText: t('common.cancel'),
+      onConfirm: ap,
+    });
+  };
+
+  const moQuanLy = () => {
+    if (!coThayDoi) {
+      setMoQuanLyFarm(true);
+      return;
+    }
+    confirm({
+      title: t('thuHoach.keHoachNhanSu.boThayDoiTitle'),
+      message: t('thuHoach.keHoachNhanSu.boThayDoiQuanLyFarm'),
+      variant: 'warning',
+      confirmText: t('common.discard'),
+      cancelText: t('common.cancel'),
+      onConfirm: () => {
+        setTrangThai(null);
+        setMoQuanLyFarm(true);
+      },
+    });
+  };
+
   const capNhat = (id: string, patch: Partial<KeHoachNhanSuDong>) => {
     setTrangThai((prev) => {
       if (!prev || prev.ngay !== ngay) return prev;
@@ -163,7 +252,7 @@ const KeHoachNhanSuTab: React.FC = () => {
       setTrangThai((prev) => {
         if (!prev || prev.ngay !== ngay) return prev;
         return {
-          ngay,
+          ...prev,
           dong: prev.dong.map((d) => {
             const s = map.get(String(d.id_chi_nhanh));
             if (!s) return d;
@@ -190,8 +279,21 @@ const KeHoachNhanSuTab: React.FC = () => {
     if (dangChuanBi) {
       return <LoadingSpinnerWithText text={t('thuHoach.loading')} className="py-10" />;
     }
-    if (nhaSoChe.length === 0) {
+    if (farmCoSoChe.length === 0) {
       return <EmptyState title={t('thuHoach.keHoachNhanSu.empty')} />;
+    }
+    if (nhaSoChe.length === 0) {
+      return (
+        <EmptyState
+          title={t('thuHoach.keHoachNhanSu.chonFarm.emptyChon')}
+          action={
+            <Button variant="outline" size="sm" onClick={() => setMoChonFarm(true)}>
+              <ListFilter size={16} />
+              <span className="ml-1">{t('thuHoach.keHoachNhanSu.chonFarm.button')}</span>
+            </Button>
+          }
+        />
+      );
     }
     if (duLieu.isError) {
       return <ErrorState onRetry={() => duLieu.refetch()} />;
@@ -367,9 +469,51 @@ const KeHoachNhanSuTab: React.FC = () => {
             <span className="ml-1">{t('common.save')}</span>
           </Button>
         </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setMoChonFarm(true)}
+            disabled={farmCoSoChe.length === 0}
+          >
+            <ListFilter size={16} />
+            <span className="ml-1">{t('thuHoach.keHoachNhanSu.chonFarm.button')}</span>
+            <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-caption tabular-nums text-muted-foreground">
+              {nhaSoChe.length}/{farmCoSoChe.length}
+            </span>
+          </Button>
+          <span className="min-w-0 flex-1 truncate text-caption text-muted-foreground">
+            {nhaSoChe.length > 0
+              ? nhaSoChe.map((f) => f.ten).join(', ')
+              : t('thuHoach.keHoachNhanSu.chonFarm.emptyChon')}
+          </span>
+          <Button variant="outline" size="sm" onClick={moQuanLy}>
+            <Tractor size={16} />
+            <span className="ml-1">{t('thuHoach.keHoachNhanSu.farm.manageButton')}</span>
+          </Button>
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4">{renderBody()}</div>
+
+      {moChonFarm && (
+        <ChonFarmDrawer
+          farms={farmCoSoChe}
+          anIds={farmAn}
+          onApply={apDungChonFarm}
+          onClose={() => setMoChonFarm(false)}
+        />
+      )}
+      {moQuanLyFarm && (
+        <QuanLyFarmDrawer
+          farms={farmsTrongPhamVi}
+          canCreate={canCreate && viewScope.viewAll}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+          onClose={() => setMoQuanLyFarm(false)}
+        />
+      )}
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { MapPin, Building2, Hash, Map, Power, Globe } from 'lucide-react';
 import Input from '../../../../components/ui/Input';
 import StatusToggle from '../../../../components/ui/StatusToggle';
+import ToggleSwitch from '../../../../components/ui/ToggleSwitch';
 import GenericDrawer, { DRAWER_WIDTH_FORM } from '../../../../components/shared/GenericDrawer';
 import FormSection from '../../../../components/shared/FormSection';
 import FormGrid from '../../../../components/shared/FormGrid';
@@ -24,6 +25,7 @@ const DEFAULT_VALUES: BranchFormValues = {
   kinh_do: undefined,
   duong_dan_map: '',
   trang_thai: TRANG_THAI.DANG_DUNG,
+  co_so_che: true,
 };
 
 interface Props {
@@ -54,6 +56,7 @@ const BranchForm: React.FC<Props> = ({ initialData, onClose }) => {
         kinh_do: initialData.kinh_do ?? undefined,
         duong_dan_map: initialData.duong_dan_map ?? '',
         trang_thai: initialData.trang_thai,
+        co_so_che: initialData.co_so_che,
       });
     } else {
       reset(DEFAULT_VALUES);
@@ -72,6 +75,7 @@ const BranchForm: React.FC<Props> = ({ initialData, onClose }) => {
       vi_do: data.vi_do === undefined || data.vi_do === null ? undefined : Number(data.vi_do),
       kinh_do: data.kinh_do === undefined || data.kinh_do === null ? undefined : Number(data.kinh_do),
       trang_thai: data.trang_thai,
+      co_so_che: data.co_so_che,
     };
 
     if (isEdit && initialData) {
@@ -137,6 +141,20 @@ const BranchForm: React.FC<Props> = ({ initialData, onClose }) => {
                 />
               )}
             />
+            <div className="col-span-1 sm:col-span-2">
+              <Controller
+                name="co_so_che"
+                control={control}
+                render={({ field }) => (
+                  <ToggleSwitch
+                    label={t('branch.form.coSoChe')}
+                    description={t('branch.form.coSoCheHint')}
+                    checked={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </div>
           </FormGrid>
         </FormSection>
 

@@ -40,6 +40,7 @@ export const branchSchema = z.object({
   ),
   duong_dan_map: optionalUrl,
   trang_thai: z.enum([TRANG_THAI.DANG_DUNG, TRANG_THAI.NGUNG]),
+  co_so_che: z.boolean(),
 });
 
 export type BranchFormValues = z.infer<typeof branchSchema>;

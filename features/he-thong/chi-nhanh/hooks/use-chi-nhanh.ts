@@ -7,8 +7,11 @@ import {
   updateBranch,
   deleteBranches,
   updateBranchStatus,
+  createFarm,
+  updateFarm,
 } from '../services/chi-nhanh-service';
 import { BranchFormValues } from '../core/schema';
+import type { FarmFormValues } from '../core/farm-schema';
 import type { TrangThai } from '../../../../lib/constants';
 
 export const useBranches = () => {
@@ -44,6 +47,44 @@ export const useUpdateBranch = (onSuccess?: () => void) => {
       if (onSuccess) onSuccess();
     },
     onError: (err: Error) => toast.error(`Lỗi: ${err.message}`),
+  });
+};
+
+export const useCreateFarm = (onSuccess?: () => void) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: FarmFormValues) => createFarm(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['branches'] });
+      toast.success(i18n.t('thuHoach.keHoachNhanSu.farm.createSuccess'));
+      if (onSuccess) onSuccess();
+    },
+    onError: (err: Error) => toast.error(`Lỗi: ${err.message}`),
+  });
+};
+
+export const useUpdateFarm = (onSuccess?: () => void) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: FarmFormValues }) => updateFarm(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['branches'] });
+      toast.success(i18n.t('thuHoach.keHoachNhanSu.farm.updateSuccess'));
+      if (onSuccess) onSuccess();
+    },
+    onError: (err: Error) => toast.error(`Lỗi: ${err.message}`),
+  });
+};
+
+export const useDeleteFarm = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteBranches,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['branches'] });
+      toast.success(i18n.t('thuHoach.keHoachNhanSu.farm.deleteSuccess'));
+    },
+    onError: (err: unknown) => toast.error(err instanceof Error ? err.message : String(err)),
   });
 };
 
