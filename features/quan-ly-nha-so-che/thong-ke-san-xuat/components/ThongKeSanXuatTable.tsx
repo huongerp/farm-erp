@@ -82,6 +82,16 @@ function Td({
   );
 }
 
+// ─── Cột ghim bên trái ──────────────────────────────────────────────────────
+// Độ rộng và vị trí `left` phải khớp nhau giữa <thead> và <tbody>, nếu lệch
+// thì khi cuộn ngang chữ của cột bên phải sẽ lọt qua khe giữa các cột ghim.
+// Nền phải là màu đặc (bg-card): nền trong suốt/semi sẽ để chữ cuộn bên dưới
+// xuyên qua và đè lên ngày, tên chi nhánh.
+const STICKY_TOGGLE = 'sticky left-0 z-10 w-8 min-w-[32px] max-w-[32px] bg-card';
+const STICKY_NGAY = 'sticky left-8 z-10 w-20 min-w-[80px] max-w-[80px] bg-card';
+const STICKY_CHI_NHANH =
+  'sticky left-28 z-10 w-[120px] min-w-[120px] max-w-[120px] bg-card border-r border-border/60';
+
 // ─── BC badge ────────────────────────────────────────────────────────────────
 
 export function BcBadge({ has, label }: { has: boolean; label: string }) {
@@ -323,20 +333,22 @@ function TableRow({
         onClick={onToggle}
       >
         {/* Expand toggle */}
-        <Td className="sticky left-0 z-10 bg-inherit w-8 pr-1">
+        <Td className={cn(STICKY_TOGGLE, 'pr-1')}>
           <span className="text-muted-foreground group-hover:text-foreground">
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           </span>
         </Td>
 
         {/* Ngày */}
-        <Td className="sticky left-8 z-10 bg-inherit font-medium tabular-nums">
+        <Td className={cn(STICKY_NGAY, 'font-medium tabular-nums')}>
           {formatDateShort(row.ngay)}
         </Td>
 
         {/* Chi nhánh */}
-        <Td className="sticky left-28 z-10 bg-inherit max-w-[120px] truncate">
-          {row.ten_chi_nhanh}
+        <Td className={STICKY_CHI_NHANH}>
+          <span className="block truncate" title={row.ten_chi_nhanh}>
+            {row.ten_chi_nhanh}
+          </span>
         </Td>
 
         {/* BC badges */}
@@ -458,16 +470,16 @@ const ThongKeSanXuatTable: React.FC<Props> = ({ rows }) => {
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border/60 shadow-sm">
+    <div className="overflow-x-auto rounded-xl border border-border/60 shadow-sm bg-card">
       <table className="w-max min-w-full text-xs border-collapse">
         <thead>
           {/* Row 1: group headers */}
           <tr>
-            <Th rowSpan={2} className="sticky left-0 z-20 w-8" />
-            <Th rowSpan={2} className="sticky left-8 z-20 text-left min-w-[80px]">
+            <Th rowSpan={2} className={cn(STICKY_TOGGLE, 'z-20')} />
+            <Th rowSpan={2} className={cn(STICKY_NGAY, 'z-20 text-left')}>
               {t('thongKeSanXuat.table.ngay')}
             </Th>
-            <Th rowSpan={2} className="sticky left-28 z-20 text-left min-w-[100px]">
+            <Th rowSpan={2} className={cn(STICKY_CHI_NHANH, 'z-20 text-left')}>
               {t('thongKeSanXuat.table.chiNhanh')}
             </Th>
             <Th rowSpan={2} className="text-left min-w-[110px]">
