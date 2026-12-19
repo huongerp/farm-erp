@@ -1,9 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import MainCard from '../components/dashboard/MainCard';
+import GreetingCard from '../components/dashboard/GreetingCard';
+import { msToiNuaDem, thongTinNgayHomNay } from './home-lich';
 import TabGroup from '../components/ui/TabGroup';
 import ModuleDashboardLayout from '../components/dashboard/ModuleDashboardLayout';
 import EmptyState from '../components/shared/EmptyState';
@@ -55,9 +57,17 @@ const Home: React.FC = () => {
   const { favoriteIds } = useFavoriteModules();
   const [activeTab, setActiveTab] = useState<string>(TAB_FUNCTIONS);
   const [searchQuery, setSearchQuery] = useState('');
+  const [now, setNow] = useState(() => new Date());
 
-  const hour = new Date().getHours();
+  // Qua nửa đêm thì đổi ngày/tuần và lời chào mà không cần tải lại trang.
+  useEffect(() => {
+    const timer = setTimeout(() => setNow(new Date()), msToiNuaDem(now));
+    return () => clearTimeout(timer);
+  }, [now]);
+
+  const hour = now.getHours();
   const greetingKey = getGreetingKey(hour);
+  const ngayHomNay = useMemo(() => thongTinNgayHomNay(now), [now]);
   const q = searchQuery.trim().toLowerCase();
 
   const container = {
@@ -167,7 +177,18 @@ const Home: React.FC = () => {
   return (
     <div className="space-y-6 pb-10 pt-2 min-h-[calc(100vh-100px)] flex flex-col">
 
-      <div>
+      <div className="sm:hidden">
+        <GreetingCard
+          greeting={t(greetingKey)}
+          name={user?.full_name || t('page.home.adminFallback')}
+          dateLabel={`${ngayHomNay.thu}, ${ngayHomNay.ngay}`}
+          week={ngayHomNay.tuan}
+          fromDate={ngayHomNay.tu}
+          toDate={ngayHomNay.den}
+        />
+      </div>
+
+      <div className="hidden sm:block">
         <h1 className="text-lg md:text-xl font-semibold text-foreground tracking-tight">
           {t(greetingKey)}, <span className="text-primary">{user?.full_name || t('page.home.adminFallback')}</span> 👋
         </h1>

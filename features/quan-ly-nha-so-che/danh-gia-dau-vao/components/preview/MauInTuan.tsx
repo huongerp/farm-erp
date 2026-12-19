@@ -1,10 +1,22 @@
-/** Mẫu in tổng hợp tuần: chi nhánh × T2–CN, sau đó từng chi nhánh theo tổ trưởng → lô. */
+/**
+ * Mẫu in tổng hợp tuần: chi nhánh × T2–CN, sau đó từng chi nhánh theo tổ trưởng → lô
+ * và bảng theo dây / tuần thu hoạch (tô màu theo danh mục màu dây).
+ */
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn, formatNumberVN, formatYmdToDisplay } from '../../../../../lib/utils';
 import { KhungPhieu, TD_IN, TH_IN } from '../../../../../components/shared/phieu-in/PhieuInParts';
-import { tongHopTuanTheoLo, type DgdvDongNgayDay, type DgdvTuanChiNhanhDong } from '../../core/tong-hop';
+import { nhanCotDay } from '../../core/bang-tinh';
+import {
+  tongHopTuanTheoDay,
+  tongHopTuanTheoLo,
+  type DgdvDongNgayDay,
+  type DgdvTuanChiNhanhDong,
+  type DgdvTuanDay,
+} from '../../core/tong-hop';
+import type { VarMauDay } from '../../core/types';
 import { nhanTiLeKsc } from '../../utils/export-danh-sach';
+import { styleTieuDeCot } from '../../utils/mau-day';
 
 const th = `${TH_IN} px-1 py-0.5 text-center align-middle`;
 const td = `${TD_IN} px-1 py-0.5 align-middle`;
@@ -18,10 +30,16 @@ interface Props {
   rows: readonly DgdvDongNgayDay[];
   thuTuCn: readonly string[];
   tenCn: (id: string) => string;
+  mauTheoId: ReadonlyMap<string, VarMauDay>;
 }
 
-const MauInTuan: React.FC<Props> = ({ tieuDe, ngays, dsDong, rows, thuTuCn, tenCn }) => {
+const MauInTuan: React.FC<Props> = ({ tieuDe, ngays, dsDong, rows, thuTuCn, tenCn, mauTheoId }) => {
   const { t } = useTranslation();
+  const nhanXeDoi = t('danhGiaDauVao.luoi.xeDoi');
+  const nhanDay = (d: DgdvTuanDay) =>
+    d.id_mau_1 == null
+      ? t('danhGiaDauVao.luoi.dutDay')
+      : nhanCotDay({ id_mau_1: d.id_mau_1, id_mau_2: d.id_mau_2, xe_doi: d.xe_doi }, mauTheoId, nhanXeDoi);
   const tong = useMemo(
     () =>
       dsDong.reduce(
@@ -70,9 +88,11 @@ const MauInTuan: React.FC<Props> = ({ tieuDe, ngays, dsDong, rows, thuTuCn, tenC
           </table>
 
           {dsDong.map((dong) => {
-            const tongTheoLo = tongHopTuanTheoLo(rows.filter((r) => r.id_chi_nhanh === dong.id_chi_nhanh), ngays, thuTuCn);
+            const rowsCn = rows.filter((r) => r.id_chi_nhanh === dong.id_chi_nhanh);
+            const tongTheoLo = tongHopTuanTheoLo(rowsCn, ngays, thuTuCn);
+            const theoDay = tongHopTuanTheoDay(rowsCn);
             return (
-              <section key={dong.id_chi_nhanh} className="break-inside-avoid space-y-1.5">
+              <section key={dong.id_chi_nhanh} className="space-y-1.5">
                 <h2 className="m-0 text-[1em] font-bold uppercase">{tenCn(dong.id_chi_nhanh)}</h2>
                 <table className="w-full border-collapse text-[0.82em]">
                   <thead>
@@ -114,6 +134,58 @@ const MauInTuan: React.FC<Props> = ({ tieuDe, ngays, dsDong, rows, thuTuCn, tenC
                     </tr>
                   </tbody>
                 </table>
+
+                {theoDay.length > 0 && (
+                  <>
+                    <h3 className="m-0 pt-1 text-[0.95em] font-bold">{t('danhGiaDauVao.tuan.bangDay')}</h3>
+                    <table className="w-full border-collapse text-[0.82em]">
+                      <thead>
+                        <tr>
+                          <th className={cn(th, 'text-left')}>{t('danhGiaDauVao.tuan.colDay')}</th>
+                          <th className={cn(th, 'text-left')}>{t('danhGiaDauVao.tuan.colTuanThuHoach')}</th>
+                          <th className={th}>{t('danhGiaDauVao.store.colTongThu')}</th>
+                          <th className={th}>{t('danhGiaDauVao.store.colKsc')}</th>
+                          <th className={th}>{t('danhGiaDauVao.store.colTiLeKsc')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {theoDay.map((d) => (
+                          <tr key={d.khoa}>
+                            <td
+                              className={cn(td, 'font-medium')}
+                              style={
+                                d.id_mau_1
+                                  ? styleTieuDeCot(
+                                      mauTheoId.get(d.id_mau_1)?.ma_mau ?? null,
+                                      d.id_mau_2 ? (mauTheoId.get(d.id_mau_2)?.ma_mau ?? null) : null
+                                    )
+                                  : undefined
+                              }
+                            >
+                              {nhanDay(d)}
+                            </td>
+                            <td className={cn(td, 'whitespace-nowrap')}>
+                              {d.tuanThuHoach && d.tuanChichBap
+                                ? t('danhGiaDauVao.tuan.thCb', { th: d.tuanThuHoach.tuan, cb: d.tuanChichBap.tuan })
+                                : d.id_mau_1
+                                  ? t('danhGiaDauVao.luoi.chuaCoTuan')
+                                  : ''}
+                            </td>
+                            <td className={tdSo}>{fmt(d.tongThu)}</td>
+                            <td className={tdSo}>{fmt(d.ksc)}</td>
+                            <td className={tdSo}>{nhanTiLeKsc(d.ksc, d.tongThu)}</td>
+                          </tr>
+                        ))}
+                        <tr className="bg-gray-100 font-bold">
+                          <td className={td} colSpan={2}>{t('danhGiaDauVao.luoi.tongCong')}</td>
+                          <td className={tdSo}>{fmt(tongTheoLo.tongThu)}</td>
+                          <td className={tdSo}>{fmt(tongTheoLo.ksc)}</td>
+                          <td className={tdSo}>{nhanTiLeKsc(tongTheoLo.ksc, tongTheoLo.tongThu)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </>
+                )}
               </section>
             );
           })}

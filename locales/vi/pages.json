@@ -49,6 +49,8 @@
   "settings.comingSoonDesc": "Tính năng đang được phát triển.",
   "settings.fontSizePreview": "Đây là kích thước chữ mẫu.",
   "page.home.greeting": "Xin chào,",
+  "page.home.todayIs": "Hôm nay là {{date}}",
+  "page.home.weekRange": "Tuần {{week}} · {{from}} – {{to}}",
   "page.home.greetingMorning": "Chào buổi sáng",
   "page.home.greetingAfternoon": "Chào buổi chiều",
   "page.home.greetingEvening": "Chào buổi tối",

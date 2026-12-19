@@ -13,6 +13,7 @@ import { cacNgayCuaTuanFarm, khoangTuanFarm } from './core/tuan';
 import { khopLocKsc, locDongTheoToTruong, tongHopTuanChiNhanh, tongHopTuanTheoLo } from './core/tong-hop';
 import { useDgdvTongChuyen, useDgdvTongNgayDay } from './hooks/use-dgdv-tong-ngay';
 import { useDgdvChiNhanhXem } from './hooks/use-dgdv-chi-nhanh-xem';
+import { useMauDay } from './hooks/use-danh-muc-dgdv';
 import { docThamSoInTuan } from './utils/preview-url';
 import { taiXlsxTuan } from './utils/export-tong-hop';
 import MauInTuan from './components/preview/MauInTuan';
@@ -26,6 +27,7 @@ const DgdvInTuanPage: React.FC = () => {
   const tuan = ts ? { nam: ts.nam, tuan: ts.tuan } : { nam: 2000, tuan: 1 };
   const ngays = useMemo(() => cacNgayCuaTuanFarm(tuan.nam, tuan.tuan), [tuan.nam, tuan.tuan]);
   const { tenCn, phamVi, thuTuCn, dangTaiPhamVi } = useDgdvChiNhanhXem(null);
+  const { mauTheoId, isLoading: dangTaiMau } = useMauDay();
   const q = useDgdvTongNgayDay(ngays[0], ngays[6], phamVi, !!ts && !dangTaiPhamVi);
   const qChuyen = useDgdvTongChuyen(ngays[0], ngays[6], phamVi, !!ts && !dangTaiPhamVi);
 
@@ -67,7 +69,7 @@ const DgdvInTuanPage: React.FC = () => {
       coChuGocPt={coChuKhungPhieu}
       tenFile={tenFile}
       duongDanVe="/quan-ly-nha-so-che/danh-gia-dau-vao?tab=tuan"
-      isLoading={!!ts && (dangTaiPhamVi || q.isPending || qChuyen.isPending)}
+      isLoading={!!ts && (dangTaiPhamVi || q.isPending || qChuyen.isPending || dangTaiMau)}
       loi={loi}
       onRetry={q.isError || qChuyen.isError ? () => {
         void q.refetch();
@@ -88,7 +90,15 @@ const DgdvInTuanPage: React.FC = () => {
           : undefined
       }
     >
-      <MauInTuan tieuDe={tieuDe} ngays={ngays} dsDong={dsDong} rows={rowsHien} thuTuCn={thuTuCnIn} tenCn={tenCn} />
+      <MauInTuan
+        tieuDe={tieuDe}
+        ngays={ngays}
+        dsDong={dsDong}
+        rows={rowsHien}
+        thuTuCn={thuTuCnIn}
+        tenCn={tenCn}
+        mauTheoId={mauTheoId}
+      />
     </PhieuInPage>
   );
 };
