@@ -105,7 +105,9 @@ const OSoNhanSu: React.FC<{
   value: number;
   onChange: (v: number) => void;
   disabled: boolean;
-}> = ({ value, onChange, disabled }) => (
+  /** Cảnh báo khi có giá trị cần chú ý (vd. nhân sự dư > 0). */
+  canhBao?: boolean;
+}> = ({ value, onChange, disabled, canhBao = false }) => (
   <NumberInput
     value={value}
     onChange={onChange}
@@ -115,7 +117,12 @@ const OSoNhanSu: React.FC<{
     compact
     placeholder="—"
     disabled={disabled}
-    className="h-9 text-right bg-amber-50/60 dark:bg-amber-950/20"
+    className={cn(
+      'h-9 text-right',
+      canhBao
+        ? 'bg-red-50 dark:bg-red-950/30 text-destructive font-semibold'
+        : 'bg-amber-50/60 dark:bg-amber-950/20'
+    )}
   />
 );
 
@@ -460,6 +467,7 @@ const KeHoachNhanSuTab: React.FC = () => {
                             value={d[k]}
                             onChange={(v) => capNhat(d.id_chi_nhanh, { [k]: v })}
                             disabled={!coQuyenLuu}
+                            canhBao={k === 'ns_du' && d[k] > 0}
                           />
                         </td>
                       )
@@ -505,7 +513,10 @@ const KeHoachNhanSuTab: React.FC = () => {
                   {soTuDong(tong.chenh_lech_th)}
                 </td>
                 {KE_HOACH_NHAN_SU_TRUONG_SO.filter((k) => k !== 'tong_nhan_su').map((k) => (
-                  <td key={k} className={td}>
+                  <td
+                    key={k}
+                    className={cn(td, k === 'ns_du' && tong[k] > 0 && 'text-destructive bg-red-50 dark:bg-red-950/30')}
+                  >
                     {soNhanSu(tong[k])}
                   </td>
                 ))}
