@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import type { DuBaoSlDongThungTomTat } from '../services/du-bao-sl-dong-thung-service';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +49,7 @@ const DuBaoSlDongThungToolbar: React.FC<Props> = ({
   bulkActions,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDuBaoSlDongThungStore, 'table-du-bao-sl-dong-thung');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useDuBaoSlDongThungStore);
   const filters = useDuBaoSlDongThungStore((s) => s.filters);
   const setFilter = useDuBaoSlDongThungStore((s) => s.setFilter);
@@ -224,6 +226,7 @@ const DuBaoSlDongThungToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       bulkActions={bulkActions}
       onDeleteMany={canDelete ? onDeleteMany : undefined}

@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Edit, Trash2 } from 'lucide-react';
@@ -22,6 +23,7 @@ const khopTimKiem = createListSearchMatcher({ columns: DEFAULT_COLUMNS });
 
 const DanhMucTab: React.FC = () => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDanhMucDoiTacStore, 'table-danh-sach-doi-tac-danh-muc-doi-tac');
   const confirm = useConfirmStore((s) => s.confirm);
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useDanhMucDoiTacStore);
   const searchTerm = useDanhMucDoiTacStore((s) => s.searchTerm);
@@ -286,6 +288,7 @@ const DanhMucTab: React.FC = () => {
     <div className="flex flex-col h-full min-h-0">
       <div className="shrink-0">
         <GenericToolbar
+      {...savedViewProps}
           selectedCount={selectedIds.size}
           onClearSelection={clearSelection}
           searchTerm={searchInput}

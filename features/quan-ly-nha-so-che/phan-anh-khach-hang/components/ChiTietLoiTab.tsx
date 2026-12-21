@@ -198,6 +198,7 @@ const ChiTietLoiTab: React.FC = () => {
     <div className="flex-1 min-h-0 flex flex-col md:rounded-xl md:border md:border-border md:bg-card md:shadow-sm overflow-hidden">
       <PakhToolbar
         useStore={usePhanAnhChiTietStore}
+        viewsStorageKey="table-phan-anh-khach-hang-chi-tiet"
         farmOptions={farmOptions}
         loaiLoiOptions={loaiLoiOptions}
         selectedCount={selectedIds.size}

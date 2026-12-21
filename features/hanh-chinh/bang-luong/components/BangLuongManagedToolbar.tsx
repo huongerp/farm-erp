@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, Building2, Plus } from 'lucide-react';
@@ -23,6 +24,7 @@ interface Props {
 
 const BangLuongManagedToolbar: React.FC<Props> = ({ items = [], onAdd, onClearSelection, selectedCount, onDeleteMany, canCreate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useBangLuongManagedStore, 'table-bang-luong-managed');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useBangLuongManagedStore);
   const filters = useBangLuongManagedStore((s) => s.filters);
   const setFilter = useBangLuongManagedStore((s) => s.setFilter);
@@ -115,6 +117,7 @@ const BangLuongManagedToolbar: React.FC<Props> = ({ items = [], onAdd, onClearSe
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

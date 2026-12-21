@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, BadgeCheck, Building2, Calendar, CircleDot, Package, Plus, ScanLine, Settings } from 'lucide-react';
@@ -45,6 +46,7 @@ const GiamSatChatLuongToolbar: React.FC<Props> = ({
   canScan = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useGiamSatChatLuongStore, 'table-giam-sat-chat-luong');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useGiamSatChatLuongStore);
   const filters = useGiamSatChatLuongStore((s) => s.filters);
   const setFilter = useGiamSatChatLuongStore((s) => s.setFilter);
@@ -195,6 +197,7 @@ const GiamSatChatLuongToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

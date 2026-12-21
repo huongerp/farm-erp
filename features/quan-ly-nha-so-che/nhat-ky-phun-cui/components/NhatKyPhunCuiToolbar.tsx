@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, CalendarDays, Download, Plus } from 'lucide-react';
@@ -35,6 +36,7 @@ const NhatKyPhunCuiToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useNhatKyPhunCuiStore, 'table-nhat-ky-phun-cui');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useNhatKyPhunCuiStore);
   const selectedIds = useNhatKyPhunCuiStore((s) => s.selectedIds);
   const filters = useNhatKyPhunCuiStore((s) => s.filters);
@@ -128,6 +130,7 @@ const NhatKyPhunCuiToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag } from 'lucide-react';
@@ -19,6 +20,7 @@ interface Props {
 
 const TrangThaiDoiTacToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onStatusChangeMany }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useTrangThaiDoiTacStore, 'table-thiet-lap-de-xuat-vat-tu-trang-thai-doi-tac');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useTrangThaiDoiTacStore);
   const filters = useTrangThaiDoiTacStore((s) => s.filters);
   const setFilter = useTrangThaiDoiTacStore((s) => s.setFilter);
@@ -80,6 +82,7 @@ const TrangThaiDoiTacToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMa
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Wallet, Tags, Link2, Building2, User, Lock, Calendar } from 'lucide-react';
@@ -62,6 +63,7 @@ const ThuChiQuyToolbar: React.FC<Props> = ({
   bulkActions,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useThuChiQuyStore, 'table-thu-chi-quy');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useThuChiQuyStore);
   const filters = useThuChiQuyStore((s) => s.filters);
   const setFilter = useThuChiQuyStore((s) => s.setFilter);
@@ -273,6 +275,7 @@ const ThuChiQuyToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedIds.size}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

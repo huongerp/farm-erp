@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Building2, Bug, Download, Calendar } from 'lucide-react';
@@ -27,6 +28,8 @@ interface Props {
   loaiLoiOptions: Option[];
   selectedCount: number;
   canCreate?: boolean;
+  /** Storage key cho Saved Views — tab Vụ việc / Chi tiết lỗi dùng store khác nhau. */
+  viewsStorageKey?: string;
   onAdd?: () => void;
   /** Xoá các dòng đang chọn (chỉ tab Vụ việc). */
   onDeleteMany?: () => void;
@@ -42,6 +45,7 @@ const PakhToolbar: React.FC<Props> = ({
   loaiLoiOptions,
   selectedCount,
   canCreate = false,
+  viewsStorageKey = 'table-phan-anh-khach-hang',
   onAdd,
   onDeleteMany,
   onExport,
@@ -49,6 +53,7 @@ const PakhToolbar: React.FC<Props> = ({
   showBack = false,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useStore, viewsStorageKey);
   const searchTerm = useStore((s) => s.searchTerm);
   const commitSearchTerm = useStore((s) => s.commitSearchTerm);
   const filters = useStore((s) => s.filters);
@@ -202,6 +207,7 @@ const PakhToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

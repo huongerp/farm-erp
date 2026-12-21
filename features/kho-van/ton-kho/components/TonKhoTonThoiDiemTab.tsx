@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, Clock, FolderOpen, MapPin } from 'lucide-react';
@@ -105,6 +106,7 @@ function formatTrongKy(cell: PeriodCell | undefined): React.ReactNode {
 
 const TonKhoTonThoiDiemTab: React.FC = () => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useTonKhoTonThoiDiemStore, 'table-ton-kho-ton-thoi-diem');
   const defaultRange = useMemo(() => getDateRangeFromPreset('thisMonth'), []);
   const [dateFrom, setDateFrom] = useState(defaultRange.dateFrom);
   const [dateTo, setDateTo] = useState(defaultRange.dateTo);
@@ -563,6 +565,7 @@ const TonKhoTonThoiDiemTab: React.FC = () => {
     <div className="flex flex-col h-full min-h-0">
       <div className="flex-1 min-h-0 flex flex-col mt-1.5 md:rounded-xl md:border md:border-border md:bg-card md:shadow-sm overflow-hidden relative z-0">
         <TonKhoToolbar
+        {...savedViewProps}
           searchTerm={searchInput}
           onSearchChange={setSearchInput}
           columns={columns}

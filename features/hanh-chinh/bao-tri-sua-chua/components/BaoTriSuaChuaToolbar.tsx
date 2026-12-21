@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Wrench, Package, Download, MapPin, Tag, User, Calendar } from 'lucide-react';
@@ -46,6 +47,7 @@ const BaoTriSuaChuaToolbar: React.FC<Props> = ({
   extraBulkActions,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useBaoTriSuaChuaStore, 'table-bao-tri-sua-chua');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useBaoTriSuaChuaStore);
   const filters = useBaoTriSuaChuaStore((s) => s.filters);
   const setFilter = useBaoTriSuaChuaStore((s) => s.setFilter);
@@ -285,6 +287,7 @@ const BaoTriSuaChuaToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

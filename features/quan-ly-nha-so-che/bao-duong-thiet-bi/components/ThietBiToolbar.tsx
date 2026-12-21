@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Plus } from 'lucide-react';
@@ -16,6 +17,7 @@ interface Props {
 
 const ThietBiToolbar: React.FC<Props> = ({ selectedCount, onAdd, canUpdate, onSaoChep }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useThietBiStore, 'table-bao-duong-thiet-bi');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useThietBiStore);
   const clearSelection = useThietBiStore((s) => s.clearSelection);
   const columns = useThietBiStore((s) => s.columns);
@@ -50,6 +52,7 @@ const ThietBiToolbar: React.FC<Props> = ({ selectedCount, onAdd, canUpdate, onSa
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

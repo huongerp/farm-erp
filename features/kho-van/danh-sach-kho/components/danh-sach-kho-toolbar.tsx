@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Download, Upload, Tag, MapPin } from 'lucide-react';
@@ -37,6 +38,7 @@ const DanhSachKhoToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useKhoStore, 'table-danh-sach-kho-kho');
   const { data: branches = [] } = useBranches();
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useKhoStore);
   const filters = useKhoStore((s) => s.filters);
@@ -188,6 +190,7 @@ const DanhSachKhoToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       onStatusChangeMany={canUpdate ? onStatusChangeMany : undefined}

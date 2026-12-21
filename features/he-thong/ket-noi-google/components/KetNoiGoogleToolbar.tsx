@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
@@ -13,6 +14,7 @@ const DS_TINH_TRANG: TinhTrangKetNoi[] = ['hoat_dong', 'co_loi', 'hong', 'nghi_v
 /** Toolbar: tìm kiếm + lọc tình trạng. Không có Thêm mới — kết nối do chính nhân viên tạo trong dialog Xuất. */
 const KetNoiGoogleToolbar: React.FC<{ items: KetNoiGoogle[] }> = ({ items }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useKetNoiGoogleStore, 'table-ket-noi-google');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useKetNoiGoogleStore);
   const filters = useKetNoiGoogleStore((s) => s.filters);
   const setFilter = useKetNoiGoogleStore((s) => s.setFilter);
@@ -48,6 +50,7 @@ const KetNoiGoogleToolbar: React.FC<{ items: KetNoiGoogle[] }> = ({ items }) => 
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={0}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

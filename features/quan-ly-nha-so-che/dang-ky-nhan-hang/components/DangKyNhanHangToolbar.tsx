@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, Calendar, CircleDot, Download, PackageCheck, Plus, Printer } from 'lucide-react';
@@ -41,6 +42,7 @@ const DangKyNhanHangToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDangKyNhanHangStore, 'table-dang-ky-nhan-hang');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useDangKyNhanHangStore);
   const filters = useDangKyNhanHangStore((s) => s.filters);
   const setFilter = useDangKyNhanHangStore((s) => s.setFilter);
@@ -196,6 +198,7 @@ const DangKyNhanHangToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

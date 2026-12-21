@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Power, Tags } from 'lucide-react';
@@ -29,6 +30,7 @@ const HangMucThuChiToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useHangMucThuChiStore, 'table-thiet-lap-quy-hang-muc-thu-chi');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useHangMucThuChiStore);
   const filters = useHangMucThuChiStore((s) => s.filters);
   const setFilter = useHangMucThuChiStore((s) => s.setFilter);
@@ -122,6 +124,7 @@ const HangMucThuChiToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedIds.size}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

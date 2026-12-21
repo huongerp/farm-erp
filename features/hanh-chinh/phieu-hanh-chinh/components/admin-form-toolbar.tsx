@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Calendar, ListOrdered, User, Download } from 'lucide-react';
@@ -13,7 +14,7 @@ import { getAdminFormTypeOptions } from '../../thiet-lap-cong-luong/core/constan
 import { getAdminFormStatusLabel, ADMIN_FORM_STATUSES } from '../core/constants';
 import { useAdminFormFilterCounts } from '../hooks/use-admin-form-filter-counts';
 import type { AdminFormTomTat } from '../core/types';
-import type { AdminFormListFilters } from '../store/useAdminFormListStore';
+import { useAdminFormListStore, type AdminFormListFilters } from '../store/useAdminFormListStore';
 import { KY_CUSTOM, type KyLoc } from '../core/ky-loc';
 
 /** Nhãn từng mốc của chip Thời gian — id khớp core/ky-loc.ts#KY_PRESETS. */
@@ -80,6 +81,7 @@ const AdminFormToolbar: React.FC<Props> = ({
   bulkActions,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useAdminFormListStore, 'table-phieu-hanh-chinh-admin-form-managed');
   const { statusCounts, typeCounts, nguoiTaoCounts, nguoiGuiOptions } = useAdminFormFilterCounts(tomTat, filters, ky);
   const selectedCount = selectedIds.size;
   const nguoiTao = useMemo(() => filters.nguoiTao ?? [], [filters.nguoiTao]);
@@ -248,6 +250,7 @@ const AdminFormToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}

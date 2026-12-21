@@ -1,3 +1,5 @@
+import { useKhoBienThe } from '@/features/quan-ly-nha-so-che/kho-bien-the/KhoBienTheProvider';
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
@@ -27,6 +29,8 @@ const DanhMucToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const { key: bienTheKey } = useKhoBienThe();
+  const savedViewProps = useStoreSavedViews(useFarmDanhMucStore, `table-hang-hoa-phan-thuoc-farm-danh-muc-${bienTheKey}`);
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useFarmDanhMucStore);
   const clearSelection = useFarmDanhMucStore((s) => s.clearSelection);
   const columns = useFarmDanhMucStore((s) => s.columns);
@@ -64,6 +68,7 @@ const DanhMucToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

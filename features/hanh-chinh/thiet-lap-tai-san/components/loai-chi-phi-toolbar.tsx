@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, CircleDollarSign } from 'lucide-react';
@@ -20,6 +21,7 @@ interface Props {
 
 const LoaiChiPhiToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onStatusChangeMany, canCreate = true, canUpdate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useLoaiChiPhiStore, 'table-thiet-lap-tai-san-loai-chi-phi');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useLoaiChiPhiStore);
   const filters = useLoaiChiPhiStore((s) => s.filters);
   const setFilter = useLoaiChiPhiStore((s) => s.setFilter);
@@ -67,6 +69,7 @@ const LoaiChiPhiToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, o
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

@@ -1,3 +1,5 @@
+import { useKhoBienThe } from '@/features/quan-ly-nha-so-che/kho-bien-the/KhoBienTheProvider';
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Package } from 'lucide-react';
@@ -21,6 +23,8 @@ interface Props {
 
 const FarmTienDoMuaHangToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onStatusChangeMany, canCreate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const { key: bienTheKey } = useKhoBienThe();
+  const savedViewProps = useStoreSavedViews(useFarmTienDoMuaHangStore, `table-thiet-lap-de-xuat-mua-hang-farm-tien-do-mua-hang-${bienTheKey}`);
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useFarmTienDoMuaHangStore);
   const filters = useFarmTienDoMuaHangStore((s) => s.filters);
   const setFilter = useFarmTienDoMuaHangStore((s) => s.setFilter);
@@ -82,6 +86,7 @@ const FarmTienDoMuaHangToolbar: React.FC<Props> = ({ items = [], onAdd, onDelete
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

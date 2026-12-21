@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence } from 'framer-motion';
@@ -114,6 +115,7 @@ function taiSanToFormValues(a: TaiSan, overrideIdTrangThai?: string): TaiSanForm
 
 const CuaToiTab: React.FC = () => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDanhSachTaiSanStore, 'table-danh-muc-tai-san-danh-sach-tai-san');
   const { canCreate, canUpdate, canDelete } = useModulePermissionFromContext();
   const user = useAuthStore((s) => s.user);
   const confirm = useConfirmStore((s) => s.confirm);
@@ -453,6 +455,7 @@ const CuaToiTab: React.FC = () => {
           />
         ) : (
           <GenericToolbar
+      {...savedViewProps}
             selectedCount={0}
             searchTerm={searchInput}
             onSearchChange={setSearchInput}

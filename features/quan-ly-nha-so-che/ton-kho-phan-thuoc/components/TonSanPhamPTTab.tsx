@@ -1,3 +1,5 @@
+import { useKhoBienThe } from '@/features/quan-ly-nha-so-che/kho-bien-the/KhoBienTheProvider';
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -55,6 +57,8 @@ const so = (n: number) => (n !== 0 ? formatNumberVN(n) : '—');
 
 const TonSanPhamPTTab: React.FC = () => {
   const { t } = useTranslation();
+  const { key: bienTheKey } = useKhoBienThe();
+  const savedViewProps = useStoreSavedViews(useTonKhoPTByProductStore, `table-ton-kho-pt-${bienTheKey}`);
   const { data: khoList = [] } = useKhoList();
   const { data: danhMucCap2 = [] } = useFarmDanhMucCap2WithParent();
   const { data: hangHoaList = [] } = useFarmHangHoaList();
@@ -429,6 +433,7 @@ const TonSanPhamPTTab: React.FC = () => {
     <div className="flex flex-col h-full min-h-0">
       <div className="flex-1 min-h-0 flex flex-col mt-1.5 md:rounded-xl md:border md:border-border md:bg-card md:shadow-sm overflow-hidden relative z-0">
         <TonKhoToolbar
+        {...savedViewProps}
           searchTerm={searchInput}
           onSearchChange={setSearchInput}
           columns={columns}

@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Download, Upload, Tag, Layers } from 'lucide-react';
@@ -37,6 +38,7 @@ const DanhMucKeToanToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDanhMucKeToanStore, 'table-danh-muc-ke-toan');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useDanhMucKeToanStore);
   const filters = useDanhMucKeToanStore((s) => s.filters);
   const setFilter = useDanhMucKeToanStore((s) => s.setFilter);
@@ -188,6 +190,7 @@ const DanhMucKeToanToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       onStatusChangeMany={canUpdate ? onStatusChangeMany : undefined}

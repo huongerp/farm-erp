@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Calendar, ListOrdered } from 'lucide-react';
@@ -22,6 +23,7 @@ interface Props {
 
 const DiemCongTruToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, canCreate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDiemCongTruStore, 'table-diem-cong-tru');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useDiemCongTruStore);
   const filters = useDiemCongTruStore((s) => s.filters);
   const setFilter = useDiemCongTruStore((s) => s.setFilter);
@@ -106,6 +108,7 @@ const DiemCongTruToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, 
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

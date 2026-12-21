@@ -1,3 +1,5 @@
+import { useKhoBienThe } from '@/features/quan-ly-nha-so-che/kho-bien-the/KhoBienTheProvider';
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Warehouse, ArrowRightLeft, User, CheckCircle, Download, Upload, Layers, Calendar } from 'lucide-react';
@@ -60,6 +62,8 @@ const DanhSachToolbar: React.FC<Props> = ({
   const data = useMemo(() => (Array.isArray(dataProp) ? dataProp : []), [dataProp]);
   const khoList = useMemo(() => (Array.isArray(khoListProp) ? khoListProp : []), [khoListProp]);
   const { t } = useTranslation();
+  const { key: bienTheKey } = useKhoBienThe();
+  const savedViewProps = useStoreSavedViews(usePhieuKhoPTStore, `table-phieu-kho-phan-thuoc-phieu-kho-p-t-${bienTheKey}`);
   const searchTerm = usePhieuKhoPTStore((s) => s.searchTerm);
   const commitSearchTerm = usePhieuKhoPTStore((s) => s.commitSearchTerm);
   const filters = usePhieuKhoPTStore((s) => s.filters);
@@ -367,6 +371,7 @@ const DanhSachToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       bulkActions={bulkActions}

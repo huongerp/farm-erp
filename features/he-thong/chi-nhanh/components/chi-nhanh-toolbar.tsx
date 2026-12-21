@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag } from 'lucide-react';
@@ -21,6 +22,7 @@ interface Props {
 
 const BranchToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onStatusChangeMany, canCreate = true, canUpdate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useBranchStore, 'table-chi-nhanh-branch');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useBranchStore);
   const filters = useBranchStore((s) => s.filters);
   const setFilter = useBranchStore((s) => s.setFilter);
@@ -80,6 +82,7 @@ const BranchToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onSta
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

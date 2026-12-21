@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, ClipboardList, Plus, Tags } from 'lucide-react';
@@ -23,6 +24,7 @@ interface Props {
 
 const ChecklistBanGiaoToolbar: React.FC<Props> = ({ data, tenMau, selectedCount, onAdd, canCreate = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useChecklistBanGiaoStore, 'table-checklist-ban-giao');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useChecklistBanGiaoStore);
   const filters = useChecklistBanGiaoStore((s) => s.filters);
   const setFilter = useChecklistBanGiaoStore((s) => s.setFilter);
@@ -109,6 +111,7 @@ const ChecklistBanGiaoToolbar: React.FC<Props> = ({ data, tenMau, selectedCount,
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

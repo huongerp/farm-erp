@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Warehouse, User, UserCheck, Download, Calendar, CalendarClock } from 'lucide-react';
@@ -48,6 +49,7 @@ const PhieuDeXuatVatTuToolbar: React.FC<Props> = ({
   bulkActions,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(usePhieuDeXuatVatTuStore, 'table-phieu-de-xuat-vat-tu');
   const unweighted = chipCountsMode === 'unweighted';
   const searchTerm = usePhieuDeXuatVatTuStore((s) => s.searchTerm);
   const commitSearchTerm = usePhieuDeXuatVatTuStore((s) => s.commitSearchTerm);
@@ -461,6 +463,7 @@ const PhieuDeXuatVatTuToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

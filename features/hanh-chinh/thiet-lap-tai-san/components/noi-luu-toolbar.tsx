@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, MapPin } from 'lucide-react';
@@ -22,6 +23,7 @@ interface Props {
 
 const NoiLuuToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onStatusChangeMany, canCreate = true, canUpdate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useNoiLuuStore, 'table-thiet-lap-tai-san-noi-luu');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useNoiLuuStore);
   const filters = useNoiLuuStore((s) => s.filters);
   const setFilter = useNoiLuuStore((s) => s.setFilter);
@@ -119,6 +121,7 @@ const NoiLuuToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onSta
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

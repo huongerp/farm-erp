@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm, Controller, SubmitHandler, type Resolver } from 'react-hook-form';
@@ -41,6 +42,7 @@ interface DinhMucTonTabProps {
 
 const DinhMucTonTab: React.FC<DinhMucTonTabProps> = ({ onBack }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDinhMucTonStore, 'table-danh-sach-hang-hoa-dinh-muc-ton');
   const confirm = useConfirmStore((s) => s.confirm);
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useDinhMucTonStore);
   const searchTerm = useDinhMucTonStore((s) => s.searchTerm);
@@ -271,6 +273,7 @@ const DinhMucTonTab: React.FC<DinhMucTonTabProps> = ({ onBack }) => {
     <div className="flex flex-col h-full min-h-0">
       <div className="flex-1 min-h-0 flex flex-col mt-1.5 rounded-xl border border-border bg-card shadow-sm overflow-hidden relative z-0">
         <GenericToolbar
+      {...savedViewProps}
           selectedCount={selectedIds.size}
           onDeleteMany={selectedIds.size > 0 ? handleDeleteMany : undefined}
           searchTerm={searchInput}

@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, User, ListOrdered, List, LayoutGrid, GanttChart, Download, Upload } from 'lucide-react';
@@ -35,6 +36,7 @@ interface Props {
 
 const CongViecToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onExport, onImport, viewMode = 'list', onViewModeChange, hideViewMode, canCreate = true, canDelete = true, bulkActions }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useCongViecStore, 'table-cong-viec');
   const { data: employees = [] } = useEmployeesRefQuery();
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useCongViecStore);
   const filters = useCongViecStore((s) => s.filters);
@@ -231,6 +233,7 @@ const CongViecToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onE
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

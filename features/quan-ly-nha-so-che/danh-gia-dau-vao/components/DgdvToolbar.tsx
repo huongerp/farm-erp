@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Building2, Calendar, Download, Hash, ListOrdered, Plus, Settings, ToggleLeft, Upload, UserRound } from 'lucide-react';
@@ -50,6 +51,7 @@ const DgdvToolbar: React.FC<Props> = ({
   bulkActions,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDanhGiaDauVaoStore, 'table-danh-gia-dau-vao');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useDanhGiaDauVaoStore);
   const filters = useDanhGiaDauVaoStore((s) => s.filters);
   const setFilter = useDanhGiaDauVaoStore((s) => s.setFilter);
@@ -245,6 +247,7 @@ const DgdvToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       bulkActions={bulkActions}
       onDeleteMany={canDelete ? onDeleteMany : undefined}

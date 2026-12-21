@@ -1,3 +1,5 @@
+import { useKhoBienThe } from '@/features/quan-ly-nha-so-che/kho-bien-the/KhoBienTheProvider';
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileText, Warehouse, ArrowRightLeft, Tag, User, CheckCircle, Download, Calendar, Layers, FolderTree, Award } from 'lucide-react';
@@ -46,6 +48,8 @@ const ChiTietToolbar: React.FC<Props> = ({
 }) => {
   const unweighted = chipCountsMode === 'unweighted';
   const { t } = useTranslation();
+  const { key: bienTheKey } = useKhoBienThe();
+  const savedViewProps = useStoreSavedViews(useChiTietPhieuKhoPTStore, `table-phieu-kho-phan-thuoc-chi-tiet-phieu-kho-p-t-${bienTheKey}`);
   const { data: hangMucDangDung = [] } = useHangMucDangDung();
   const { data: danhMucCap2 = [] } = useFarmDanhMucCap2WithParent();
   const { data: hangHoaList = [] } = useFarmHangHoaList();
@@ -436,6 +440,7 @@ const ChiTietToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={0}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

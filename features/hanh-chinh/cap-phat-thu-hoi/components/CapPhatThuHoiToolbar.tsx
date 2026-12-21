@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Package, User, Upload, Download } from 'lucide-react';
@@ -35,6 +36,7 @@ const CapPhatThuHoiToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useCapPhatThuHoiStore, 'table-cap-phat-thu-hoi');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useCapPhatThuHoiStore);
   const filters = useCapPhatThuHoiStore((s) => s.filters);
   const setFilter = useCapPhatThuHoiStore((s) => s.setFilter);
@@ -153,6 +155,7 @@ const CapPhatThuHoiToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

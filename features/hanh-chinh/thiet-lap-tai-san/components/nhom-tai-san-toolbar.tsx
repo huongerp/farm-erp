@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Layers } from 'lucide-react';
@@ -21,6 +22,7 @@ interface Props {
 
 const NhomTaiSanToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onStatusChangeMany, canCreate = true, canUpdate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useNhomTaiSanStore, 'table-thiet-lap-tai-san-nhom-tai-san');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useNhomTaiSanStore);
   const filters = useNhomTaiSanStore((s) => s.filters);
   const setFilter = useNhomTaiSanStore((s) => s.setFilter);
@@ -68,6 +70,7 @@ const NhomTaiSanToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, o
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

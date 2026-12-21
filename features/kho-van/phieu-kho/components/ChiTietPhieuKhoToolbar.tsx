@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FileText, Warehouse, ArrowRightLeft, Tag, User, CheckCircle, Truck, Download, Barcode, Package, Calendar } from 'lucide-react';
@@ -47,6 +48,7 @@ const ChiTietPhieuKhoToolbar: React.FC<Props> = ({
 }) => {
   const unweighted = chipCountsMode === 'unweighted';
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useChiTietPhieuKhoStore, 'table-phieu-kho-chi-tiet-phieu-kho');
   const searchTerm = useChiTietPhieuKhoStore((s) => s.searchTerm);
   const commitSearchTerm = useChiTietPhieuKhoStore((s) => s.commitSearchTerm);
   const filters = useChiTietPhieuKhoStore((s) => s.filters);
@@ -447,6 +449,7 @@ const ChiTietPhieuKhoToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={0}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Package, Warehouse, History, AlertTriangle, FolderOpen } from 'lucide-react';
@@ -461,6 +462,7 @@ function ProductDetailDrawer({
 
 const TonKhoTheoSanPhamTab: React.FC = () => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useTonKhoByProductStore, 'table-ton-kho-theo-san-pham');
   const [detailProduct, setDetailProduct] = useState<RowProduct | null>(null);
   const searchTerm = useTonKhoByProductStore((s) => s.searchTerm);
   const commitSearchTerm = useTonKhoByProductStore((s) => s.commitSearchTerm);
@@ -704,6 +706,7 @@ const TonKhoTheoSanPhamTab: React.FC = () => {
     <div className="flex flex-col h-full min-h-0">
       <div className="flex-1 min-h-0 flex flex-col mt-1.5 md:rounded-xl md:border md:border-border md:bg-card md:shadow-sm overflow-hidden relative z-0">
         <TonKhoToolbar
+        {...savedViewProps}
           searchTerm={searchInput}
           onSearchChange={setSearchInput}
           columns={columns}

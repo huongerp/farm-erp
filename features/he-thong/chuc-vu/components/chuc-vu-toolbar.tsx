@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Download, Tag } from 'lucide-react';
@@ -26,6 +27,7 @@ const PositionToolbar: React.FC<Props> = ({
   canCreate = true, canUpdate = true, canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(usePositionStore, 'table-chuc-vu-position');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(usePositionStore);
   const filters = usePositionStore((s) => s.filters);
   const setFilter = usePositionStore((s) => s.setFilter);
@@ -101,6 +103,7 @@ const PositionToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
         selectedCount={selectedCount}
         searchTerm={searchInput}
         onSearchChange={setSearchInput}

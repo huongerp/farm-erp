@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Building2, Download, User, Calendar } from 'lucide-react';
@@ -43,6 +44,7 @@ const HopDongToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useHopDongStore, 'table-quan-ly-hop-dong-hop-dong');
   const searchTerm = useHopDongStore((s) => s.searchTerm);
   const commitSearchTerm = useHopDongStore((s) => s.commitSearchTerm);
   const filters = useHopDongStore((s) => s.filters);
@@ -274,6 +276,7 @@ const HopDongToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

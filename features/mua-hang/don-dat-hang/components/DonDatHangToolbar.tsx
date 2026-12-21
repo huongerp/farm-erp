@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Building2, Warehouse, User, Download, Calendar } from 'lucide-react';
@@ -50,6 +51,7 @@ const DonDatHangToolbar: React.FC<Props> = ({
   bulkActions,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDonDatHangStore, 'table-don-dat-hang');
   const unweighted = chipCountsMode === 'unweighted';
   const searchTerm = useDonDatHangStore((s) => s.searchTerm);
   const commitSearchTerm = useDonDatHangStore((s) => s.commitSearchTerm);
@@ -308,6 +310,7 @@ const DonDatHangToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

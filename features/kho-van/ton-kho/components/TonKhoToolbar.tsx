@@ -6,6 +6,7 @@ import Button from '../../../../components/ui/Button';
 import Tooltip from '../../../../components/ui/Tooltip';
 import type { ColumnConfig } from '../../../../store/createGenericStore';
 import type { FilterGroup } from '../../../../components/ui/MobileFilterSheet';
+import type { SavedView } from '../../../../lib/saved-views';
 
 interface TonKhoToolbarProps {
   searchTerm: string;
@@ -24,6 +25,11 @@ interface TonKhoToolbarProps {
   mobileFilterExtraCount?: number;
   /** Xuất (Excel): cùng pattern với GenericToolbar + DanhSachToolbar (desktop icon + mobile sheet). */
   onExport?: () => void;
+  savedViews?: readonly SavedView<unknown>[];
+  activeViewId?: string | null;
+  onApplyView?: (view: SavedView<unknown>) => void;
+  onSaveView?: (name: string) => void;
+  onDeleteView?: (id: string) => void;
 }
 
 /**
@@ -44,6 +50,11 @@ const TonKhoToolbar: React.FC<TonKhoToolbarProps> = ({
   mobileFilterExtra,
   mobileFilterExtraCount,
   onExport,
+  savedViews,
+  activeViewId,
+  onApplyView,
+  onSaveView,
+  onDeleteView,
 }) => {
   const { t } = useTranslation();
 
@@ -91,6 +102,11 @@ const TonKhoToolbar: React.FC<TonKhoToolbarProps> = ({
       onReorderColumns={onReorderColumns}
       onResetColumns={onResetColumns}
       onResetColumnWidths={onResetColumnWidths}
+      savedViews={savedViews}
+      activeViewId={activeViewId}
+      onApplyView={onApplyView}
+      onSaveView={onSaveView}
+      onDeleteView={onDeleteView}
     />
   );
 };

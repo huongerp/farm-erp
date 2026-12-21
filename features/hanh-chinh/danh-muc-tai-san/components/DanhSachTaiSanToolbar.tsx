@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import type { TaiSanTomTat } from '../services/danh-muc-tai-san-service';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +34,7 @@ interface Props {
 
 const DanhSachTaiSanToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onExport, onImport, canCreate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDanhSachTaiSanStore, 'table-danh-muc-tai-san-danh-sach-tai-san');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useDanhSachTaiSanStore);
   const filters = useDanhSachTaiSanStore((s) => s.filters);
   const setFilter = useDanhSachTaiSanStore((s) => s.setFilter);
@@ -157,6 +159,7 @@ const DanhSachTaiSanToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMan
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

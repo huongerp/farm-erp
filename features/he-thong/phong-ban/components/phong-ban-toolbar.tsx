@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Download, Upload, Tag, Building2 } from 'lucide-react';
@@ -31,6 +32,7 @@ const PhongBanToolbar: React.FC<Props> = ({
   canCreate = true, canUpdate = true, canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useDepartmentStore, 'table-phong-ban-department');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useDepartmentStore);
   const filters = useDepartmentStore((s) => s.filters);
   const setFilter = useDepartmentStore((s) => s.setFilter);
@@ -173,6 +175,7 @@ const PhongBanToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       onStatusChangeMany={canUpdate ? ((numStatus) => onStatusChangeMany(numStatus === 1 ? TRANG_THAI.DANG_DUNG : TRANG_THAI.NGUNG)) : undefined}

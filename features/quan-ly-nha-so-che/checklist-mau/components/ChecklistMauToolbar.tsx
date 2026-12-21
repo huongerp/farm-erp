@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
@@ -13,6 +14,7 @@ interface Props {
 
 const ChecklistMauToolbar: React.FC<Props> = ({ selectedCount, onAdd, canCreate }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useChecklistMauStore, 'table-checklist-mau');
   const { searchTerm, setSearchTerm, clearSelection, columns, toggleColumn, reorderColumns, resetColumns, resetColumnWidths } =
     useChecklistMauStore();
 
@@ -29,6 +31,7 @@ const ChecklistMauToolbar: React.FC<Props> = ({ selectedCount, onAdd, canCreate 
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}

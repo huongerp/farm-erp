@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import type { ThanhToanDoiTacTomTat } from '../services/thanh-toan-doi-tac-service';
 import { useTranslation } from 'react-i18next';
@@ -86,6 +87,7 @@ const ThanhToanDoiTacToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useThanhToanDoiTacStore, 'table-thanh-toan-doi-tac');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useThanhToanDoiTacStore);
   const filters = useThanhToanDoiTacStore((s) => s.filters);
   const setFilter = useThanhToanDoiTacStore((s) => s.setFilter);
@@ -306,6 +308,7 @@ const ThanhToanDoiTacToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       bulkActions={bulkActions}

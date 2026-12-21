@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapPin, Printer, Tags } from 'lucide-react';
@@ -33,6 +34,7 @@ const LichBaoDuongToolbar: React.FC<Props> = ({
   onPrint,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useLichStore, 'table-bao-duong-lich');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useLichStore);
   const clearSelection = useLichStore((s) => s.clearSelection);
   const columns = useLichStore((s) => s.columns);
@@ -122,6 +124,7 @@ const LichBaoDuongToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

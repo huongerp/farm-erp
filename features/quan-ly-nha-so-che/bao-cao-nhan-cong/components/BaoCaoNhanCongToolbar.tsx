@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import type { BaoCaoNhanCongTomTat } from '../services/bao-cao-nhan-cong-service';
 import { useTranslation } from 'react-i18next';
@@ -57,6 +58,7 @@ const BaoCaoNhanCongToolbar: React.FC<Props> = ({
   onCaiDat,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useBaoCaoNhanCongStore, 'table-bao-cao-nhan-cong');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useBaoCaoNhanCongStore);
   const filters = useBaoCaoNhanCongStore((s) => s.filters);
   const setFilter = useBaoCaoNhanCongStore((s) => s.setFilter);
@@ -277,6 +279,7 @@ const BaoCaoNhanCongToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       bulkActions={bulkActions}
       onDeleteMany={canDelete ? onDeleteMany : undefined}

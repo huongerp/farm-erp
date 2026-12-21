@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Warehouse, ArrowRightLeft, User, CheckCircle, Truck, Download, Calendar } from 'lucide-react';
@@ -77,6 +78,7 @@ const PhieuKhoToolbar: React.FC<Props> = ({
   const data = useMemo(() => (Array.isArray(dataProp) ? dataProp : []), [dataProp]);
   const khoList = useMemo(() => (Array.isArray(khoListProp) ? khoListProp : []), [khoListProp]);
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(usePhieuKhoStore, 'table-phieu-kho');
   const searchTerm = usePhieuKhoStore((s) => s.searchTerm);
   const commitSearchTerm = usePhieuKhoStore((s) => s.commitSearchTerm);
   const filters = usePhieuKhoStore((s) => s.filters);
@@ -452,6 +454,7 @@ const PhieuKhoToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       bulkActions={bulkActions}

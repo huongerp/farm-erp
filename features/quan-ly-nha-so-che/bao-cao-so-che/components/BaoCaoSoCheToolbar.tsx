@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import type { BaoCaoSoCheTomTat } from '../services/bao-cao-so-che-service';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +57,7 @@ const BaoCaoSoCheToolbar: React.FC<Props> = ({
   bulkActions,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useBaoCaoSoCheStore, 'table-bao-cao-so-che');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useBaoCaoSoCheStore);
   const filters = useBaoCaoSoCheStore((s) => s.filters);
   const setFilter = useBaoCaoSoCheStore((s) => s.setFilter);
@@ -276,6 +278,7 @@ const BaoCaoSoCheToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       bulkActions={bulkActions}
       onDeleteMany={canDelete ? onDeleteMany : undefined}

@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Building2, MapPin, FileText, Download, User, Calendar } from 'lucide-react';
@@ -42,6 +43,7 @@ const ThanhToanToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useThanhToanStore, 'table-quan-ly-hop-dong-thanh-toan');
   const searchTerm = useThanhToanStore((s) => s.searchTerm);
   const commitSearchTerm = useThanhToanStore((s) => s.commitSearchTerm);
   const filters = useThanhToanStore((s) => s.filters);
@@ -312,6 +314,7 @@ const ThanhToanToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

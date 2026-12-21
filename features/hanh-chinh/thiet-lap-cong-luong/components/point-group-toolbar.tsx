@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, ListOrdered } from 'lucide-react';
@@ -23,6 +24,7 @@ interface Props {
 
 const PayrollPointGroupToolbar: React.FC<Props> = ({ items = [], onAdd, onDeleteMany, onStatusChangeMany, canCreate = true, canUpdate = true, canDelete = true }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(usePayrollPointGroupStore, 'table-thiet-lap-cong-luong-payroll-point-group');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(usePayrollPointGroupStore);
   const filters = usePayrollPointGroupStore((s) => s.filters);
   const setFilter = usePayrollPointGroupStore((s) => s.setFilter);
@@ -124,6 +126,7 @@ const PayrollPointGroupToolbar: React.FC<Props> = ({ items = [], onAdd, onDelete
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

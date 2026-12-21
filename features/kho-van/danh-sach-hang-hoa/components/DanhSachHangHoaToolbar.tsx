@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useCallback, useMemo } from 'react';
 import type { HangHoaTomTat } from '../services/hang-hoa-service';
 import { useTranslation } from 'react-i18next';
@@ -51,6 +52,7 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useHangHoaStore, 'table-danh-sach-hang-hoa');
   const { data: danhMucList = [] } = useDanhMucHangHoaList();
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useHangHoaStore);
   const filters = useHangHoaStore((s) => s.filters);
@@ -330,6 +332,7 @@ const DanhSachHangHoaToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       bulkActions={
         onPrintQrMany || (canUpdate && onGanDmKeToanMany) ? (

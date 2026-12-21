@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, User, Calendar } from 'lucide-react';
@@ -29,6 +30,7 @@ const KiemKeTaiSanToolbar: React.FC<Props> = ({
   canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useKiemKeTaiSanStore, 'table-kiem-ke-tai-san');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useKiemKeTaiSanStore);
   const filters = useKiemKeTaiSanStore((s) => s.filters);
   const setFilter = useKiemKeTaiSanStore((s) => s.setFilter);
@@ -110,6 +112,7 @@ const KiemKeTaiSanToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

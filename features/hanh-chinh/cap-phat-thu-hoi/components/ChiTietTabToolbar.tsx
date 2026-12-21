@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
@@ -15,6 +16,7 @@ interface Props {
 
 const ChiTietTabToolbar: React.FC<Props> = ({ data, onBack }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useChiTietTabStore, 'table-cap-phat-thu-hoi-chi-tiet-tab');
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useChiTietTabStore);
   const filters = useChiTietTabStore((s) => s.filters);
   const setFilter = useChiTietTabStore((s) => s.setFilter);
@@ -72,6 +74,7 @@ const ChiTietTabToolbar: React.FC<Props> = ({ data, onBack }) => {
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={0}
       searchTerm={searchInput}
       onSearchChange={setSearchInput}

@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import i18n from '../lib/i18n';
 import { useListPrefsStore, type TableDensity } from '../lib/list-prefs';
 import { createViewId, loadViews, saveViews, type SavedView } from '../lib/saved-views';
-import type { ColumnConfig, SortState } from '../store/createGenericStore';
+import type { ColumnConfig, GenericState, SortState } from '../store/createGenericStore';
 
 interface UseSavedViewsControllerOptions<TFilters> {
   storageKey: string;
@@ -91,4 +91,50 @@ export function useSavedViewsController<TFilters>({
   );
 
   return { views, activeViewId, onApplyView, onSaveView, onDeleteView };
+}
+
+
+type StoreHook<TFilters> = {
+  <U>(selector: (state: GenericState<TFilters>) => U): U;
+};
+
+/**
+ * Nối Saved Views với một store `createGenericStore` sẵn có: chỉ cần truyền
+ * hook store và storageKey của module, trải kết quả vào `GenericToolbar`.
+ */
+export function useStoreSavedViews<TFilters>(
+  useStore: StoreHook<TFilters>,
+  storageKey: string
+) {
+  const filters = useStore((s) => s.filters);
+  const sort = useStore((s) => s.sort);
+  const columns = useStore((s) => s.columns);
+  const searchTerm = useStore((s) => s.searchTerm);
+  const applyView = useStore((s) => s.applyView);
+  const density = useListPrefsStore((s) => s.density);
+
+  const { views, activeViewId, onApplyView, onSaveView, onDeleteView } =
+    useSavedViewsController<TFilters>({
+      storageKey,
+      filters,
+      sort,
+      columns,
+      density,
+      searchTerm,
+      applyView: (view) =>
+        applyView({
+          filters: view.filters,
+          searchTerm: view.searchTerm,
+          sort: view.sort,
+          columns: view.columns,
+        }),
+    });
+
+  return {
+    savedViews: views as readonly SavedView<unknown>[],
+    activeViewId,
+    onApplyView: (view: SavedView<unknown>) => onApplyView(view as SavedView<TFilters>),
+    onSaveView,
+    onDeleteView,
+  };
 }

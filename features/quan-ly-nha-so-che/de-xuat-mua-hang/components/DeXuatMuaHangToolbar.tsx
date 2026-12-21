@@ -1,3 +1,5 @@
+import { useKhoBienThe } from '@/features/quan-ly-nha-so-che/kho-bien-the/KhoBienTheProvider';
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Tag, Warehouse, User, UserCheck, Download, Calendar, CalendarClock } from 'lucide-react';
@@ -48,6 +50,8 @@ const DeXuatMuaHangToolbar: React.FC<Props> = ({
   bulkActions,
 }) => {
   const { t } = useTranslation();
+  const { key: bienTheKey } = useKhoBienThe();
+  const savedViewProps = useStoreSavedViews(useDeXuatMuaHangStore, `table-de-xuat-mua-hang-${bienTheKey}`);
   const unweighted = chipCountsMode === 'unweighted';
   const searchTerm = useDeXuatMuaHangStore((s) => s.searchTerm);
   const commitSearchTerm = useDeXuatMuaHangStore((s) => s.commitSearchTerm);
@@ -461,6 +465,7 @@ const DeXuatMuaHangToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       onDeleteMany={canDelete ? onDeleteMany : undefined}
       searchTerm={searchInput}

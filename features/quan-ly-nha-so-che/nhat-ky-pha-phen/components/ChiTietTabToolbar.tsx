@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, Calendar, CalendarDays, Download } from 'lucide-react';
@@ -21,6 +22,7 @@ interface Props {
 /** Tab Chi tiết chỉ xem: lọc năm / tháng / NSC + Xuất. Chip không kèm số đếm (tóm tắt đếm theo phiếu, không theo lần pha). */
 const ChiTietTabToolbar: React.FC<Props> = ({ data, branches, selectedCount, onExport }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useNhatKyPhaPhenChiTietStore, 'table-nhat-ky-pha-phen-chi-tiet');
   const filters = useNhatKyPhaPhenChiTietStore((s) => s.filters);
   const setFilter = useNhatKyPhaPhenChiTietStore((s) => s.setFilter);
   const datKhoang = (tu: string, den: string) => {
@@ -97,6 +99,7 @@ const ChiTietTabToolbar: React.FC<Props> = ({ data, branches, selectedCount, onE
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm=""
       onSearchChange={() => undefined}

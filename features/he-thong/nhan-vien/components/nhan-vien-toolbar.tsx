@@ -1,4 +1,5 @@
 
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Download, Upload, Building2, Briefcase, Tag, Pencil } from 'lucide-react';
@@ -39,6 +40,7 @@ const EmployeeToolbar: React.FC<Props> = ({
     canCreate = true, canUpdate = true, canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useEmployeeStore, 'table-nhan-vien-employee');
   const searchTerm = useEmployeeStore((s) => s.searchTerm);
   const commitSearchTerm = useEmployeeStore((s) => s.commitSearchTerm);
   const filters = useEmployeeStore((s) => s.filters);
@@ -205,6 +207,7 @@ const EmployeeToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
         selectedCount={selectedIds.size}
         searchTerm={searchInput}
         onSearchChange={setSearchInput}

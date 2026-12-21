@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Download, Tag } from 'lucide-react';
@@ -26,6 +27,7 @@ const JobLevelToolbar: React.FC<Props> = ({
   canCreate = true, canUpdate = true, canDelete = true,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useJobLevelStore, 'table-cap-bac-job-level');
   const { searchInput, setSearchInput } = useGenericToolbarSearch(useJobLevelStore);
   const filters = useJobLevelStore((s) => s.filters);
   const setFilter = useJobLevelStore((s) => s.setFilter);
@@ -101,6 +103,7 @@ const JobLevelToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
         selectedCount={selectedCount}
         searchTerm={searchInput}
         onSearchChange={setSearchInput}

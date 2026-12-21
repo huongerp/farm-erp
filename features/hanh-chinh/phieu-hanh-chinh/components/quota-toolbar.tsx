@@ -1,3 +1,4 @@
+import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calendar, ListOrdered, User } from 'lucide-react';
@@ -7,7 +8,7 @@ import FilterChipSingleSelect from '../../../../components/shared/FilterChipSing
 import type { ColumnConfig } from '../../../../store/createGenericStore';
 import { getAdminFormTypeOptions } from '../../thiet-lap-cong-luong/core/constants';
 import type { AdminFormQuotaRow } from '../core/types';
-import type { AdminFormQuotaFilters } from '../store/useAdminFormQuotaStore';
+import { useAdminFormQuotaStore, type AdminFormQuotaFilters } from '../store/useAdminFormQuotaStore';
 
 interface Props {
   /** Danh sách dòng quota để đếm count theo loại phiếu. */
@@ -51,6 +52,7 @@ const AdminFormQuotaToolbar: React.FC<Props> = ({
   currentUserId,
 }) => {
   const { t } = useTranslation();
+  const savedViewProps = useStoreSavedViews(useAdminFormQuotaStore, 'table-phieu-hanh-chinh-admin-form-quota');
   const selectedCount = selectedIds.size;
   const dangXemNguoiKhac = !!personOptions && nguoiDangXem !== currentUserId;
   const activeFilterCount = filters.type.length + (dangXemNguoiKhac ? 1 : 0);
@@ -129,6 +131,7 @@ const AdminFormQuotaToolbar: React.FC<Props> = ({
 
   return (
     <GenericToolbar
+      {...savedViewProps}
       selectedCount={selectedCount}
       searchTerm={searchTerm}
       onSearchChange={setSearchTerm}
