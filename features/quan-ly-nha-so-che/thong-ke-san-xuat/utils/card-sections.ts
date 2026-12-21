@@ -67,9 +67,6 @@ export function buildRowSections(row: ThongKeSanXuatRow): CardSection[] {
   const bcsc = row.bcsc;
   const dbdt = row.dbdt;
 
-  const kDinhBienTone: MetricTone =
-    s?.kDinhBien == null ? 'default' : s.kDinhBien >= 5 ? 'positive' : s.kDinhBien >= 3 ? 'default' : 'warning';
-
   const nhanCong: CardSection = {
     id: 'nhanCong',
     titleKey: 'thongKeSanXuat.table.groupNhanCong',
@@ -79,7 +76,6 @@ export function buildRowSections(row: ThongKeSanXuatRow): CardSection[] {
       m('cnTangCa', s ? n(s.cnTangCa) : DASH),
       m('congQD', s ? n(s.tongCongQuyDoi, 1) : DASH, 'strong'),
       m('cnDinhBien', s ? n(s.cnDinhBien) : DASH, s && s.cnDinhBien > 0 ? 'warning' : 'default'),
-      m('kDinhBien', s?.kDinhBien != null ? n(s.kDinhBien, 2) : DASH, kDinhBienTone),
       s && s.tongGioTangCaTich > 0
         ? m('gioTangCa', n(s.tongGioTangCaTich, 1), 'orange')
         : m('gioTangCa', s ? '0' : DASH),

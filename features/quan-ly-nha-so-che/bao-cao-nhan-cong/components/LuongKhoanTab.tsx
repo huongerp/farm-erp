@@ -44,7 +44,7 @@ const LuongKhoanTab: React.FC = () => {
   const thangParam = searchParams.get('thang');
   const cheDo: CheDo = searchParams.get(PARAM_XEM) === 'nguoi' ? 'nguoi' : 'ngay';
   const ngayParam = searchParams.get(PARAM_NGAY);
-  const ngay = cheDo === 'nguoi' && laNgayYmdHopLe(ngayParam) ? ngayParam : null;
+  const ngay = laNgayYmdHopLe(ngayParam) ? ngayParam : null;
   const xemNgay = ngay != null;
   const thang = ngay ? ngay.slice(0, 7) : thangParam && /^\d{4}-\d{2}$/.test(thangParam) ? thangParam : thangHienTai();
   const { options, scope, isLoading: dangTaiNha } = useNhaSoCheTrongPhamVi();
@@ -148,18 +148,20 @@ const LuongKhoanTab: React.FC = () => {
               )}
             </div>
           ))}
-          <div className="rounded-xl border bg-muted/60 p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold">{t('baoCaoNhanCong.khoan.tongThang')}</span>
-              <span className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatNumberVN(kq.tong.tongTien)}</span>
+          {!xemNgay && (
+            <div className="rounded-xl border bg-muted/60 p-3.5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold">{t('baoCaoNhanCong.khoan.tongThang')}</span>
+                <span className="text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatNumberVN(kq.tong.tongTien)}</span>
+              </div>
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                {o(t('baoCaoNhanCong.khoan.colSlSoChe'), fmt2(kq.tong.slSoChe))}
+                {o(t('baoCaoNhanCong.khoan.colNguoiNgay'), String(kq.tong.nguoiNgay))}
+                {o(t('baoCaoNhanCong.khoan.colTongGio'), fmt2(kq.tong.tongGio))}
+                {o(t('baoCaoNhanCong.khoan.colTb'), kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio))}
+              </div>
             </div>
-            <div className="mt-2.5 grid grid-cols-2 gap-2">
-              {o(t('baoCaoNhanCong.khoan.colSlSoChe'), fmt2(kq.tong.slSoChe))}
-              {o(t('baoCaoNhanCong.khoan.colNguoiNgay'), String(kq.tong.nguoiNgay))}
-              {o(t('baoCaoNhanCong.khoan.colTongGio'), fmt2(kq.tong.tongGio))}
-              {o(t('baoCaoNhanCong.khoan.colTb'), kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio))}
-            </div>
-          </div>
+          )}
         </div>
       );
     }
@@ -206,32 +208,34 @@ const LuongKhoanTab: React.FC = () => {
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr className="bg-muted/60 font-semibold">
-              <td className="px-3 py-2 sticky left-0 z-[1] bg-muted whitespace-nowrap">{t('baoCaoNhanCong.khoan.tongThang')}</td>
-              <td className={td}>{fmt2(kq.tong.slSoChe)}</td>
-              <td className={td} title={t('baoCaoNhanCong.khoan.colNguoiNgay')}>
-                {kq.tong.nguoiNgay}
-              </td>
-              <td className={td}>{fmt2(kq.tong.tongGio)}</td>
-              {kq.cotPhamCap.map((c) => (
-                <td key={c.khoa} className={td}>
-                  {tien(kq.tong.tienTheoPhamCap[c.khoa] ?? 0)}
+          {!xemNgay && (
+            <tfoot>
+              <tr className="bg-muted/60 font-semibold">
+                <td className="px-3 py-2 sticky left-0 z-[1] bg-muted whitespace-nowrap">{t('baoCaoNhanCong.khoan.tongThang')}</td>
+                <td className={td}>{fmt2(kq.tong.slSoChe)}</td>
+                <td className={td} title={t('baoCaoNhanCong.khoan.colNguoiNgay')}>
+                  {kq.tong.nguoiNgay}
                 </td>
-              ))}
-              <td className={cn(td, 'text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(kq.tong.tongTien)}</td>
-              <td className={td} title={t('baoCaoNhanCong.khoan.tbThangHint')}>
-                {kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio)}
-              </td>
-            </tr>
-          </tfoot>
+                <td className={td}>{fmt2(kq.tong.tongGio)}</td>
+                {kq.cotPhamCap.map((c) => (
+                  <td key={c.khoa} className={td}>
+                    {tien(kq.tong.tienTheoPhamCap[c.khoa] ?? 0)}
+                  </td>
+                ))}
+                <td className={cn(td, 'text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(kq.tong.tongTien)}</td>
+                <td className={td} title={t('baoCaoNhanCong.khoan.tbThangHint')}>
+                  {kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio)}
+                </td>
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
     );
   };
 
   const renderTheoNguoi = () => {
-    if (kq.nguoi.length === 0) return <EmptyState title={t('baoCaoNhanCong.khoan.chuaCoNguoi')} />;
+    if (kq.nguoi.length === 0) return <EmptyState title={t(xemNgay ? 'baoCaoNhanCong.khoan.ngayChuaCoNguoi' : 'baoCaoNhanCong.khoan.chuaCoNguoi')} />;
     return <LuongKhoanTheoNguoiBang kq={kq} isMobile={isMobile} isFetching={bang.isFetching} xemNgay={xemNgay} onChonNgay={moXemNgay} />;
   };
 
@@ -239,7 +243,7 @@ const LuongKhoanTab: React.FC = () => {
     if (isLoading) return <LoadingSpinnerWithText text={t('baoCaoNhanCong.loading')} className="py-10" />;
     if (options.length === 0) return <EmptyState title={t('baoCaoNhanCong.khoan.chuaCoNhaSoChe')} />;
     if (bang.isError) return <ErrorState onRetry={bang.refetch} />;
-    if (kq.ngay.length === 0) return <EmptyState title={t('baoCaoNhanCong.khoan.thangTrong')} />;
+    if (kq.ngay.length === 0) return <EmptyState title={t(xemNgay ? 'baoCaoNhanCong.khoan.ngayTrong' : 'baoCaoNhanCong.khoan.thangTrong')} />;
     return cheDo === 'nguoi' ? renderTheoNguoi() : renderTheoNgay();
   };
 
@@ -270,10 +274,26 @@ const LuongKhoanTab: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={chon}
-                  onClick={() => {
-                    if (k === cheDo) return;
-                    datParams(k === 'nguoi' ? { [PARAM_XEM]: 'nguoi', [PARAM_NGAY]: null, thang } : { [PARAM_XEM]: null, [PARAM_NGAY]: null, thang });
-                  }}
+                  onClick={() => k !== cheDo && datParam(PARAM_XEM, k === 'nguoi' ? 'nguoi' : null)}
+                  className={cn('rounded-md px-3 text-sm font-medium', chon ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                >
+                  {nhan}
+                </button>
+              );
+            })}
+          </div>
+          <div className="inline-flex h-9 rounded-lg border border-border/60 bg-muted/40 p-0.5" role="group" aria-label={t('baoCaoNhanCong.khoan.kyXem')}>
+            {([
+              ['thang', t('baoCaoNhanCong.khoan.xemCaThang')],
+              ['ngay', t('baoCaoNhanCong.khoan.chonNgay')],
+            ] as const).map(([k, nhan]) => {
+              const chon = (k === 'ngay') === xemNgay;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={chon}
+                  onClick={() => (k === 'ngay' ? !xemNgay && moXemNgay() : xemNgay && datParams({ [PARAM_NGAY]: null, thang }))}
                   className={cn('rounded-md px-3 text-sm font-medium', chon ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}
                 >
                   {nhan}
@@ -282,7 +302,7 @@ const LuongKhoanTab: React.FC = () => {
             })}
           </div>
           <div className="relative w-full sm:w-[160px]">
-            <Calendar className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Calendar aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             {xemNgay ? (
               <input
                 type="date"
@@ -301,28 +321,6 @@ const LuongKhoanTab: React.FC = () => {
               />
             )}
           </div>
-          {cheDo === 'nguoi' && (
-            <div className="inline-flex h-9 rounded-lg border border-border/60 bg-muted/40 p-0.5" role="tablist" aria-label={t('baoCaoNhanCong.khoan.cheDoXem')}>
-              {([
-                ['thang', t('baoCaoNhanCong.vuot.xemThang')],
-                ['ngay', t('baoCaoNhanCong.vuot.xemNgay')],
-              ] as const).map(([k, nhan]) => {
-                const chon = (k === 'ngay') === xemNgay;
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    role="tab"
-                    aria-selected={chon}
-                    onClick={() => (k === 'ngay' ? !xemNgay && moXemNgay() : xemNgay && datParams({ [PARAM_NGAY]: null, thang }))}
-                    className={cn('rounded-md px-3 text-sm font-medium', chon ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground')}
-                  >
-                    {nhan}
-                  </button>
-                );
-              })}
-            </div>
-          )}
           {options.length > 0 && (
             <div className="w-full sm:w-64">
               <Select options={options} value={idChiNhanh} onChange={(e) => datParam('cn', e.target.value)} aria-label={t('baoCaoNhanCong.khoan.nhaSoChe')} />

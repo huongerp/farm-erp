@@ -126,10 +126,16 @@ export function useNhomLuongViTri(): (viTri: string | null | undefined) => NhomL
   return useMemo(() => phanLoaiNhomLuong(data ?? []), [data]);
 }
 
-/** Phiếu (kèm tên từng người) của một nhà sơ chế trong tháng "yyyy-mm". */
-export function usePhieuThangThuongVuot(idChiNhanh: string, thang: string, scope: { viewAll: boolean; allowedBranchIds: string[] }, enabled: boolean) {
+/** Phiếu (kèm tên từng người) của một nhà sơ chế trong tháng "yyyy-mm" hoặc của riêng ngày đã chọn. */
+export function usePhieuThangThuongVuot(
+  idChiNhanh: string,
+  thang: string,
+  scope: { viewAll: boolean; allowedBranchIds: string[] },
+  enabled: boolean,
+  ngay?: string
+) {
   return useQuery({
-    queryKey: [...QUERY_KEY_THUONG_VUOT, 'phieu', idChiNhanh, thang, scope.viewAll, scope.allowedBranchIds],
+    queryKey: [...QUERY_KEY_THUONG_VUOT, 'phieu', idChiNhanh, ngay ?? thang, scope.viewAll, scope.allowedBranchIds],
     queryFn: () =>
       fetchBaoCaoNhanCongKemNvForListQuery({
         page: 1,
@@ -138,7 +144,9 @@ export function usePhieuThangThuongVuot(idChiNhanh: string, thang: string, scope
         viewAll: scope.viewAll,
         allowedBranchIds: scope.allowedBranchIds,
         nam: [],
-        thang: [thang],
+        thang: ngay ? [] : [thang],
+        ngayFrom: ngay,
+        ngayTo: ngay,
         trangThai: [],
         idChiNhanh: [idChiNhanh],
         sortColumn: 'ngay',

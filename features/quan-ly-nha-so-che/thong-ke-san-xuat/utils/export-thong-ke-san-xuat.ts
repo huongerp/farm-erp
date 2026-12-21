@@ -43,7 +43,6 @@ const DAILY_COL_HEADERS = [
   'CN TC',
   'Công QĐ',
   'CN KSX',
-  'CN K ĐB',
   'Giờ TC',
   'Buồng TH',
   'Buồng SC',
@@ -139,7 +138,6 @@ function mapDailyDetailCells(row: ThongKeSanXuatRow): string[] {
     s ? fmtInt(s.cnTangCa) : '—',
     s ? fmt1(s.tongCongQuyDoi) : '—',
     s ? fmtInt(s.cnDinhBien) : '—',
-    s?.kDinhBien != null ? fmt1(s.kDinhBien) : '—',
     s ? (s.tongGioTangCaTich > 0 ? fmt1(s.tongGioTangCaTich) : '0') : '—',
     bcsc ? fmtInt(bcsc.tong_buong_thu_hoach) : '—',
     bcsc ? fmtInt(bcsc.tong_buong_so_che) : '—',
@@ -178,7 +176,6 @@ function buildSummarySection(s: ThongKeSanXuatSummary): string {
     ['Tổng công quy đổi', `${fmt1(s.tongCongQuyDoi)} (TB ${fmt1(s.tbCongQuyDoiNgay)}/ngày)`],
     ['Giờ tăng ca tích lũy', `${fmt1(s.tongGioTangCaTich)}h (TB ${fmt1(s.tbGioTangCaNgay)}h/ngày)`],
     ['TB nhân sự định biên / ngày', fmt1(s.tbCnDinhBien)],
-    ['TB hệ số K định biên', fmt1(s.tbKDinhBien)],
     ['Tổng buồng sơ chế', fmtInt(s.tongBuongSoChe)],
     ['Tổng thùng đóng gói thực tế', fmtInt(s.tongSoThungTT)],
   ];
@@ -400,7 +397,7 @@ function buildDailyDetailSection(rows: ThongKeSanXuatRow[]): string {
   if (rows.length === 0) return '';
   const groupRow = [
     ...DAILY_COL_HEADERS.slice(0, 3).map((h) => `<th rowspan="2" style="${thDailyL}">${h}</th>`),
-    `<th colspan="7" style="${thDaily};background:#eff6ff;color:#1d4ed8">${DAILY_GROUP_HEADERS[0]}</th>`,
+    `<th colspan="6" style="${thDaily};background:#eff6ff;color:#1d4ed8">${DAILY_GROUP_HEADERS[0]}</th>`,
     `<th colspan="9" style="${thDaily};background:#f0f9ff;color:#0369a1">${DAILY_GROUP_HEADERS[1]}</th>`,
     `<th colspan="7" style="${thDaily};background:#eef2ff;color:#4338ca">${DAILY_GROUP_HEADERS[2]}</th>`,
   ].join('');
@@ -473,16 +470,16 @@ function appendDailyDetailXlsx(
   groupRow[1] = DAILY_COL_HEADERS[1];
   groupRow[2] = DAILY_COL_HEADERS[2];
   groupRow[3] = DAILY_GROUP_HEADERS[0];
-  groupRow[10] = DAILY_GROUP_HEADERS[1];
-  groupRow[19] = DAILY_GROUP_HEADERS[2];
+  groupRow[9] = DAILY_GROUP_HEADERS[1];
+  groupRow[18] = DAILY_GROUP_HEADERS[2];
   sheetRows.push(groupRow);
 
   merges.push({ s: { r: groupRowIdx, c: 0 }, e: { r: groupRowIdx + 1, c: 0 } });
   merges.push({ s: { r: groupRowIdx, c: 1 }, e: { r: groupRowIdx + 1, c: 1 } });
   merges.push({ s: { r: groupRowIdx, c: 2 }, e: { r: groupRowIdx + 1, c: 2 } });
-  merges.push({ s: { r: groupRowIdx, c: 3 }, e: { r: groupRowIdx, c: 9 } });
-  merges.push({ s: { r: groupRowIdx, c: 10 }, e: { r: groupRowIdx, c: 18 } });
-  merges.push({ s: { r: groupRowIdx, c: 19 }, e: { r: groupRowIdx, c: 25 } });
+  merges.push({ s: { r: groupRowIdx, c: 3 }, e: { r: groupRowIdx, c: 8 } });
+  merges.push({ s: { r: groupRowIdx, c: 9 }, e: { r: groupRowIdx, c: 17 } });
+  merges.push({ s: { r: groupRowIdx, c: 18 }, e: { r: groupRowIdx, c: 24 } });
 
   const subRowIdx = sheetRows.length;
   sheetRows.push([...DAILY_COL_HEADERS]);

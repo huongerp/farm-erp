@@ -23,7 +23,7 @@ const metric = (row: ThongKeSanXuatRow, section: string, id: string) =>
 describe('buildRowSections', () => {
   it('hàng chưa có báo cáo nào: mọi chỉ số là "—", 3 nhóm đủ chỗ', () => {
     const sections = buildRowSections(rowTrong);
-    expect(sections.map((s) => s.metrics.length)).toEqual([7, 8, 7]);
+    expect(sections.map((s) => s.metrics.length)).toEqual([6, 8, 7]);
     for (const s of sections) {
       for (const x of s.metrics) expect(x.value).toBe('—');
     }
@@ -34,13 +34,12 @@ describe('buildRowSections', () => {
     expect(metric(row, 'dongThung', 'canBqBuong').value).toBe('12.500');
   });
 
-  it('tông màu: K định biên, giờ tăng ca, tiền thưởng', () => {
+  it('tông màu: CN định biên, giờ tăng ca, tiền thưởng', () => {
     const row = {
       ...rowTrong,
-      bcncSnapshot: { cnDinhBien: 2, kDinhBien: 2.5, tongGioTangCaTich: 4, tongCongQuyDoi: 10 },
+      bcncSnapshot: { cnDinhBien: 2, tongGioTangCaTich: 4, tongCongQuyDoi: 10 },
       kpiSnapshot: { rows: [], tongTienThuong: -60000, tongThuongQl: 10000, tongThuongNet: -50000 },
     } as unknown as ThongKeSanXuatRow;
-    expect(metric(row, 'nhanCong', 'kDinhBien').tone).toBe('warning');
     expect(metric(row, 'nhanCong', 'cnDinhBien').tone).toBe('warning');
     expect(metric(row, 'nhanCong', 'gioTangCa').tone).toBe('orange');
     expect(metric(row, 'soChe', 'tienThuong').tone).toBe('negative');
@@ -50,10 +49,9 @@ describe('buildRowSections', () => {
   it('có BCNC nhưng không tăng ca: giờ tăng ca là "0", không phải "—"', () => {
     const row = {
       ...rowTrong,
-      bcncSnapshot: { cnDinhBien: 0, kDinhBien: null, tongGioTangCaTich: 0, tongCongQuyDoi: 0 },
+      bcncSnapshot: { cnDinhBien: 0, tongGioTangCaTich: 0, tongCongQuyDoi: 0 },
     } as unknown as ThongKeSanXuatRow;
     expect(metric(row, 'nhanCong', 'gioTangCa').value).toBe('0');
-    expect(metric(row, 'nhanCong', 'kDinhBien').value).toBe('—');
   });
 });
 

@@ -1,4 +1,4 @@
-/** Trang in «Bảng lương khoán tháng» theo ngày hoặc theo người. */
+/** Trang in bảng lương khoán theo ngày hoặc theo người, cho một ngày hoặc cả tháng. */
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -127,17 +127,19 @@ const NoiDungBangLuongKhoan: React.FC<{
                 <td className={cn(td, so)}>{k.donGiaGio == null ? '—' : formatNumberVN(k.donGiaGio)}</td>
               </tr>
             ))}
-            <tr className="font-bold bg-gray-50">
-              <td className={td}>{t('baoCaoNhanCong.khoan.tongThang')}</td>
-              <td className={cn(td, so)}>{fmt2(kq.tong.slSoChe)}</td>
-              <td className={cn(td, so)}>{kq.tong.nguoiNgay}</td>
-              <td className={cn(td, so)}>{fmt2(kq.tong.tongGio)}</td>
-              {kq.cotPhamCap.map((c) => (
-                <td key={c.khoa} className={cn(td, so)}>{tien(kq.tong.tienTheoPhamCap[c.khoa] ?? 0)}</td>
-              ))}
-              <td className={cn(td, so)}>{formatNumberVN(kq.tong.tongTien)}</td>
-              <td className={cn(td, so)}>{kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio)}</td>
-            </tr>
+            {!xemNgay && (
+              <tr className="font-bold bg-gray-50">
+                <td className={td}>{t('baoCaoNhanCong.khoan.tongThang')}</td>
+                <td className={cn(td, so)}>{fmt2(kq.tong.slSoChe)}</td>
+                <td className={cn(td, so)}>{kq.tong.nguoiNgay}</td>
+                <td className={cn(td, so)}>{fmt2(kq.tong.tongGio)}</td>
+                {kq.cotPhamCap.map((c) => (
+                  <td key={c.khoa} className={cn(td, so)}>{tien(kq.tong.tienTheoPhamCap[c.khoa] ?? 0)}</td>
+                ))}
+                <td className={cn(td, so)}>{formatNumberVN(kq.tong.tongTien)}</td>
+                <td className={cn(td, so)}>{kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio)}</td>
+              </tr>
+            )}
           </tbody>
         </table>
       )}
@@ -200,7 +202,9 @@ const LuongKhoanPreviewPage: React.FC = () => {
     : bang.isError
       ? t('baoCaoNhanCong.preview.loadError')
       : !isLoading && !coDuLieu
-        ? t(cheDo === 'nguoi' ? 'baoCaoNhanCong.khoan.chuaCoNguoi' : 'baoCaoNhanCong.khoan.thangTrong')
+        ? t(kq.ngay.length === 0
+          ? (ngay ? 'baoCaoNhanCong.khoan.ngayTrong' : 'baoCaoNhanCong.khoan.thangTrong')
+          : (ngay ? 'baoCaoNhanCong.khoan.ngayChuaCoNguoi' : 'baoCaoNhanCong.khoan.chuaCoNguoi'))
         : null;
 
   return (
@@ -208,7 +212,7 @@ const LuongKhoanPreviewPage: React.FC = () => {
       title={tieuDe}
       mauKey="bao-cao-nhan-cong-luong-khoan"
       macDinh={MAC_DINH}
-      tenFile={`luong_khoan_${thang.replace('-', '_')}`}
+      tenFile={`luong_khoan_${(ngay ?? thang).replaceAll('-', '_')}`}
       duongDanVe={`/quan-ly-nha-so-che/bao-cao-nhan-cong?tab=luong-khoan&cn=${encodeURIComponent(cnParam)}&thang=${encodeURIComponent(thang)}${cheDo === 'nguoi' ? '&kxem=nguoi' : ''}${ngay ? `&kngay=${encodeURIComponent(ngay)}` : ''}`}
       duongDanGoc={thang && cnParam && nha ? duongDanInLuongKhoan(cnParam, thang, cheDo, ngay ?? undefined) : null}
       isLoading={isLoading}

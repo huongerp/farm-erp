@@ -28,7 +28,7 @@ export function duongDanInThuongThang(idChiNhanh: string, thang: string, ngay?: 
   return ngay ? `${goc}&ngay=${encodeURIComponent(ngay)}` : goc;
 }
 
-/** URL trang in bảng lương khoán của một nhà sơ chế; `ngay` giới hạn bảng Theo người vào một ngày. */
+/** URL trang in bảng lương khoán của một nhà sơ chế; `ngay` giới hạn báo cáo vào một ngày. */
 export function duongDanInLuongKhoan(idChiNhanh: string, thang: string, cheDo: 'ngay' | 'nguoi', ngay?: string): string {
   const goc = `${DUONG_DAN_IN_LUONG_KHOAN}?cn=${encodeURIComponent(idChiNhanh)}&thang=${encodeURIComponent(thang)}&kxem=${cheDo}`;
   return ngay ? `${goc}&ngay=${encodeURIComponent(ngay)}` : goc;

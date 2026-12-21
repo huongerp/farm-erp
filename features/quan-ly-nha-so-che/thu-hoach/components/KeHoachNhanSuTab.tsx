@@ -260,6 +260,7 @@ const KeHoachNhanSuTab: React.FC = () => {
               ...d,
               ns_dk_lam_viec: s.ns_dk_lam_viec,
               ns_dam_bao_so_che: s.ns_dam_bao_so_che,
+              ns_kho: s.ns_kho,
               ns_can_bo_sung: s.ns_can_bo_sung,
               ns_du: s.ns_du,
               tang_cuong_nsc: s.tang_cuong_nsc,
@@ -306,7 +307,7 @@ const KeHoachNhanSuTab: React.FC = () => {
       <div className="flex flex-col gap-3">
         <p className="text-caption text-muted-foreground">{t('thuHoach.keHoachNhanSu.hint')}</p>
         <div className={cn('overflow-x-auto rounded-lg border border-border transition-opacity', duLieu.isFetching && 'opacity-60')}>
-          <table className="w-full border-collapse text-sm min-w-[1460px]">
+          <table className="w-full border-collapse text-sm min-w-[1568px]">
             <thead className="bg-muted">
               <tr>
                 <th className={cn(thL, 'sticky left-0 z-[2] bg-muted min-w-[132px]')}>
@@ -318,6 +319,7 @@ const KeHoachNhanSuTab: React.FC = () => {
                 <th className={cn(th, 'min-w-[104px]')}>{t('thuHoach.keHoachNhanSu.col.chenhLechTh')}</th>
                 <th className={cn(th, 'min-w-[110px]')}>{t('thuHoach.keHoachNhanSu.col.nsDkLamViec')}</th>
                 <th className={cn(th, 'min-w-[132px]')}>{t('thuHoach.keHoachNhanSu.col.nsDamBaoSoChe')}</th>
+                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.nsKho')}</th>
                 <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.nsCanBoSung')}</th>
                 <th className={cn(th, 'min-w-[92px]')}>{t('thuHoach.keHoachNhanSu.col.nsDu')}</th>
                 <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.tangCuongNsc')}</th>

@@ -33,6 +33,7 @@ export function addCalendarDaysIso(isoDate: string, deltaDays: number): string {
 export const KE_HOACH_NHAN_SU_TRUONG_SO = [
   'ns_dk_lam_viec',
   'ns_dam_bao_so_che',
+  'ns_kho',
   'ns_can_bo_sung',
   'ns_du',
   'tang_cuong_nsc',
@@ -46,6 +47,7 @@ export interface KeHoachNhanSuNhap {
   ten_chi_nhanh: string | null;
   ns_dk_lam_viec: number;
   ns_dam_bao_so_che: number;
+  ns_kho: number;
   ns_can_bo_sung: number;
   ns_du: number;
   tang_cuong_nsc: number;
@@ -146,6 +148,7 @@ export interface KeHoachNhanSuDong {
   nang_suat_sc: number | null;
   ns_dk_lam_viec: number;
   ns_dam_bao_so_che: number;
+  ns_kho: number;
   ns_can_bo_sung: number;
   ns_du: number;
   tang_cuong_nsc: number;
@@ -160,6 +163,7 @@ export interface KeHoachNhanSuTong {
   chenh_lech_th: number | null;
   ns_dk_lam_viec: number;
   ns_dam_bao_so_che: number;
+  ns_kho: number;
   ns_can_bo_sung: number;
   ns_du: number;
   tang_cuong_nsc: number;
@@ -279,6 +283,7 @@ export function dungBangKeHoachNhanSu(
       nang_suat_sc: bc?.nang_suat_sc ?? null,
       ns_dk_lam_viec: chuanHoaSoNhanSu(n?.ns_dk_lam_viec),
       ns_dam_bao_so_che: chuanHoaSoNhanSu(n?.ns_dam_bao_so_che),
+      ns_kho: chuanHoaSoNhanSu(n?.ns_kho),
       ns_can_bo_sung: chuanHoaSoNhanSu(n?.ns_can_bo_sung),
       ns_du: chuanHoaSoNhanSu(n?.ns_du),
       tang_cuong_nsc: chuanHoaSoNhanSu(n?.tang_cuong_nsc),
@@ -302,6 +307,7 @@ export function tinhTongKeHoachNhanSu(rows: readonly KeHoachNhanSuDong[]): KeHoa
     chenh_lech_th: congCoTheGiaTri(rows.map((r) => r.chenh_lech_th)),
     ns_dk_lam_viec: cong('ns_dk_lam_viec'),
     ns_dam_bao_so_che: cong('ns_dam_bao_so_che'),
+    ns_kho: cong('ns_kho'),
     ns_can_bo_sung: cong('ns_can_bo_sung'),
     ns_du: cong('ns_du'),
     tang_cuong_nsc: cong('tang_cuong_nsc'),
@@ -316,6 +322,7 @@ export function dongNhapTuBang(dong: KeHoachNhanSuDong): KeHoachNhanSuNhap {
     ten_chi_nhanh: dong.ten_nha_so_che,
     ns_dk_lam_viec: chuanHoaSoNhanSu(dong.ns_dk_lam_viec),
     ns_dam_bao_so_che: chuanHoaSoNhanSu(dong.ns_dam_bao_so_che),
+    ns_kho: chuanHoaSoNhanSu(dong.ns_kho),
     ns_can_bo_sung: chuanHoaSoNhanSu(dong.ns_can_bo_sung),
     ns_du: chuanHoaSoNhanSu(dong.ns_du),
     tang_cuong_nsc: chuanHoaSoNhanSu(dong.tang_cuong_nsc),

@@ -42,8 +42,7 @@ function buildBcncSnapshot(bcnc: FarmBaoCaoNhanCong): BcncSnapshot {
   const vCnNgay = displayLoaiTotalsOnCt(vRow, 'CN_NGAY');
   const vCnNua = displayLoaiTotalsOnCt(vRow, 'CN_NUA');
   const cnDinhBien = vCnNgay.nhanSu + vCnNua.nhanSu;
-  const kDinhBien = cnDinhBien > 0 ? tongCongQuyDoiSanXuat / cnDinhBien : null;
-  return { tongCongQuyDoi, tongGioTangCaTich, cnSanXuatNgay, cnSanXuatNua, cnTangCa, tongCongQuyDoiSanXuat, cnDinhBien, kDinhBien };
+  return { tongCongQuyDoi, tongGioTangCaTich, cnSanXuatNgay, cnSanXuatNua, cnTangCa, tongCongQuyDoiSanXuat, cnDinhBien };
 }
 
 // ─── KPI snapshot ─────────────────────────────────────────────────────────────
@@ -191,8 +190,6 @@ export function computeThongKeSanXuatSummary(rows: ThongKeSanXuatRow[]): ThongKe
   const tongCongQuyDoi = bcncRows.reduce((s, r) => s + (r.bcncSnapshot?.tongCongQuyDoi ?? 0), 0);
   const tongGioTangCaTich = bcncRows.reduce((s, r) => s + (r.bcncSnapshot?.tongGioTangCaTich ?? 0), 0);
   const tongCnDinhBien = bcncRows.reduce((s, r) => s + (r.bcncSnapshot?.cnDinhBien ?? 0), 0);
-  const validKRows = bcncRows.filter((r) => r.bcncSnapshot?.kDinhBien != null);
-  const sumKDinhBien = validKRows.reduce((s, r) => s + (r.bcncSnapshot?.kDinhBien ?? 0), 0);
   const sumKpi = (pick: (k: KpiSnapshot) => number) =>
     rows.reduce((s, r) => s + (r.kpiSnapshot ? pick(r.kpiSnapshot) : 0), 0);
   const tongTienThuong = sumKpi((k) => k.tongTienThuong);
@@ -208,7 +205,6 @@ export function computeThongKeSanXuatSummary(rows: ThongKeSanXuatRow[]): ThongKe
     tongGioTangCaTich,
     tbGioTangCaNgay: bcncRows.length > 0 ? tongGioTangCaTich / bcncRows.length : null,
     tbCnDinhBien: bcncRows.length > 0 ? tongCnDinhBien / bcncRows.length : null,
-    tbKDinhBien: validKRows.length > 0 ? sumKDinhBien / validKRows.length : null,
     ngayCoBcsc, ngayDatKpi,
     tongTienThuong, tongThuongQl, tongThuongNhomTia, tongThuongNhomCp, tongThuongNet,
     tongBuongSoChe, tongSoThungTT,

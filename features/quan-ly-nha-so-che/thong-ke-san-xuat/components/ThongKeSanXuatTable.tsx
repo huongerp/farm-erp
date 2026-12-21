@@ -373,13 +373,6 @@ function TableRow({
           ) : '—'}
         </Td>
         <Td className="text-right tabular-nums">
-          {s?.kDinhBien != null ? (
-            <span className={cn(s.kDinhBien >= 5 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : s.kDinhBien >= 3 ? '' : 'text-amber-600')}>
-              {n(s.kDinhBien, 2)}
-            </span>
-          ) : '—'}
-        </Td>
-        <Td className="text-right tabular-nums">
           {s && s.tongGioTangCaTich > 0 ? (
             <span className="text-orange-600 dark:text-orange-400">{n(s.tongGioTangCaTich, 1)}</span>
           ) : s ? '0' : '—'}
@@ -488,7 +481,7 @@ const ThongKeSanXuatTable: React.FC<Props> = ({ rows }) => {
 
             {/* Nhân công group */}
             <Th
-              colSpan={7}
+              colSpan={6}
               className="text-center border-l border-blue-200/60 dark:border-blue-900/40 bg-blue-50/50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-400"
             >
               {t('thongKeSanXuat.table.groupNhanCong')}
@@ -519,7 +512,6 @@ const ThongKeSanXuatTable: React.FC<Props> = ({ rows }) => {
             <Th className="text-right">{t('thongKeSanXuat.table.cnTangCa')}</Th>
             <Th className="text-right">{t('thongKeSanXuat.table.congQD')}</Th>
             <Th className="text-right" title={t('thongKeSanXuat.table.tipCnDinhBien')}>{t('thongKeSanXuat.table.cnDinhBien')}</Th>
-            <Th className="text-right" title={t('thongKeSanXuat.table.tipKDinhBien')}>{t('thongKeSanXuat.table.kDinhBien')}</Th>
             <Th className="text-right" title={t('thongKeSanXuat.table.tipGioTangCa')}>{t('thongKeSanXuat.table.gioTangCa')}</Th>
 
             {/* Sơ chế */}

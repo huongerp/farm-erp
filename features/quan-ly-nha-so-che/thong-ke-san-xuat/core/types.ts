@@ -20,7 +20,6 @@ export interface BcncSnapshot {
   cnTangCa: number;
   tongCongQuyDoiSanXuat: number;
   cnDinhBien: number;
-  kDinhBien: number | null;
 }
 
 // ─── KPI computed ─────────────────────────────────────────────────────────────
@@ -84,7 +83,6 @@ export interface ThongKeSanXuatSummary {
   tongGioTangCaTich: number;
   tbGioTangCaNgay: number | null;
   tbCnDinhBien: number | null;
-  tbKDinhBien: number | null;
   ngayCoBcsc: number;
   ngayDatKpi: number;
   /** Tổng cột Tiền thưởng KPI (`tien_thuong`) — chưa gồm 3 nhóm thưởng nhập tay. */

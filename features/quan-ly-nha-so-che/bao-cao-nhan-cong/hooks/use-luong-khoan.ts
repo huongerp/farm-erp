@@ -138,12 +138,12 @@ export function useLuuXepLoaiKhoanThang(onDone?: () => void) {
   });
 }
 
-/** Phẩm cấp + SL sơ chế của Báo cáo sơ chế trong tháng "yyyy-mm". */
-export function useBcscKhoanThang(idChiNhanh: string, thang: string, enabled: boolean) {
+/** Phẩm cấp + SL sơ chế của Báo cáo sơ chế trong tháng "yyyy-mm" hoặc của riêng ngày đã chọn. */
+export function useBcscKhoanThang(idChiNhanh: string, thang: string, enabled: boolean, ngay?: string) {
   const hopLe = RE_THANG.test(thang);
   return useQuery({
-    queryKey: [...QUERY_KEY_LUONG_KHOAN, 'bcsc', idChiNhanh, thang],
-    queryFn: () => fetchBcscKhoanThang(idChiNhanh, `${thang}-01`, ngayCuoiThang(thang)),
+    queryKey: [...QUERY_KEY_LUONG_KHOAN, 'bcsc', idChiNhanh, ngay ?? thang],
+    queryFn: () => fetchBcscKhoanThang(idChiNhanh, ngay ?? `${thang}-01`, ngay ?? ngayCuoiThang(thang)),
     enabled: enabled && idChiNhanh !== '' && hopLe,
     staleTime: 1000 * 60,
   });
@@ -160,8 +160,8 @@ export function useBangLuongKhoan(
   ngay?: string
 ) {
   const sanSang = !scope.isLoading;
-  const phieuQ = usePhieuThangThuongVuot(idChiNhanh, thang, scope, sanSang);
-  const bcscQ = useBcscKhoanThang(idChiNhanh, thang, sanSang);
+  const phieuQ = usePhieuThangThuongVuot(idChiNhanh, thang, scope, sanSang, ngay);
+  const bcscQ = useBcscKhoanThang(idChiNhanh, thang, sanSang, ngay);
   const donGiaQ = useLichDonGiaKhoan(idChiNhanh);
   const caiDatQ = useLichCaiDatThuongVuot(idChiNhanh);
   const tuyChonQ = useKhoanCaiDat(idChiNhanh);

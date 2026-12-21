@@ -4,7 +4,6 @@ import {
   Users,
   Clock,
   UserCheck,
-  TrendingUp,
   CheckCircle2,
   Banknote,
   Layers,
@@ -93,7 +92,6 @@ const BLUE    = color('blue');
 const ORANGE  = color('orange');
 const AMBER   = color('amber');
 const CYAN    = color('cyan');
-const VIOLET  = color('violet');
 const SKY     = color('sky');
 const INDIGO  = color('indigo');
 
@@ -188,13 +186,6 @@ const ThongKeSanXuatSummaryCards: React.FC<Props> = ({ summary }) => {
             title={t('thongKeSanXuat.card.tbCnDinhBien')}
             value={fmt(summary.tbCnDinhBien, 1)}
             sub={t('thongKeSanXuat.summary.subTbDinhBien')}
-          />
-          <Card
-            {...VIOLET}
-            icon={TrendingUp}
-            title={t('thongKeSanXuat.card.tbKDinhBien')}
-            value={fmt(summary.tbKDinhBien, 2)}
-            sub={t('thongKeSanXuat.summary.subCnSxDinhBien')}
           />
         </div>
       </div>
