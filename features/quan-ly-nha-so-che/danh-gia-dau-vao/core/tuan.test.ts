@@ -9,6 +9,7 @@ import {
   ngayDauTuanFarm,
   nhanTuanFarm,
   soTuanTrongNamFarm,
+  thangTuTuanThuHoach,
   tuanChichBapTuThuHoach,
   tuanFarmCuaNgay,
   tuanKeTiep,
@@ -87,6 +88,13 @@ describe('tuần farm', () => {
   it('khoảng ngày gồm cả hai đầu, ngược chiều → rỗng', () => {
     expect(cacNgayTrongKhoang('2026-02-27', '2026-03-01')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01']);
     expect(cacNgayTrongKhoang('2026-03-02', '2026-03-01')).toEqual([]);
+  });
+
+  it('tháng của tuần thu hoạch = tháng chứa Thứ Năm (đa số ngày T2–CN); tuần vắt tháng / năm', () => {
+    expect(thangTuTuanThuHoach({ nam: 2026, tuan: 44 })).toBe('2026-10'); // T2 26/10 – CN 01/11, Thứ Năm 29/10
+    expect(thangTuTuanThuHoach({ nam: 2026, tuan: 36 })).toBe('2026-09'); // T2 31/08 – CN 06/09, Thứ Năm 03/09
+    expect(thangTuTuanThuHoach({ nam: 2026, tuan: 35 })).toBe('2026-08'); // T2 24/08 – CN 30/08
+    expect(thangTuTuanThuHoach({ nam: 2027, tuan: 1 })).toBe('2026-12'); // T2 28/12/2026 – CN 03/01/2027, Thứ Năm 31/12
   });
 
   it('tuổi chuối = tuần của ngày − tuần chích bắp (thu hoạch − 9), khớp Bảng dự thu', () => {

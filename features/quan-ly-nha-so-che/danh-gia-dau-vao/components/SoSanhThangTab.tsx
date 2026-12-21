@@ -4,6 +4,8 @@
  * liền trước để tính chênh), gom ở
  * core/tong-hop `tongHopThang`. Biểu đồ cột chồng tổng thu theo chi nhánh, nhãn % KSC trên đỉnh cột
  * (một trục — không vẽ trục % thứ hai). Bảng tháng × chi nhánh + Xuất Excel dạng phẳng.
+ * Dưới cùng: bảng «Số lượng theo màu dây đã thu hoạch» (`v_fp_farm_dgdv_thang_day`, tháng xếp theo tuần
+ * thu hoạch của dây) + nút xuất Excel riêng.
  */
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,12 +16,13 @@ import ExportDialog from '../../../../components/shared/LazyExportDialog';
 import ChartTooltip from '../../../../components/ui/ChartTooltip';
 import DateRangePicker from '../../../../components/ui/DateRangePicker';
 import { cn, formatNumberVN, getTodayISO } from '../../../../lib/utils';
-import { cacThangCuaKy, khoangTaiThang, tongHopThang, type DgdvThangChiNhanh } from '../core/tong-hop';
-import { useDgdvTongChuyen } from '../hooks/use-dgdv-tong-ngay';
+import { cacThangCuaKy, khoangTaiThang, tongHopThang, tongHopThangTheoDay, type DgdvThangChiNhanh } from '../core/tong-hop';
+import { useDgdvThangDay, useDgdvTongChuyen } from '../hooks/use-dgdv-tong-ngay';
 import { useKyDgdv } from '../hooks/use-ky-dgdv';
 import { useDgdvChiNhanhXem } from '../hooks/use-dgdv-chi-nhanh-xem';
 import { nhanTiLeKsc } from '../utils/export-danh-sach';
 import { cotXuatThang, dongXuatThang, nhanThang } from '../utils/export-tong-hop';
+import BangThangTheoMau from './tong-hop/BangThangTheoMau';
 import TongHopToolbar from './tong-hop/TongHopToolbar';
 import { BangTongHop, TieuDeBang } from './tong-hop/BangTongHop';
 import { TD, TH, fmtO } from './tong-hop/bang-tong-hop';
@@ -56,6 +59,21 @@ const SoSanhThangTab: React.FC = () => {
   const kq = useMemo(() => tongHopThang(q.data ?? [], dsThang, thuTuCn), [q.data, dsThang, thuTuCn]);
   const coSo = kq.tongThang.some((d) => d.soChuyen > 0);
   const nhieuCn = kq.dsChiNhanh.length > 1;
+
+  // Bảng màu dây: tháng của tuần thu hoạch. «Tất cả» tải mọi tháng; kỳ có đầu lọc đúng các tháng đang xem.
+  const locThangMau = useMemo(
+    () => (dauMo || dsThang.length === 0 ? { tu: '', den: '' } : { tu: dsThang[0], den: dsThang[dsThang.length - 1] }),
+    [dauMo, dsThang]
+  );
+  const qMau = useDgdvThangDay(locThangMau.tu, locThangMau.den, phamVi, coSo && !dangTaiPhamVi);
+  const kqMau = useMemo(
+    () => tongHopThangTheoDay(qMau.data ?? [], dauMo ? undefined : dsThang),
+    [qMau.data, dauMo, dsThang]
+  );
+  const tenFileMau = useMemo(() => {
+    const ds = dsThang.length > 0 ? dsThang : [thangNay];
+    return `danh-gia-dau-vao-thang-mau-${ds[0]}_${ds[ds.length - 1]}`;
+  }, [dsThang, thangNay]);
 
   // ---- Biểu đồ: màu theo vị trí chi nhánh trong phạm vi xem (ổn định khi lọc một chi nhánh) ----
   const viTriMau = useMemo(() => new Map(dsChiNhanh.map((b, i) => [String(b.id), i])), [dsChiNhanh]);
@@ -226,6 +244,13 @@ const SoSanhThangTab: React.FC = () => {
                 })}
               </p>
             </section>
+
+            <BangThangTheoMau
+              nhom={kqMau}
+              dangTai={qMau.isPending}
+              loi={qMau.isError ? ((qMau.error as Error)?.message ?? t('danhGiaDauVao.thang.khongCoMau')) : null}
+              fileName={tenFileMau}
+            />
           </>
         )}
       </div>

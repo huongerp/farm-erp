@@ -19,6 +19,7 @@ export interface DgdvTongNgay {
 const RPC_TONG_NGAY = 'fn_dgdv_tong_ngay';
 const VIEW_TONG_NGAY_DAY = 'v_fp_farm_dgdv_tong_ngay_day';
 const VIEW_TONG_CHUYEN = 'v_fp_farm_dgdv_tong_chuyen';
+const VIEW_THANG_DAY = 'v_fp_farm_dgdv_thang_day';
 
 /** Id chi nhánh hợp lệ cho RPC (bigint dương), không hợp lệ → null. */
 export function idChiNhanhChoRpc(idChiNhanh: string | number | null | undefined): number | null {
@@ -160,6 +161,14 @@ function locKhoang<Q extends PgFilterable>(q: Q, tu: string, den: string): Q {
   return x;
 }
 
+/** Lọc khoảng tháng `YYYY-MM` (đầu rỗng = không giới hạn) cho view tháng × dây. */
+function locThang<Q extends PgFilterable>(q: Q, tu: string, den: string): Q {
+  let x = q;
+  if (tu) x = x.gte('thang', tu);
+  if (den) x = x.lte('thang', den);
+  return x;
+}
+
 /** Khoảng [tu, den], đầu rỗng = không giới hạn phía đó; ngược chiều → không có dòng nào. */
 const khoangHopLe = (tu: string, den: string) => !(tu && den && den < tu);
 
@@ -193,6 +202,59 @@ export async function getDgdvTongNgayDayDb(
       .range(from, to);
   });
   return rows.map(mapTongNgayDay);
+}
+
+// ---- Tổng tháng × chi nhánh × dây (theo tuần thu hoạch) ---------------------------------
+
+/** Một dòng view `v_fp_farm_dgdv_thang_day`: tháng của tuần thu hoạch × chi nhánh × dây. */
+export interface DgdvThangDay {
+  /** 'YYYY-MM' — tháng chứa Thứ Năm của tuần thu hoạch T2–CN */
+  thang: string;
+  id_chi_nhanh: string;
+  id_mau_1: string | null;
+  id_mau_2: string | null;
+  xe_doi: boolean;
+  th_nam: number | null;
+  th_tuan: number | null;
+  tong_thu: number;
+  ksc: number;
+}
+
+export function mapThangDay(r: Record<string, unknown>): DgdvThangDay {
+  return {
+    thang: String(r.thang ?? '').slice(0, 7),
+    id_chi_nhanh: String(r.id_chi_nhanh),
+    id_mau_1: str(r.id_mau_1 as Id | null),
+    id_mau_2: str(r.id_mau_2 as Id | null),
+    xe_doi: !!r.xe_doi,
+    th_nam: soHoacNull(r.th_nam),
+    th_tuan: soHoacNull(r.th_tuan),
+    tong_thu: soKhongAm(r.tong_thu),
+    ksc: soKhongAm(r.ksc),
+  };
+}
+
+/**
+ * Tháng × chi nhánh × dây trong khoảng tháng [tu, den] (`YYYY-MM`; đầu rỗng = không giới hạn).
+ * Tháng xếp theo tuần thu hoạch của dây, lọc khoảng tháng + phạm vi chi nhánh ở server.
+ */
+export async function getDgdvThangDayDb(tu: string, den: string, pv: DgdvPhamViTong): Promise<DgdvThangDay[]> {
+  if (!khoangHopLe(tu, den)) return [];
+  const rows = await fetchAllRows<Record<string, unknown>>((from, to) => {
+    // Gán builder ra biến trước — truyền thẳng vào hàm generic làm TS suy kiểu quá sâu (TS2589).
+    const base = db.from(VIEW_THANG_DAY).select('*');
+    const q = locChiNhanh(locThang(base, tu, den), pv);
+    return q
+      .order('thang')
+      .order('th_nam')
+      .order('th_tuan')
+      .order('id_mau_1')
+      .order('id_mau_2')
+      .order('xe_doi')
+      .order('id_chi_nhanh')
+      .range(from, to);
+  });
+  return rows.map(mapThangDay);
 }
 
 // ---- Tổng theo chuyến ----------------------------------------------------------------

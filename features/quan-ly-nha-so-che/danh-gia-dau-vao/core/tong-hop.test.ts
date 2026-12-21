@@ -17,12 +17,14 @@ import {
   tongTheoNgayChiNhanh,
   type DgdvDongChuyenDu,
   tongHopThang,
+  tongHopThangTheoDay,
   tongHopTuanChiNhanh,
   tongHopTuanTheoChiNhanh,
   tongHopTuanTheoDay,
   tongHopTuanTheoLo,
   type DgdvDongChuyen,
   type DgdvDongNgayDay,
+  type DgdvDongThangDay,
 } from './tong-hop';
 import { cacNgayCuaTuanFarm } from './tuan';
 import type { DgdvPhieuDayDu } from './types';
@@ -103,6 +105,54 @@ describe('tongHopTuanTheoDay', () => {
     ]);
     expect(ds[0].tuanChichBap).toEqual({ nam: 2026, tuan: 35 });
     expect(ds[3].khoa).toBe(KHOA_DUT_DAY);
+  });
+});
+
+describe('tongHopThangTheoDay', () => {
+  const dongThang = (p: Partial<DgdvDongThangDay>): DgdvDongThangDay => ({
+    thang: '2026-10',
+    id_chi_nhanh: '1',
+    id_mau_1: 'm1',
+    id_mau_2: null,
+    xe_doi: false,
+    th_nam: 2026,
+    th_tuan: 44,
+    tong_thu: 0,
+    ksc: 0,
+    ...p,
+  });
+  const rows = [
+    dongThang({ thang: '2026-11', th_tuan: 45, tong_thu: 7 }),
+    dongThang({ th_tuan: 45, tong_thu: 20 }),
+    dongThang({ tong_thu: 100, ksc: 5 }),
+    dongThang({ tong_thu: 50, ksc: 2 }),
+    dongThang({ id_mau_2: 'm2', xe_doi: true, tong_thu: 40, ksc: 1 }),
+    dongThang({ id_mau_1: null, tong_thu: 3 }),
+    dongThang({ thang: '2026-09', th_tuan: 37, tong_thu: 9 }),
+  ];
+
+  it('gom theo tháng × dây (gom trùng màu + tuần qua lô / chi nhánh), xếp dây theo tuần; bỏ dòng thiếu màu', () => {
+    const kq = tongHopThangTheoDay(rows, ['2026-10', '2026-11']);
+    expect(kq.map((g) => [g.thang, g.tongThu, g.ksc, g.dsDay.length])).toEqual([
+      ['2026-10', 210, 8, 3],
+      ['2026-11', 7, 0, 1],
+    ]);
+    expect(kq[0].dsDay.map((d) => [d.tuanThuHoach?.tuan, d.xe_doi, d.id_mau_2, d.tongThu, d.ksc])).toEqual([
+      [44, false, null, 150, 7],
+      [44, true, 'm2', 40, 1],
+      [45, false, null, 20, 0],
+    ]);
+    expect(kq[0].dsDay[0].tuanChichBap).toEqual({ nam: 2026, tuan: 35 });
+  });
+
+  it('không truyền dsThang → mọi tháng có dây, tăng dần; dsThang lọc đúng tháng chọn', () => {
+    expect(tongHopThangTheoDay(rows).map((g) => [g.thang, g.tongThu])).toEqual([
+      ['2026-09', 9],
+      ['2026-10', 210],
+      ['2026-11', 7],
+    ]);
+    expect(tongHopThangTheoDay(rows, ['2026-11']).map((g) => g.thang)).toEqual(['2026-11']);
+    expect(tongHopThangTheoDay([], ['2026-10'])).toEqual([]);
   });
 });
 

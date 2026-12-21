@@ -8,7 +8,7 @@ import type { ExportColumn } from '../../../../components/shared/LazyExportDialo
 import { formatYmdToDisplay } from '../../../../lib/utils';
 import { ghiXlsxCoBangHinh } from '../../../../lib/export/xlsx-bang-hinh';
 import { nhanTuanFarm } from '../core/tuan';
-import { tiLeKsc, tiLeSoChe, type DgdvSoSanhThang, type DgdvThangChiNhanh, type DgdvTongHopTuan, type DgdvTuanKyDong } from '../core/tong-hop';
+import { tiLeKsc, tiLeSoChe, type DgdvSoSanhThang, type DgdvThangChiNhanh, type DgdvThangDayNhom, type DgdvTongHopTuan, type DgdvTuanDay, type DgdvTuanKyDong } from '../core/tong-hop';
 
 /** Số / % làm tròn 1 chữ số; không tính được → '' (ô trống). */
 const pt = (v: number | null) => (v == null ? '' : Math.round(v * 10) / 10);
@@ -163,4 +163,42 @@ export function dongXuatThang(
     ...kq.theoChiNhanh.filter((d) => d.thang === tong.thang).map(dong),
     ...(coTong ? [dong(tong)] : []),
   ]);
+}
+
+/** Cột xuất bảng «Số lượng theo màu dây đã thu hoạch» (tháng theo tuần thu hoạch). */
+export function cotXuatThangMau(t: TFunction): ExportColumn[] {
+  return [
+    { key: 'thang', label: t('danhGiaDauVao.thang.colThang') },
+    { key: 'day', label: t('danhGiaDauVao.tuan.colDay') },
+    { key: 'tuan_thu_hoach', label: t('danhGiaDauVao.tuan.colTuanThuHoach') },
+    { key: 'tong_thu', label: t('danhGiaDauVao.store.colTongThu'), type: 'number' },
+    { key: 'ksc', label: t('danhGiaDauVao.store.colKsc'), type: 'number' },
+    { key: 'ti_le', label: t('danhGiaDauVao.store.colTiLeKsc'), type: 'percent' },
+  ];
+}
+
+/** Một dòng / dây × tháng + dòng «Tổng các dây màu» cuối mỗi tháng; `nhanDay` = nhãn dây như bảng. */
+export function dongXuatThangMau(
+  nhom: readonly DgdvThangDayNhom[],
+  nhanDay: (d: DgdvTuanDay) => string,
+  t: TFunction
+): Record<string, unknown>[] {
+  const nhanTuan = (d: DgdvTuanDay) =>
+    d.tuanThuHoach && d.tuanChichBap
+      ? t('danhGiaDauVao.tuan.thCb', { th: d.tuanThuHoach.tuan, cb: d.tuanChichBap.tuan })
+      : t('danhGiaDauVao.luoi.chuaCoTuan');
+  return nhom.flatMap((g) => {
+    const dong = (day: string, tuan: string, tongThu: number, ksc: number) => ({
+      thang: nhanThang(g.thang, t),
+      day,
+      tuan_thu_hoach: tuan,
+      tong_thu: tongThu,
+      ksc,
+      ti_le: pt(tiLeKsc(ksc, tongThu)),
+    });
+    return [
+      ...g.dsDay.map((d) => dong(nhanDay(d), nhanTuan(d), d.tongThu, d.ksc)),
+      dong(t('danhGiaDauVao.thang.tongMau'), '', g.tongThu, g.ksc),
+    ];
+  });
 }

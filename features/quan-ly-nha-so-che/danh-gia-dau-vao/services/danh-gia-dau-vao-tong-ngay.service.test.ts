@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 // Service gọi db thật — chỉ test phần đọc/kiểm tham số thuần, không dựng PostgREST client.
 vi.mock('../../../../lib/db', () => ({ db: {}, fetchAllRows: vi.fn(), throwDbError: vi.fn() }));
 
-import { docDgdvBuong45Nai, docDgdvCanMauNgay, docDgdvTongNgay, idChiNhanhChoRpc } from './danh-gia-dau-vao-tong-ngay.service';
+import { docDgdvBuong45Nai, docDgdvCanMauNgay, docDgdvTongNgay, idChiNhanhChoRpc, mapThangDay } from './danh-gia-dau-vao-tong-ngay.service';
 
 describe('docDgdvBuong45Nai', () => {
   it('bigint dạng chuỗi → số; null / rác / âm → 0', () => {
@@ -44,6 +44,42 @@ describe('docDgdvCanMauNgay', () => {
 
   it('null → 0, 0, không áp dụng', () => {
     expect(docDgdvCanMauNgay(null)).toEqual({ so_buong: 0, tong_kg: 0, ap_dung: false });
+  });
+});
+
+describe('mapThangDay', () => {
+  it('đọc dòng view tháng × chi nhánh × dây: id bigint → chuỗi, null giữ null, số rác → 0', () => {
+    expect(
+      mapThangDay({
+        thang: '2026-10-01',
+        id_chi_nhanh: 10,
+        id_mau_1: 3,
+        id_mau_2: null,
+        xe_doi: true,
+        th_nam: '2026',
+        th_tuan: 44,
+        tong_thu: '150',
+        ksc: 5,
+      })
+    ).toEqual({
+      thang: '2026-10',
+      id_chi_nhanh: '10',
+      id_mau_1: '3',
+      id_mau_2: null,
+      xe_doi: true,
+      th_nam: 2026,
+      th_tuan: 44,
+      tong_thu: 150,
+      ksc: 5,
+    });
+    expect(mapThangDay({ id_chi_nhanh: 1, th_nam: null, th_tuan: null, tong_thu: -1, ksc: 'abc' })).toMatchObject({
+      thang: '',
+      id_mau_1: null,
+      th_nam: null,
+      th_tuan: null,
+      tong_thu: 0,
+      ksc: 0,
+    });
   });
 });
 

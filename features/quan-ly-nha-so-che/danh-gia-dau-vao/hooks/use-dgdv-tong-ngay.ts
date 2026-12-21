@@ -6,6 +6,7 @@ import {
   getDgdvCoPhieuNgayDb,
   getDgdvLoiNgayDb,
   getDgdvTenToTruongDb,
+  getDgdvThangDayDb,
   getDgdvTongChuyenDb,
   getDgdvTongNgayDayDb,
   getDgdvTongNgayDb,
@@ -106,6 +107,19 @@ export function useDgdvTongChuyen(tu: string, den: string, pv: DgdvPhamViTong, e
   return useQuery({
     queryKey: [...QUERY_KEY_DGDV, 'tongChuyen', tu, den, ...khoaPhamVi(pv)],
     queryFn: () => getDgdvTongChuyenDb(tu, den, pv),
+    enabled,
+    staleTime: 1000 * 30,
+  });
+}
+
+/**
+ * Tháng × chi nhánh × dây (tháng của tuần thu hoạch) — view `v_fp_farm_dgdv_thang_day`.
+ * `tu` / `den` dạng 'YYYY-MM', rỗng = không giới hạn (kỳ «Tất cả» truyền rỗng cả hai đầu).
+ */
+export function useDgdvThangDay(tu: string, den: string, pv: DgdvPhamViTong, enabled = true) {
+  return useQuery({
+    queryKey: [...QUERY_KEY_DGDV, 'thangDay', tu, den, ...khoaPhamVi(pv)],
+    queryFn: () => getDgdvThangDayDb(tu, den, pv),
     enabled,
     staleTime: 1000 * 30,
   });

@@ -64,6 +64,14 @@ export function soTuanTrongNamFarm(nam: number): number {
   return Math.round((msTuYmd(ngayDauTuanFarm(nam + 1, 1)) - msTuYmd(ngayDauTuanFarm(nam, 1))) / (7 * MOT_NGAY));
 }
 
+/**
+ * Tháng 'YYYY-MM' của tuần thu hoạch farm: tháng chứa Thứ Năm của tuần T2–CN (tháng có đa số ngày
+ * của tuần khi tuần vắt qua 2 tháng). Khớp cột `thang` của view `v_fp_farm_dgdv_thang_day`.
+ */
+export function thangTuTuanThuHoach(t: TuanFarm): string {
+  return congNgay(ngayDauTuanFarm(t.nam, t.tuan), 3).slice(0, 7);
+}
+
 /** Tuần cách `buoc` tuần (mặc định tuần kế tiếp; âm = lùi) — dời qua ngày nên tự qua năm. */
 export function tuanKeTiep(t: TuanFarm, buoc = 1): TuanFarm {
   return tuanFarmCuaNgay(congNgay(ngayDauTuanFarm(t.nam, t.tuan), buoc * 7));

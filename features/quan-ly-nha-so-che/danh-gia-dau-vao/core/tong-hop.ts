@@ -169,7 +169,7 @@ export const KHOA_DUT_DAY = 'dut-day';
  * Bảng tuần theo dây: gom màu 1 + màu 2 + xé đôi + tuần thu hoạch (như lưới), cộng mọi lô / ngày / chi nhánh.
  * Xếp theo tuần thu hoạch tăng dần (cùng tuần giữ thứ tự gặp đầu tiên); dây thiếu tuần sau cùng; đứt dây cuối.
  */
-export function tongHopTuanTheoDay(rows: readonly DgdvDongNgayDay[]): DgdvTuanDay[] {
+export function tongHopTuanTheoDay(rows: readonly Pick<DgdvDongNgayDay, 'id_mau_1' | 'id_mau_2' | 'xe_doi' | 'th_nam' | 'th_tuan' | 'so_luong' | 'so_luong_huy'>[]): DgdvTuanDay[] {
   const m = new Map<string, DgdvTuanDay>();
   for (const r of rows) {
     const laDut = r.id_mau_1 == null;
@@ -199,6 +199,67 @@ export function tongHopTuanTheoDay(rows: readonly DgdvDongNgayDay[]): DgdvTuanDa
   return [...m.values()].sort(
     (a, b) => hang(a) - hang(b) || (a.tuanThuHoach && b.tuanThuHoach ? soSanhTuan(a.tuanThuHoach, b.tuanThuHoach) : 0)
   );
+}
+
+/** Dòng view `v_fp_farm_dgdv_thang_day` — tháng (theo tuần thu hoạch) × chi nhánh × dây, đã cộng mọi phiếu / lô. */
+export interface DgdvDongThangDay {
+  /** 'YYYY-MM' của tuần thu hoạch (tháng chứa Thứ Năm của tuần T2–CN) */
+  thang: string;
+  id_chi_nhanh: string;
+  id_mau_1: string | null;
+  id_mau_2: string | null;
+  xe_doi: boolean;
+  th_nam: number | null;
+  th_tuan: number | null;
+  tong_thu: number;
+  ksc: number;
+}
+
+export interface DgdvThangDayNhom {
+  thang: string;
+  dsDay: DgdvTuanDay[];
+  tongThu: number;
+  ksc: number;
+}
+
+/**
+ * Bảng tháng theo màu dây: mỗi dây (màu 1 [+ màu 2] + xé đôi + tuần thu hoạch) là một dòng, gom theo
+ * tháng của tuần thu hoạch. Thứ tự dây trong tháng như `tongHopTuanTheoDay` (tuần tăng dần).
+ * `dsThang` truyền vào → chỉ giữ các tháng đó theo đúng thứ tự; không truyền → mọi tháng có dây, tăng dần.
+ * Bỏ dòng thiếu màu 1 / tuần (view tháng đã lọc sẵn); không tự cộng lại số, chỉ gom từ dòng view.
+ */
+export function tongHopThangTheoDay(rows: readonly DgdvDongThangDay[], dsThang?: readonly string[]): DgdvThangDayNhom[] {
+  const loc = dsThang && dsThang.length > 0 ? new Set(dsThang) : null;
+  type DongDay = Pick<DgdvDongNgayDay, 'id_mau_1' | 'id_mau_2' | 'xe_doi' | 'th_nam' | 'th_tuan' | 'so_luong' | 'so_luong_huy'>;
+  const theoThang = new Map<string, DongDay[]>();
+  for (const r of rows) {
+    if (!r.thang || !r.id_mau_1 || !r.th_nam || !r.th_tuan) continue;
+    if (loc && !loc.has(r.thang)) continue;
+    let ds = theoThang.get(r.thang);
+    if (!ds) {
+      ds = [];
+      theoThang.set(r.thang, ds);
+    }
+    ds.push({
+      id_mau_1: r.id_mau_1,
+      id_mau_2: r.id_mau_2,
+      xe_doi: r.xe_doi,
+      th_nam: r.th_nam,
+      th_tuan: r.th_tuan,
+      so_luong: r.tong_thu,
+      so_luong_huy: r.ksc,
+    });
+  }
+  const cacThang = loc ? [...dsThang!].filter((thang) => theoThang.has(thang)) : [...theoThang.keys()].sort();
+  return cacThang.map((thang) => {
+    const dsDay = tongHopTuanTheoDay(theoThang.get(thang)!);
+    return {
+      thang,
+      dsDay,
+      tongThu: dsDay.reduce((s, d) => s + d.tongThu, 0),
+      ksc: dsDay.reduce((s, d) => s + d.ksc, 0),
+    };
+  });
 }
 
 export interface DgdvTuanChiNhanh extends TongThuKsc {
