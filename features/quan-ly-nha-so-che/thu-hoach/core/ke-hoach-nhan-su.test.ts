@@ -114,6 +114,7 @@ describe('docSoKpi + tách Báo cáo sơ chế', () => {
 const nhapGoc = (over: Partial<KeHoachNhanSuNhap> = {}): KeHoachNhanSuNhap => ({
   id_chi_nhanh: '1',
   ten_chi_nhanh: 'NSC FP1',
+  tong_nhan_su: 25,
   ns_dk_lam_viec: 21,
   ns_dam_bao_so_che: 22,
   ns_kho: 3,
@@ -159,6 +160,7 @@ describe('dựng bảng + tổng cộng', () => {
       sl_thu_thuc_te: 343,
       chenh_lech_th: -57,
       nang_suat_sc: 3.2,
+      tong_nhan_su: 25,
       ns_dk_lam_viec: 21,
       ns_kho: 3,
       ghi_chu: '1 ns fp5',
@@ -178,6 +180,7 @@ describe('dựng bảng + tổng cộng', () => {
       du_thu: 550,
       sl_thu_thuc_te: 343,
       chenh_lech_th: -57,
+      tong_nhan_su: 25,
       ns_dk_lam_viec: 21,
       ns_dam_bao_so_che: 22,
       ns_kho: 3,
@@ -206,6 +209,7 @@ describe('locDongNhapThayDoi', () => {
     sl_thu_thuc_te: 343,
     chenh_lech_th: -57,
     nang_suat_sc: 3.2,
+    tong_nhan_su: 25,
     ns_dk_lam_viec: 21,
     ns_dam_bao_so_che: 22,
     ns_kho: 3,
@@ -226,6 +230,7 @@ describe('locDongNhapThayDoi', () => {
       dong({
         id_chi_nhanh: '2',
         ten_nha_so_che: 'NSC FP2',
+        tong_nhan_su: 0,
         ns_dk_lam_viec: 0,
         ns_dam_bao_so_che: 0,
         ns_kho: 0,
@@ -244,11 +249,16 @@ describe('locDongNhapThayDoi', () => {
     expect(locDongNhapThayDoi([dong({ ns_kho: 5 })], [nhapGoc()])).toEqual([
       { ...nhapGoc(), ns_kho: 5 },
     ]);
+
+    expect(locDongNhapThayDoi([dong({ tong_nhan_su: 30 })], [nhapGoc()])).toEqual([
+      { ...nhapGoc(), tong_nhan_su: 30 },
+    ]);
   });
 
   it('ngày mới không sinh dòng 0 nếu người dùng chưa nhập gì', () => {
     const chuaNhap = [
       dong({
+        tong_nhan_su: 0,
         ns_dk_lam_viec: 0,
         ns_dam_bao_so_che: 0,
         ns_kho: 0,
@@ -258,7 +268,16 @@ describe('locDongNhapThayDoi', () => {
     ];
     expect(locDongNhapThayDoi(chuaNhap, [])).toEqual([]);
 
-    const daNhap = [dong({ ns_dk_lam_viec: 5, ns_dam_bao_so_che: 0, ns_kho: 0, ns_can_bo_sung: 0, ghi_chu: '' })];
+    const daNhap = [
+      dong({
+        tong_nhan_su: 0,
+        ns_dk_lam_viec: 5,
+        ns_dam_bao_so_che: 0,
+        ns_kho: 0,
+        ns_can_bo_sung: 0,
+        ghi_chu: '',
+      }),
+    ];
     expect(locDongNhapThayDoi(daNhap, [])).toEqual([
       expect.objectContaining({ id_chi_nhanh: '1', ns_dk_lam_viec: 5, ghi_chu: null }),
     ]);

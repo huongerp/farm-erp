@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { Calendar, ChevronLeft, ChevronRight, ListFilter, Save, Tractor } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
-import Input from '../../../../components/ui/Input';
+import Textarea from '../../../../components/ui/Textarea';
 import NumberInput from '../../../../components/ui/NumberInput';
 import EmptyState from '../../../../components/shared/EmptyState';
 import ErrorState from '../../../../components/shared/ErrorState';
@@ -258,6 +258,7 @@ const KeHoachNhanSuTab: React.FC = () => {
             if (!s) return d;
             return {
               ...d,
+              tong_nhan_su: s.tong_nhan_su,
               ns_dk_lam_viec: s.ns_dk_lam_viec,
               ns_dam_bao_so_che: s.ns_dam_bao_so_che,
               ns_kho: s.ns_kho,
@@ -307,12 +308,13 @@ const KeHoachNhanSuTab: React.FC = () => {
       <div className="flex flex-col gap-3">
         <p className="text-caption text-muted-foreground">{t('thuHoach.keHoachNhanSu.hint')}</p>
         <div className={cn('overflow-x-auto rounded-lg border border-border transition-opacity', duLieu.isFetching && 'opacity-60')}>
-          <table className="w-full border-collapse text-sm min-w-[1568px]">
+          <table className="w-full border-collapse text-sm min-w-[1678px]">
             <thead className="bg-muted">
               <tr>
                 <th className={cn(thL, 'sticky left-0 z-[2] bg-muted min-w-[132px]')}>
                   {t('thuHoach.keHoachNhanSu.col.nhaSoChe')}
                 </th>
+                <th className={cn(th, 'min-w-[110px]')}>{t('thuHoach.keHoachNhanSu.col.tongNhanSu')}</th>
                 <th className={cn(th, 'min-w-[96px]')}>{t('thuHoach.keHoachNhanSu.col.tonDauNgay')}</th>
                 <th className={cn(th, 'min-w-[92px]')}>{t('thuHoach.keHoachNhanSu.col.duThu')}</th>
                 <th className={cn(th, 'min-w-[104px]')}>{t('thuHoach.keHoachNhanSu.col.slThuThucTe')}</th>
@@ -342,6 +344,13 @@ const KeHoachNhanSuTab: React.FC = () => {
                 return (
                   <tr key={d.id_chi_nhanh} className="hover:bg-muted/20">
                     <td className={cn(tdL, colDinh, 'whitespace-nowrap')}>{d.ten_nha_so_che}</td>
+                    <td className="p-1.5 border-b border-r border-border/60 min-w-[88px]">
+                      <OSoNhanSu
+                        value={d.tong_nhan_su}
+                        onChange={(v) => capNhat(d.id_chi_nhanh, { tong_nhan_su: v })}
+                        disabled={!coQuyenLuu}
+                      />
+                    </td>
                     <td className={cn(td, 'bg-muted/20', d.ton_dau_ngay == null && 'text-muted-foreground/60')}>
                       {soTuDong(d.ton_dau_ngay)}
                     </td>
@@ -352,7 +361,7 @@ const KeHoachNhanSuTab: React.FC = () => {
                       {soTuDong(d.sl_thu_thuc_te)}
                     </td>
                     <td className={cn(td, 'bg-muted/20', mauCl)}>{soTuDong(cl)}</td>
-                    {KE_HOACH_NHAN_SU_TRUONG_SO.map((k: KeHoachNhanSuTruongSo) => (
+                    {KE_HOACH_NHAN_SU_TRUONG_SO.filter((k) => k !== 'tong_nhan_su').map((k: KeHoachNhanSuTruongSo) => (
                       <td key={k} className="p-1.5 border-b border-r border-border/60 min-w-[88px]">
                         <OSoNhanSu
                           value={d[k]}
@@ -365,13 +374,15 @@ const KeHoachNhanSuTab: React.FC = () => {
                       {soTuDong(d.nang_suat_sc)}
                     </td>
                     <td className="p-1.5 border-b border-r border-border/60">
-                      <Input
+                      <Textarea
                         value={d.ghi_chu}
                         onChange={(e) => capNhat(d.id_chi_nhanh, { ghi_chu: e.target.value })}
                         disabled={!coQuyenLuu}
                         placeholder="—"
+                        rows={1}
+                        autoResize
                         aria-label={`${t('thuHoach.keHoachNhanSu.col.ghiChu')} ${d.ten_nha_so_che}`}
-                        className="h-9 min-w-[210px] text-body-sm bg-amber-50/60 dark:bg-amber-950/20"
+                        className="min-h-9 min-w-[210px] py-1.5 leading-5 text-body-sm bg-amber-50/60 dark:bg-amber-950/20"
                       />
                     </td>
                   </tr>
@@ -383,6 +394,7 @@ const KeHoachNhanSuTab: React.FC = () => {
                 <td className={cn(tdL, 'sticky left-0 z-[1] bg-muted')}>
                   {t('thuHoach.keHoachNhanSu.tongCong')}
                 </td>
+                <td className={td}>{soNhanSu(tong.tong_nhan_su)}</td>
                 <td className={td}>{soTuDong(tong.ton_dau_ngay)}</td>
                 <td className={td}>{soTuDong(tong.du_thu)}</td>
                 <td className={td}>{soTuDong(tong.sl_thu_thuc_te)}</td>
@@ -395,7 +407,7 @@ const KeHoachNhanSuTab: React.FC = () => {
                 >
                   {soTuDong(tong.chenh_lech_th)}
                 </td>
-                {KE_HOACH_NHAN_SU_TRUONG_SO.map((k) => (
+                {KE_HOACH_NHAN_SU_TRUONG_SO.filter((k) => k !== 'tong_nhan_su').map((k) => (
                   <td key={k} className={td}>
                     {soNhanSu(tong[k])}
                   </td>

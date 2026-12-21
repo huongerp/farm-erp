@@ -31,6 +31,7 @@ export function addCalendarDaysIso(isoDate: string, deltaDays: number): string {
 
 /** Các cột nhân sự nhập tay của bảng Kế hoạch nhân sự sơ chế (DB: integer >= 0). */
 export const KE_HOACH_NHAN_SU_TRUONG_SO = [
+  'tong_nhan_su',
   'ns_dk_lam_viec',
   'ns_dam_bao_so_che',
   'ns_kho',
@@ -45,6 +46,7 @@ export type KeHoachNhanSuTruongSo = (typeof KE_HOACH_NHAN_SU_TRUONG_SO)[number];
 export interface KeHoachNhanSuNhap {
   id_chi_nhanh: string;
   ten_chi_nhanh: string | null;
+  tong_nhan_su: number;
   ns_dk_lam_viec: number;
   ns_dam_bao_so_che: number;
   ns_kho: number;
@@ -146,6 +148,7 @@ export interface KeHoachNhanSuDong {
   chenh_lech_th: number | null;
   /** Năng suất sơ chế thực tế trên Báo cáo sơ chế (thùng / giờ công). */
   nang_suat_sc: number | null;
+  tong_nhan_su: number;
   ns_dk_lam_viec: number;
   ns_dam_bao_so_che: number;
   ns_kho: number;
@@ -161,6 +164,7 @@ export interface KeHoachNhanSuTong {
   du_thu: number | null;
   sl_thu_thuc_te: number | null;
   chenh_lech_th: number | null;
+  tong_nhan_su: number;
   ns_dk_lam_viec: number;
   ns_dam_bao_so_che: number;
   ns_kho: number;
@@ -281,6 +285,7 @@ export function dungBangKeHoachNhanSu(
       sl_thu_thuc_te: tt,
       chenh_lech_th: dt != null && tt != null ? tt - dt : null,
       nang_suat_sc: bc?.nang_suat_sc ?? null,
+      tong_nhan_su: chuanHoaSoNhanSu(n?.tong_nhan_su),
       ns_dk_lam_viec: chuanHoaSoNhanSu(n?.ns_dk_lam_viec),
       ns_dam_bao_so_che: chuanHoaSoNhanSu(n?.ns_dam_bao_so_che),
       ns_kho: chuanHoaSoNhanSu(n?.ns_kho),
@@ -305,6 +310,7 @@ export function tinhTongKeHoachNhanSu(rows: readonly KeHoachNhanSuDong[]): KeHoa
     du_thu: congCoTheGiaTri(rows.map((r) => r.du_thu)),
     sl_thu_thuc_te: congCoTheGiaTri(rows.map((r) => r.sl_thu_thuc_te)),
     chenh_lech_th: congCoTheGiaTri(rows.map((r) => r.chenh_lech_th)),
+    tong_nhan_su: cong('tong_nhan_su'),
     ns_dk_lam_viec: cong('ns_dk_lam_viec'),
     ns_dam_bao_so_che: cong('ns_dam_bao_so_che'),
     ns_kho: cong('ns_kho'),
@@ -320,6 +326,7 @@ export function dongNhapTuBang(dong: KeHoachNhanSuDong): KeHoachNhanSuNhap {
   return {
     id_chi_nhanh: dong.id_chi_nhanh,
     ten_chi_nhanh: dong.ten_nha_so_che,
+    tong_nhan_su: chuanHoaSoNhanSu(dong.tong_nhan_su),
     ns_dk_lam_viec: chuanHoaSoNhanSu(dong.ns_dk_lam_viec),
     ns_dam_bao_so_che: chuanHoaSoNhanSu(dong.ns_dam_bao_so_che),
     ns_kho: chuanHoaSoNhanSu(dong.ns_kho),
