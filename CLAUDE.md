@@ -128,6 +128,8 @@ xem mẫu ở các hook `use-*-view-scope.ts`.
 - Migration SQL mới: thêm `docs/migrations/NNN-<mo-ta>.sql` (đánh số tiếp), không sửa đè file đã chạy trên VPS.
   Không có DB thử — migration chạy thẳng lên dữ liệu thật; chỉ backup (`bash scripts/db-backup.sh truoc-NNN`,
   dump vào `backup/`, đã gitignore, chứa dữ liệu thật — không commit / gửi đi) khi Công yêu cầu, không tự backup.
+  Chạy migration lên VPS khi việc cần đến (sau khi kiểm file migration), rồi báo lại kết quả.
+- Tự commit theo từng giai đoạn hoàn thành (không push, không reset/stash).
 - Hàm/RPC mới trong migration: Postgres mặc định cho PUBLIC gọi được → role `anon` (chưa đăng nhập)
   cũng gọi được. Luôn kèm `REVOKE ALL ON FUNCTION … FROM PUBLIC, anon;` + `GRANT EXECUTE … TO authenticated`
   (và service role cần dùng). Bảng mới không GRANT cho `anon`. Ghi bảng nhạy cảm theo
