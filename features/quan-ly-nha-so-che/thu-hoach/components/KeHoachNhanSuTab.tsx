@@ -399,6 +399,7 @@ const KeHoachNhanSuTab: React.FC = () => {
                     className={cn(
                       c.id === 'nha_so_che' ? thL : th,
                       c.id === 'nha_so_che' && 'sticky left-0 z-[2] bg-muted',
+                      c.id === 'ns_dam_bao_so_che' && 'text-destructive',
                       'relative'
                     )}
                   >
