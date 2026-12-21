@@ -3,9 +3,12 @@
  *
  *   Tiền khoán ngày  = Σ phẩm cấp (kg × đ/kg); kg của dòng = số thùng × kg/thùng (`phamCapTongKgRow`) ở Báo cáo sơ chế.
  *   Đơn giá          = theo nhà sơ chế × mốc «áp dụng từ ngày» (mốc tu_ngay lớn nhất ≤ ngày); tên khớp `normalizePhamCapKey`.
- *   Người được chia  = mọi người có tên ở 5 chuyền sản xuất, giờ công + giờ TC > 0 (không lọc nhóm / vị trí).
+ *   Người được chia  = mọi người có tên ở 5 chuyền sản xuất, giờ công + giờ TC > 0 (không lọc nhóm / vị trí),
+ *                     trừ Quản lý (vị trí Nhóm lương = quan_ly) khi bật tuỳ chọn «Bỏ QL» (migration 147).
  *   Chia             = trọng số giờ × hệ số chuyền × hệ số nhóm (chưa chia nhóm → hệ số nhóm 1); Ki KHÔNG áp.
- *   Đ/giờ            = tiền khoán ÷ tổng giờ (công + TC).
+ *   Đ/giờ            = tiền khoán ÷ tổng giờ người được chia (công + TC).
+ *   Thưởng xếp loại  = xếp loại A/B/C theo tháng (migration 147) × số ngày công trong tháng × mức A/B (20k/13k);
+ *                     công ty trả thêm, không trừ quỹ khoán; QL/nhóm trưởng/công nhân đều được xếp loại.
  */
 import { gonTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { phamCapTongKgRow } from '../../bao-cao-so-che/core/pham-cap-derived';
@@ -47,6 +50,64 @@ export interface MocDonGiaKhoan {
 }
 
 export type LichDonGiaKhoan = readonly MocDonGiaKhoan[];
+
+// ---------------------------------------------------------------------------
+// Tuỳ chọn lương khoán + thưởng xếp loại A/B theo tháng
+// ---------------------------------------------------------------------------
+
+export type XepLoaiKhoan = 'A' | 'B' | 'C';
+export const XEP_LOAI_KHOAN: readonly XepLoaiKhoan[] = ['A', 'B', 'C'];
+
+/** Tuỳ chọn tab Lương khoán của một nhà sơ chế (fp_var_bcnc_khoan_cai_dat). */
+export interface TuyChonKhoan {
+  /** Bỏ người có vị trí Nhóm lương = Quản lý khỏi phần chia tiền khoán theo kg. */
+  boQl: boolean;
+  /** Bật thưởng xếp loại A/B theo tháng (công ty trả thêm, không trừ quỹ khoán). */
+  thuongXepLoai: boolean;
+  /** Thưởng loại A mỗi ngày công (đ/ngày). */
+  mucA: number;
+  /** Thưởng loại B mỗi ngày công (đ/ngày). */
+  mucB: number;
+}
+
+export const TUY_CHON_KHOAN_MAC_DINH: TuyChonKhoan = {
+  boQl: true,
+  thuongXepLoai: true,
+  mucA: 20_000,
+  mucB: 13_000,
+};
+
+export function laXepLoaiKhoan(v: unknown): v is XepLoaiKhoan {
+  return v === 'A' || v === 'B' || v === 'C';
+}
+
+/** Dòng `fp_var_bcnc_khoan_cai_dat` → tuỳ chọn; thiếu dòng / giá trị sai → mặc định. */
+export function khoanCaiDatTuDb(
+  row: { bo_ql?: unknown; thuong_xep_loai?: unknown; muc_a?: unknown; muc_b?: unknown } | null | undefined
+): TuyChonKhoan {
+  if (!row) return { ...TUY_CHON_KHOAN_MAC_DINH };
+  const mucA = giaHopLe(row.muc_a);
+  const mucB = giaHopLe(row.muc_b);
+  return {
+    boQl: typeof row.bo_ql === 'boolean' ? row.bo_ql : TUY_CHON_KHOAN_MAC_DINH.boQl,
+    thuongXepLoai:
+      typeof row.thuong_xep_loai === 'boolean' ? row.thuong_xep_loai : TUY_CHON_KHOAN_MAC_DINH.thuongXepLoai,
+    mucA: mucA != null ? Math.round(mucA) : TUY_CHON_KHOAN_MAC_DINH.mucA,
+    mucB: mucB != null ? Math.round(mucB) : TUY_CHON_KHOAN_MAC_DINH.mucB,
+  };
+}
+
+/** Thưởng xếp loại tháng = mức A/B × số ngày công; C / chưa xếp / tắt thưởng → 0. */
+export function tinhThuongXepLoai(
+  xepLoai: XepLoaiKhoan | null | undefined,
+  soNgay: number,
+  tuyChon: Pick<TuyChonKhoan, 'thuongXepLoai' | 'mucA' | 'mucB'>
+): number {
+  if (!tuyChon.thuongXepLoai || !(soNgay > 0)) return 0;
+  if (xepLoai === 'A') return Math.round(tuyChon.mucA * soNgay);
+  if (xepLoai === 'B') return Math.round(tuyChon.mucB * soNgay);
+  return 0;
+}
 
 /** Đơn giá đọc từ jsonb / ô nhập: số ≥ 0 (chuỗi «1.000» không nhận — DB lưu số); trống / sai → null. */
 const giaHopLe = (v: unknown): number | null => {
@@ -192,6 +253,8 @@ export interface PhieuKhoan {
 
 export interface NguoiKhoanNgay {
   khoa: string;
+  /** id dòng thiết lập nhân viên sơ chế (fp_var_nhan_vien_so_che) — để lưu xếp loại. */
+  id_nhan_vien: string | null;
   ho_ten: string;
   vi_tri: string | null;
   loai_chuyen: LoaiChuyen[];
@@ -199,8 +262,10 @@ export interface NguoiKhoanNgay {
   gio: number;
   gioCong: number;
   gioTc: number;
-  /** Σ giờ × hệ số chuyền × hệ số nhóm. */
+  /** Σ giờ × hệ số chuyền × hệ số nhóm (0 khi bị bỏ khỏi chia khoán). */
   trongSo: number;
+  /** false = Quản lý bị bỏ khỏi tiền khoán (tuỳ chọn «Bỏ QL») — vẫn hiện dòng nhưng tiền khoán 0. */
+  duocChiaKhoan: boolean;
   /** Chưa làm tròn. */
   tien: number;
 }
@@ -211,10 +276,12 @@ export interface KhoanNgay {
   slSoChe: number | null;
   slNhanSu: number;
   tongGio: number;
+  /** Tổng giờ của người được chia khoán (bỏ QL nếu bật tuỳ chọn) — mẫu số tính Đ/giờ. */
+  tongGioTinhKhoan: number;
   tienTheoPhamCap: TienKhoanNgay;
   /** Chưa làm tròn. */
   tongTien: number;
-  /** round(tổng tiền ÷ tổng giờ công + TC); không có giờ → null. */
+  /** round(tổng tiền ÷ tổng giờ người được chia); không có giờ → null. */
   donGiaGio: number | null;
   thieuGia: string[];
   /** Ngày có mốc đơn giá. */
@@ -226,13 +293,21 @@ export interface KhoanNgay {
 
 const laChuyenSanXuat = (l: string): l is LoaiChuyen => (CHUYEN_PRODUCTION_CODES as readonly string[]).includes(l);
 
+/** Tuỳ chọn tính khoán một ngày / cả tháng (bỏ QL khỏi chia khoán, nhận biết nhóm lương theo vị trí). */
+export interface TuyChonTinhKhoan {
+  tuyChon?: TuyChonKhoan;
+  nhomLuong?: (viTri: string | null | undefined) => NhomLuong | null;
+}
+
 /** Tiền khoán của một ngày (phiếu nhân công + Báo cáo sơ chế cùng nhà, cùng ngày) và phần của từng người. */
 export function khoanNgay(
   phieu: PhieuKhoan | undefined,
   bcsc: BcscKhoanNgay | undefined,
   donGia: Readonly<Record<string, number>> | null,
-  caiDatThuong: CaiDatThuongVuot
+  caiDatThuong: CaiDatThuongVuot,
+  opts?: TuyChonTinhKhoan
 ): KhoanNgay {
+  const boQl = opts?.tuyChon?.boQl ?? TUY_CHON_KHOAN_MAC_DINH.boQl;
   const tienTheoPhamCap = bcsc ? tienKhoanNgay(bcsc.phamCap, donGia) : { dong: [], tongKg: 0, tongTien: 0, thieuGia: [] };
   const ctSoChe = bcsc?.ct.find((c) => c.ma_chi_tieu === MA_CHI_TIEU_SO_CHE);
   const slSoChe = ctSoChe != null && ctSoChe.gia_tri != null && String(ctSoChe.gia_tri).trim() !== '' && Number.isFinite(Number(ctSoChe.gia_tri)) ? Number(ctSoChe.gia_tri) : null;
@@ -252,7 +327,9 @@ export function khoanNgay(
           : heSoHieuLuc(caiDatThuong, ct.loai_chuyen, nv.so_nhom, ct.he_so_nhom);
       const khoa = khoaNguoi(nv);
       const d = theoNguoi.get(khoa);
-      const trongSo = gio * hs.heSoChuyen * hs.heSoNhom;
+      // Bỏ QL khỏi tiền khoán: QL không được chia (trọng số 0, không vào mẫu số) nhưng vẫn có dòng để xem / xếp loại A-B.
+      const laQlBo = boQl && opts?.nhomLuong?.(nv.vi_tri) === 'quan_ly';
+      const trongSo = laQlBo ? 0 : gio * hs.heSoChuyen * hs.heSoNhom;
       if (d) {
         d.gio += gio;
         d.gioCong += gioCong;
@@ -260,7 +337,18 @@ export function khoanNgay(
         d.trongSo += trongSo;
         if (!d.loai_chuyen.includes(ct.loai_chuyen)) d.loai_chuyen.push(ct.loai_chuyen);
       } else {
-        theoNguoi.set(khoa, { khoa, ho_ten: ten, vi_tri: nv.vi_tri, loai_chuyen: [ct.loai_chuyen], gio, gioCong, gioTc, trongSo });
+        theoNguoi.set(khoa, {
+          khoa,
+          id_nhan_vien: nv.id_nhan_vien != null && String(nv.id_nhan_vien) !== '' ? String(nv.id_nhan_vien) : null,
+          ho_ten: ten,
+          vi_tri: nv.vi_tri,
+          loai_chuyen: [ct.loai_chuyen],
+          gio,
+          gioCong,
+          gioTc,
+          trongSo,
+          duocChiaKhoan: !laQlBo,
+        });
       }
     }
   }
@@ -269,14 +357,16 @@ export function khoanNgay(
   const tongTrongSo = ds.reduce((s, p) => s + p.trongSo, 0);
   const nguoi = ds.map((p) => ({ ...p, tien: tongTrongSo > 0 ? (tongTien * p.trongSo) / tongTrongSo : 0 }));
   const tongGio = nguoi.reduce((s, p) => s + p.gio, 0);
+  const tongGioTinhKhoan = nguoi.reduce((s, p) => s + (p.duocChiaKhoan ? p.gio : 0), 0);
   return {
     ngay: (phieu?.ngay ?? bcsc?.ngay ?? '').slice(0, 10),
     slSoChe,
     slNhanSu: nguoi.length,
     tongGio,
+    tongGioTinhKhoan,
     tienTheoPhamCap,
     tongTien,
-    donGiaGio: tongGio > 0 ? Math.round(tongTien / tongGio) : null,
+    donGiaGio: tongGioTinhKhoan > 0 ? Math.round(tongTien / tongGioTinhKhoan) : null,
     thieuGia: tienTheoPhamCap.thieuGia,
     coDonGia: donGia != null,
     coBcsc: bcsc != null,
@@ -291,6 +381,7 @@ export function khoanNgay(
 
 export interface NguoiKhoanThang {
   khoa: string;
+  id_nhan_vien: string | null;
   ho_ten: string;
   /** Vị trí ở ngày gần nhất. */
   vi_tri: string | null;
@@ -300,6 +391,12 @@ export interface NguoiKhoanThang {
   gio: number;
   /** Làm tròn giữ tổng cả bảng (Σ = tổng tiền khoán tháng đã chia). */
   tienKhoan: number;
+  /** false = Quản lý bị bỏ khỏi tiền khoán (tuỳ chọn «Bỏ QL») — tiền khoán 0, vẫn có thể nhận thưởng xếp loại. */
+  duocChiaKhoan: boolean;
+  /** Xếp loại tháng trong bảng fp_var_bcnc_khoan_xep_loai; null = chưa xếp loại. */
+  xepLoai: XepLoaiKhoan | null;
+  /** Thưởng xếp loại A/B = mức × số ngày công (công ty trả thêm, không trừ quỹ khoán); 0 khi tắt / C. */
+  thuongXepLoai: number;
   /** Lương + TC theo giờ (mức giờ của nhóm lương, mốc cài đặt thưởng vượt từng ngày), làm tròn đồng. */
   luongGio: number;
   /** tienKhoan − luongGio. */
@@ -330,13 +427,16 @@ export interface TongKhoanThang {
   /** Σ SL nhân sự các ngày (người-ngày). */
   nguoiNgay: number;
   tongGio: number;
+  /** Tổng giờ người được chia khoán (mẫu số Đ/giờ). */
+  tongGioTinhKhoan: number;
   /** Khoá phẩm cấp → Σ tiền (chưa làm tròn). */
   tienTheoPhamCap: Record<string, number>;
   /** round(Σ tiền khoán ngày). */
   tongTien: number;
-  /** Tổng tiền ngày có người ÷ Σ giờ của các ngày đó; không có giờ → null. */
+  /** Tổng tiền ngày có người ÷ Σ giờ người được chia của các ngày đó; không có giờ → null. */
   donGiaGio: number | null;
   tienKhoan: number;
+  thuongXepLoai: number;
   luongGio: number;
   chenhLech: number;
 }
@@ -358,9 +458,14 @@ export function khoanThang(p: {
   lichDonGia: LichDonGiaKhoan;
   caiDatNgay: (ngay: string) => CaiDatThuongVuot;
   nhomLuong?: (viTri: string | null | undefined) => NhomLuong | null;
+  /** Tuỳ chọn của nhà sơ chế (bỏ QL khỏi tiền khoán, bật thưởng xếp loại, mức A/B); thiếu = mặc định. */
+  tuyChon?: TuyChonKhoan;
+  /** Xếp loại tháng theo khoá người (`khoaNguoi`); thiếu = chưa xếp loại. */
+  xepLoaiTheoKhoa?: ReadonlyMap<string, XepLoaiKhoan>;
   /** Chỉ tính một ngày trong tháng (yyyy-mm-dd). */
   chiNgay?: string;
 }): KhoanThang {
+  const tuyChon = p.tuyChon ?? TUY_CHON_KHOAN_MAC_DINH;
   // Phiếu cùng ngày (hiếm) → gộp chi tiết.
   const phieuTheoNgay = new Map<string, PhieuKhoan>();
   for (const ph of p.phieus) {
@@ -377,7 +482,10 @@ export function khoanThang(p: {
     tien: number;
     luong: number;
   };
-  type Tam = Omit<NguoiKhoanThang, 'tienKhoan' | 'luongGio' | 'chenhLech' | 'soNgay' | 'chiTietNgay'> & {
+  type Tam = Omit<
+    NguoiKhoanThang,
+    'tienKhoan' | 'luongGio' | 'chenhLech' | 'soNgay' | 'chiTietNgay' | 'xepLoai' | 'thuongXepLoai'
+  > & {
     _ngay: Set<string>;
     _ngayGanNhat: string;
     _tien: number;
@@ -392,7 +500,10 @@ export function khoanThang(p: {
   const ngay = cacNgay.map((n) => {
     const moc = donGiaKhoanTaiNgay(p.lichDonGia, n);
     const cd = p.caiDatNgay(n);
-    const k = khoanNgay(phieuTheoNgay.get(n), p.bcscTheoNgay.get(n), moc?.donGia ?? null, cd);
+    const k = khoanNgay(phieuTheoNgay.get(n), p.bcscTheoNgay.get(n), moc?.donGia ?? null, cd, {
+      tuyChon,
+      nhomLuong: p.nhomLuong,
+    });
     for (const d of k.tienTheoPhamCap.dong) {
       if (!giaTheoKhoa.has(d.khoa)) {
         giaTheoKhoa.set(d.khoa, new Set());
@@ -406,10 +517,12 @@ export function khoanThang(p: {
       if (!d) {
         d = {
           khoa: ng.khoa,
+          id_nhan_vien: ng.id_nhan_vien,
           ho_ten: ng.ho_ten,
           vi_tri: ng.vi_tri,
           chuyen: [],
           gio: 0,
+          duocChiaKhoan: ng.duocChiaKhoan,
           _ngay: new Set(),
           _ngayGanNhat: '',
           _tien: 0,
@@ -418,10 +531,12 @@ export function khoanThang(p: {
         };
         theoNguoi.set(ng.khoa, d);
       }
+      if (ng.duocChiaKhoan) d.duocChiaKhoan = true;
       if (n >= d._ngayGanNhat) {
         d._ngayGanNhat = n;
         d.ho_ten = ng.ho_ten;
         d.vi_tri = ng.vi_tri;
+        if (ng.id_nhan_vien != null) d.id_nhan_vien = ng.id_nhan_vien;
       }
       d._ngay.add(n);
       for (const l of ng.loai_chuyen) if (!d.chuyen.includes(l)) d.chuyen.push(l);
@@ -478,14 +593,20 @@ export function khoanThang(p: {
       luongGio: luongNgay[j],
       chenhLech: tienNgay[j] - luongNgay[j],
     }));
+    const xepLoai = p.xepLoaiTheoKhoa?.get(d.khoa) ?? null;
+    const thuongXepLoai = tinhThuongXepLoai(xepLoai, d._ngay.size, tuyChon);
     return {
       khoa: d.khoa,
+      id_nhan_vien: d.id_nhan_vien,
       ho_ten: d.ho_ten,
       vi_tri: d.vi_tri,
       chuyen: d.chuyen,
       soNgay: d._ngay.size,
       gio: d.gio,
       tienKhoan: dsTien[i],
+      duocChiaKhoan: d.duocChiaKhoan,
+      xepLoai,
+      thuongXepLoai,
       luongGio,
       chenhLech: dsTien[i] - luongGio,
       chiTietNgay,
@@ -494,8 +615,9 @@ export function khoanThang(p: {
 
   const ngayCoNguoi = ngay.filter((k) => k.slNhanSu > 0);
   const nguoiNgay = ngayCoNguoi.reduce((s, k) => s + k.slNhanSu, 0);
-  const tongGioCoNguoi = ngayCoNguoi.reduce((s, k) => s + k.tongGio, 0);
+  const tongGioTinhKhoan = ngayCoNguoi.reduce((s, k) => s + k.tongGioTinhKhoan, 0);
   const tienKhoan = nguoi.reduce((s, d) => s + d.tienKhoan, 0);
+  const thuongXepLoai = nguoi.reduce((s, d) => s + d.thuongXepLoai, 0);
   const luongGio = nguoi.reduce((s, d) => s + d.luongGio, 0);
   return {
     ngay,
@@ -506,10 +628,15 @@ export function khoanThang(p: {
       slNhanSu: nguoi.length,
       nguoiNgay,
       tongGio: ngay.reduce((s, k) => s + k.tongGio, 0),
+      tongGioTinhKhoan,
       tienTheoPhamCap,
       tongTien: Math.round(ngay.reduce((s, k) => s + k.tongTien, 0)),
-      donGiaGio: tongGioCoNguoi > 0 ? Math.round(ngayCoNguoi.reduce((s, k) => s + k.tongTien, 0) / tongGioCoNguoi) : null,
+      donGiaGio:
+        tongGioTinhKhoan > 0
+          ? Math.round(ngayCoNguoi.reduce((s, k) => s + k.tongTien, 0) / tongGioTinhKhoan)
+          : null,
       tienKhoan,
+      thuongXepLoai,
       luongGio,
       chenhLech: tienKhoan - luongGio,
     },

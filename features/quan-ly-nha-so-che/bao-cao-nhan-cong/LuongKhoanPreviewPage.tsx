@@ -58,6 +58,8 @@ const NoiDungBangLuongKhoan: React.FC<{
               {!xemNgay && <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colSoNgay')}</th>}
               <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colGio')}</th>
               <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colTienKhoan')}</th>
+              <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colXepLoai')}</th>
+              <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colThuongXepLoai')}</th>
               <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colLuongGio')}</th>
               <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colChenhLech')}</th>
             </tr>
@@ -69,11 +71,16 @@ const NoiDungBangLuongKhoan: React.FC<{
                 <td className={td}>
                   <span className="font-medium">{d.ho_ten}</span>
                   {d.vi_tri && <span className="block text-[0.85em] text-gray-600">{d.vi_tri}</span>}
+                  {!d.duocChiaKhoan && (
+                    <span className="block text-[0.85em] text-amber-700">{t('baoCaoNhanCong.khoan.xepLoai.khongChiaKhoan')}</span>
+                  )}
                 </td>
                 <td className={td}>{tenChuyen(d.chuyen)}</td>
                 {!xemNgay && <td className={cn(td, so)}>{d.soNgay}</td>}
                 <td className={cn(td, so)}>{fmt2(d.gio)}</td>
                 <td className={cn(td, so)}>{formatNumberVN(d.tienKhoan)}</td>
+                <td className={cn(td, so)}>{d.xepLoai ?? '—'}</td>
+                <td className={cn(td, so)}>{d.thuongXepLoai > 0 ? formatNumberVN(d.thuongXepLoai) : '—'}</td>
                 <td className={cn(td, so)}>{formatNumberVN(d.luongGio)}</td>
                 <td className={cn(td, so, 'font-semibold')}>{chuoiChenhLech(d.chenhLech)}</td>
               </tr>
@@ -86,6 +93,8 @@ const NoiDungBangLuongKhoan: React.FC<{
               <td className={td} />
               <td className={cn(td, so)}>{fmt2(kq.tong.tongGio)}</td>
               <td className={cn(td, so)}>{formatNumberVN(kq.tong.tienKhoan)}</td>
+              <td className={td} />
+              <td className={cn(td, so)}>{formatNumberVN(kq.tong.thuongXepLoai)}</td>
               <td className={cn(td, so)}>{formatNumberVN(kq.tong.luongGio)}</td>
               <td className={cn(td, so)}>{chuoiChenhLech(kq.tong.chenhLech)}</td>
             </tr>
@@ -172,6 +181,14 @@ const LuongKhoanPreviewPage: React.FC = () => {
   const ghiChu = [
     t('baoCaoNhanCong.khoan.ghiChuSoSanh'),
     t(cheDo === 'nguoi' ? 'baoCaoNhanCong.khoan.ghiChuTheoNguoi' : 'baoCaoNhanCong.khoan.ghiChuTheoNgay'),
+    ...(bang.tuyChon.thuongXepLoai
+      ? [
+          t('baoCaoNhanCong.khoan.inThuongXepLoai', {
+            mucA: formatNumberVN(bang.tuyChon.mucA),
+            mucB: formatNumberVN(bang.tuyChon.mucB),
+          }),
+        ]
+      : []),
     ...(lichDonGia.length === 0 ? [t('baoCaoNhanCong.khoan.canhBaoChuaCoMoc')] : []),
     ...(ngayChuaCoMoc.length > 0 ? [t('baoCaoNhanCong.khoan.canhBaoNgayChuaCoMoc', { ngay: dsNgayNgan(ngayChuaCoMoc) })] : []),
     ...(thieuGia.length > 0 ? [t('baoCaoNhanCong.khoan.canhBaoThieuGia', { ten: thieuGia.join(', ') })] : []),

@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Calendar, Info, Printer } from 'lucide-react';
+import { AlertTriangle, Award, Calendar, Info, Printer } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Select from '../../../../components/ui/Select';
 import EmptyState from '../../../../components/shared/EmptyState';
@@ -14,7 +14,9 @@ import { duongDanInLuongKhoan } from '../core/preview-url';
 import { laNgayYmdHopLe } from '../core/tong-hop-ngay';
 import { useNhaSoCheTrongPhamVi } from '../hooks/use-thuong-vuot';
 import { useBangLuongKhoan } from '../hooks/use-luong-khoan';
+import { useBaoCaoNhanCongPermissions } from '../hooks/use-bao-cao-nhan-cong-permissions';
 import LuongKhoanTheoNguoiBang from './LuongKhoanTheoNguoiBang';
+import XepLoaiKhoanDialog from './XepLoaiKhoanDialog';
 
 const th = 'px-3 py-2 font-medium text-right whitespace-nowrap border-b border-border';
 const td = 'px-3 py-2 text-right tabular-nums whitespace-nowrap';
@@ -66,6 +68,10 @@ const LuongKhoanTab: React.FC = () => {
   const bang = useBangLuongKhoan(idChiNhanh, thang, scope, ngay ?? undefined);
   const { kq, lichDonGia } = bang;
   const isLoading = dangTaiNha || bang.isLoading;
+  const { canUpdate, canAdmin } = useBaoCaoNhanCongPermissions();
+  const coQuyenSua = canUpdate || canAdmin;
+  const [moXepLoai, setMoXepLoai] = useState(false);
+  const tenNha = options.find((o) => o.value === idChiNhanh)?.label ?? '';
 
   // Cảnh báo
   const ngayChuaCoMoc = kq.ngay.filter((k) => k.coBcsc && !k.coDonGia && k.tienTheoPhamCap.dong.length > 0).map((k) => k.ngay);
@@ -324,10 +330,18 @@ const LuongKhoanTab: React.FC = () => {
           )}
         </div>
         {coDuLieu && coDuLieuIn && (
-          <Button type="button" variant="outline" size="sm" onClick={() => navigate(duongDanInLuongKhoan(idChiNhanh, thang, cheDo, ngay ?? undefined))}>
-            <Printer size={14} className="mr-1.5" />
-            {t('baoCaoNhanCong.khoan.inBangLuongKhoan')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {!xemNgay && idChiNhanh && kq.nguoi.length > 0 && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setMoXepLoai(true)}>
+                <Award size={14} className="mr-1.5" />
+                {t('baoCaoNhanCong.khoan.xepLoaiThang')}
+              </Button>
+            )}
+            <Button type="button" variant="outline" size="sm" onClick={() => navigate(duongDanInLuongKhoan(idChiNhanh, thang, cheDo, ngay ?? undefined))}>
+              <Printer size={14} className="mr-1.5" />
+              {t('baoCaoNhanCong.khoan.inBangLuongKhoan')}
+            </Button>
+          </div>
         )}
       </div>
       <p className="shrink-0 m-0 mx-4 mt-3 flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-caption text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
@@ -347,6 +361,18 @@ const LuongKhoanTab: React.FC = () => {
         {t(cheDo === 'nguoi' ? 'baoCaoNhanCong.khoan.ghiChuTheoNguoi' : 'baoCaoNhanCong.khoan.ghiChuTheoNgay')}
       </p>
       <div className="flex-1 min-h-0 overflow-auto p-4">{renderBody()}</div>
+      {moXepLoai && idChiNhanh && (
+        <XepLoaiKhoanDialog
+          idChiNhanh={idChiNhanh}
+          tenNha={tenNha}
+          thang={thang}
+          nguoi={kq.nguoi}
+          xepLoaiTheoKhoa={bang.xepLoaiTheoKhoa}
+          tuyChon={bang.tuyChon}
+          coQuyen={coQuyenSua}
+          onClose={() => setMoXepLoai(false)}
+        />
+      )}
     </div>
   );
 };

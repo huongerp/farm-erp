@@ -4,11 +4,26 @@ import { Plus, Save, Trash2 } from 'lucide-react';
 import Button from '../../../../../components/ui/Button';
 import Input from '../../../../../components/ui/Input';
 import Select from '../../../../../components/ui/Select';
+import ToggleSwitch from '../../../../../components/ui/ToggleSwitch';
 import { normalizePhamCapKey } from '../../../bao-cao-so-che/core/pham-cap';
 import { gonTen } from '../../../danh-gia-dau-vao/core/chuan-hoa-ten';
-import { docDonGiaNhap, donGiaKhoanTaiNgay, donGiaNhapSangDb, PHAM_CAP_GOI_Y, type MocDonGiaKhoan } from '../../core/luong-khoan';
+import {
+  docDonGiaNhap,
+  donGiaKhoanTaiNgay,
+  donGiaNhapSangDb,
+  PHAM_CAP_GOI_Y,
+  type MocDonGiaKhoan,
+  type TuyChonKhoan,
+} from '../../core/luong-khoan';
 import { useNhaSoCheTrongPhamVi } from '../../hooks/use-thuong-vuot';
-import { useLichDonGiaKhoan, useLuuMocDonGiaKhoan, useTenPhamCapDaGap, useXoaMocDonGiaKhoan } from '../../hooks/use-luong-khoan';
+import {
+  useKhoanCaiDat,
+  useLichDonGiaKhoan,
+  useLuuKhoanCaiDat,
+  useLuuMocDonGiaKhoan,
+  useTenPhamCapDaGap,
+  useXoaMocDonGiaKhoan,
+} from '../../hooks/use-luong-khoan';
 import { useBaoCaoNhanCongPermissions } from '../../hooks/use-bao-cao-nhan-cong-permissions';
 import { formatYmdToDisplay, getTodayISO } from '../../../../../lib/utils';
 import { useConfirmStore } from '../../../../../store/useConfirmStore';
@@ -137,6 +152,106 @@ const BangDonGia: React.FC<{
         </div>
       )}
     </div>
+  );
+};
+
+/** Bảng tuỳ chọn lương khoán của một nhà sơ chế — remount khi đổi nhà / tải lại để lấy giá trị ban đầu. */
+const TuyChonKhoanForm: React.FC<{
+  idChiNhanh: string;
+  tuyChon: TuyChonKhoan;
+  coQuyen: boolean;
+}> = ({ idChiNhanh, tuyChon, coQuyen }) => {
+  const { t } = useTranslation();
+  const [boQl, setBoQl] = useState(tuyChon.boQl);
+  const [thuongXepLoai, setThuongXepLoai] = useState(tuyChon.thuongXepLoai);
+  const [mucA, setMucA] = useState(String(tuyChon.mucA));
+  const [mucB, setMucB] = useState(String(tuyChon.mucB));
+  const luu = useLuuKhoanCaiDat();
+
+  const docMuc = (raw: string): number | null => {
+    const v = docDonGiaNhap(raw);
+    if (v === 'trong' || v === 'loi') return null;
+    return Math.round(v);
+  };
+  const soA = docMuc(mucA);
+  const soB = docMuc(mucB);
+  const hopLe = soA != null && soB != null;
+
+  return (
+    <div className="space-y-3 rounded-lg border border-border p-3">
+      <div>
+        <p className="text-sm font-medium m-0">{t('baoCaoNhanCong.khoan.tuyChon.tieuDe')}</p>
+        <p className="text-xs text-muted-foreground m-0 mt-0.5">{t('baoCaoNhanCong.khoan.tuyChon.moTa')}</p>
+      </div>
+      <ToggleSwitch
+        checked={boQl}
+        onChange={setBoQl}
+        disabled={!coQuyen}
+        label={t('baoCaoNhanCong.khoan.tuyChon.boQl')}
+        description={t('baoCaoNhanCong.khoan.tuyChon.boQlMoTa')}
+      />
+      <ToggleSwitch
+        checked={thuongXepLoai}
+        onChange={setThuongXepLoai}
+        disabled={!coQuyen}
+        label={t('baoCaoNhanCong.khoan.tuyChon.thuongXepLoai')}
+        description={t('baoCaoNhanCong.khoan.tuyChon.thuongXepLoaiMoTa')}
+      />
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-48">
+          <Input
+            label={t('baoCaoNhanCong.khoan.tuyChon.mucA')}
+            inputMode="decimal"
+            value={mucA}
+            disabled={!coQuyen || !thuongXepLoai}
+            onChange={(e) => setMucA(e.target.value)}
+            aria-label={t('baoCaoNhanCong.khoan.tuyChon.mucA')}
+          />
+        </div>
+        <div className="w-48">
+          <Input
+            label={t('baoCaoNhanCong.khoan.tuyChon.mucB')}
+            inputMode="decimal"
+            value={mucB}
+            disabled={!coQuyen || !thuongXepLoai}
+            onChange={(e) => setMucB(e.target.value)}
+            aria-label={t('baoCaoNhanCong.khoan.tuyChon.mucB')}
+          />
+        </div>
+      </div>
+      {coQuyen && (
+        <div className="flex items-center justify-end gap-2">
+          {!hopLe && <span className="text-xs text-rose-600">{t('baoCaoNhanCong.khoan.tuyChon.loiNhap')}</span>}
+          <Button
+            type="button"
+            size="sm"
+            disabled={!hopLe || luu.isPending}
+            onClick={() =>
+              soA != null &&
+              soB != null &&
+              luu.mutate({ idChiNhanh, tuyChon: { boQl, thuongXepLoai, mucA: soA, mucB: soB } })
+            }
+          >
+            <Save size={14} className="mr-1.5" />
+            {t('common.save')}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const TuyChonKhoanSection: React.FC<{ idChiNhanh: string; coQuyen: boolean }> = ({ idChiNhanh, coQuyen }) => {
+  const { t } = useTranslation();
+  const q = useKhoanCaiDat(idChiNhanh);
+  if (q.isPending) return <p className="text-sm text-muted-foreground m-0">{t('baoCaoNhanCong.loading')}</p>;
+  return (
+    <TuyChonKhoanForm
+      key={`${idChiNhanh}-${q.dataUpdatedAt}`}
+      idChiNhanh={idChiNhanh}
+      tuyChon={q.tuyChon}
+      coQuyen={coQuyen}
+    />
   );
 };
 
@@ -293,6 +408,7 @@ const DonGiaKhoanTab: React.FC = () => {
               )}
             </>
           )}
+          <TuyChonKhoanSection idChiNhanh={idChiNhanh} coQuyen={coQuyen} />
         </>
       )}
     </div>

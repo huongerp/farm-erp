@@ -3,13 +3,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../../../lib/i18n';
 import { caiDatTaiNgay } from '../core/lich-cai-dat';
-import { khoanThang, type LichDonGiaKhoan } from '../core/luong-khoan';
+import {
+  khoanThang,
+  TUY_CHON_KHOAN_MAC_DINH,
+  type LichDonGiaKhoan,
+  type TuyChonKhoan,
+  type XepLoaiKhoan,
+} from '../core/luong-khoan';
 import {
   fetchBcscKhoanThang,
+  fetchKhoanCaiDat,
   fetchLichDonGiaKhoan,
   fetchTenPhamCapDaGap,
+  fetchXepLoaiKhoanThang,
+  luuKhoanCaiDat,
   luuMocDonGiaKhoan,
+  luuXepLoaiKhoanThang,
   xoaMocDonGiaKhoan,
+  type DongXepLoaiKhoan,
 } from '../services/luong-khoan.service';
 import { QUERY_KEY_THUONG_VUOT, useLichCaiDatThuongVuot, useNhomLuongViTri, usePhieuThangThuongVuot } from './use-thuong-vuot';
 
@@ -17,6 +28,7 @@ import { QUERY_KEY_THUONG_VUOT, useLichCaiDatThuongVuot, useNhomLuongViTri, useP
 export const QUERY_KEY_LUONG_KHOAN = [...QUERY_KEY_THUONG_VUOT, 'khoan'] as const;
 
 const LICH_RONG: LichDonGiaKhoan = [];
+const XEP_LOAI_RONG: ReadonlyMap<string, XepLoaiKhoan> = new Map();
 const RE_THANG = /^\d{4}-\d{2}$/;
 
 /** Ngày cuối tháng "yyyy-mm" → "yyyy-mm-dd". */
@@ -75,6 +87,57 @@ export function useXoaMocDonGiaKhoan(onDone?: () => void) {
   });
 }
 
+/** Tuỳ chọn lương khoán của một nhà sơ chế; chưa có dòng → mặc định (bỏ QL, bật thưởng A/B, 20k/13k). */
+export function useKhoanCaiDat(idChiNhanh: string | null | undefined) {
+  const id = idChiNhanh ? String(idChiNhanh) : '';
+  const q = useQuery({
+    queryKey: [...QUERY_KEY_LUONG_KHOAN, 'caiDat', id],
+    queryFn: () => fetchKhoanCaiDat(id),
+    enabled: id !== '',
+    staleTime: 1000 * 60 * 5,
+  });
+  return { ...q, tuyChon: q.data ?? TUY_CHON_KHOAN_MAC_DINH };
+}
+
+export function useLuuKhoanCaiDat() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ idChiNhanh, tuyChon }: { idChiNhanh: string; tuyChon: TuyChonKhoan }) =>
+      luuKhoanCaiDat(idChiNhanh, tuyChon),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QUERY_KEY_LUONG_KHOAN });
+      toast.success(i18n.t('baoCaoNhanCong.khoan.tuyChon.daLuu'));
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
+/** Xếp loại A/B/C tháng "yyyy-mm" theo khoá người; chưa xếp → map rỗng. */
+export function useXepLoaiKhoanThang(idChiNhanh: string | null | undefined, thang: string) {
+  const id = idChiNhanh ? String(idChiNhanh) : '';
+  const hopLe = RE_THANG.test(thang);
+  const q = useQuery({
+    queryKey: [...QUERY_KEY_LUONG_KHOAN, 'xepLoai', id, thang],
+    queryFn: () => fetchXepLoaiKhoanThang(id, thang),
+    enabled: id !== '' && hopLe,
+    staleTime: 1000 * 60,
+  });
+  return { ...q, xepLoai: (q.data ?? XEP_LOAI_RONG) as ReadonlyMap<string, XepLoaiKhoan> };
+}
+
+export function useLuuXepLoaiKhoanThang(onDone?: () => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { idChiNhanh: string; thang: string; dong: DongXepLoaiKhoan[] }) => luuXepLoaiKhoanThang(p),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QUERY_KEY_LUONG_KHOAN });
+      toast.success(i18n.t('baoCaoNhanCong.khoan.xepLoai.daLuu'));
+      onDone?.();
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+}
+
 /** Phẩm cấp + SL sơ chế của Báo cáo sơ chế trong tháng "yyyy-mm". */
 export function useBcscKhoanThang(idChiNhanh: string, thang: string, enabled: boolean) {
   const hopLe = RE_THANG.test(thang);
@@ -101,9 +164,13 @@ export function useBangLuongKhoan(
   const bcscQ = useBcscKhoanThang(idChiNhanh, thang, sanSang);
   const donGiaQ = useLichDonGiaKhoan(idChiNhanh);
   const caiDatQ = useLichCaiDatThuongVuot(idChiNhanh);
+  const tuyChonQ = useKhoanCaiDat(idChiNhanh);
+  const xepLoaiQ = useXepLoaiKhoanThang(idChiNhanh, thang);
   const nhomLuong = useNhomLuongViTri();
   const lichCaiDat = caiDatQ.lich;
   const lichDonGia = donGiaQ.lich;
+  const tuyChon = tuyChonQ.tuyChon;
+  const xepLoaiTheoKhoa = xepLoaiQ.xepLoai;
 
   const kq = useMemo(
     () =>
@@ -113,22 +180,31 @@ export function useBangLuongKhoan(
         lichDonGia,
         caiDatNgay: (ngay) => caiDatTaiNgay(lichCaiDat, ngay),
         nhomLuong,
+        tuyChon,
+        xepLoaiTheoKhoa,
         chiNgay: ngay,
       }),
-    [phieuQ.data, bcscQ.data, lichDonGia, lichCaiDat, nhomLuong, ngay]
+    [phieuQ.data, bcscQ.data, lichDonGia, lichCaiDat, nhomLuong, tuyChon, xepLoaiTheoKhoa, ngay]
   );
   const coNha = idChiNhanh !== '';
   return {
     kq,
     lichDonGia,
-    isLoading: coNha && (phieuQ.isPending || bcscQ.isPending || donGiaQ.isPending || caiDatQ.isPending),
-    isError: phieuQ.isError || bcscQ.isError || donGiaQ.isError || caiDatQ.isError,
-    isFetching: phieuQ.isFetching || bcscQ.isFetching || donGiaQ.isFetching,
+    tuyChon,
+    xepLoaiTheoKhoa,
+    isLoading:
+      coNha &&
+      (phieuQ.isPending || bcscQ.isPending || donGiaQ.isPending || caiDatQ.isPending || tuyChonQ.isPending || xepLoaiQ.isPending),
+    isError:
+      phieuQ.isError || bcscQ.isError || donGiaQ.isError || caiDatQ.isError || tuyChonQ.isError || xepLoaiQ.isError,
+    isFetching: phieuQ.isFetching || bcscQ.isFetching || donGiaQ.isFetching || tuyChonQ.isFetching || xepLoaiQ.isFetching,
     refetch: () => {
       void phieuQ.refetch();
       void bcscQ.refetch();
       void donGiaQ.refetch();
       void caiDatQ.refetch();
+      void tuyChonQ.refetch();
+      void xepLoaiQ.refetch();
     },
   };
 }

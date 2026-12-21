@@ -6,9 +6,20 @@ import { db, throwDbError } from '../../../../lib/db';
 import { nowTz } from '../../../../lib/utils';
 import { normalizePhamCapKey } from '../../bao-cao-so-che/core/pham-cap';
 import { gonTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
-import { donGiaKhoanTuDb, type BcscKhoanNgay, type DongPhamCapKhoanDb, type MocDonGiaKhoan } from '../core/luong-khoan';
+import {
+  donGiaKhoanTuDb,
+  khoanCaiDatTuDb,
+  laXepLoaiKhoan,
+  type BcscKhoanNgay,
+  type DongPhamCapKhoanDb,
+  type MocDonGiaKhoan,
+  type TuyChonKhoan,
+  type XepLoaiKhoan,
+} from '../core/luong-khoan';
 
 const TABLE_DON_GIA = 'fp_var_bcnc_don_gia_khoan';
+const TABLE_KHOAN_CAI_DAT = 'fp_var_bcnc_khoan_cai_dat';
+const TABLE_XEP_LOAI = 'fp_var_bcnc_khoan_xep_loai';
 const TABLE_BCSC = 'fp_farm_bao_cao_so_che';
 const TABLE_BCSC_PC = 'fp_farm_bao_cao_so_che_pham_cap';
 const TABLE_BCSC_CT = 'fp_farm_bao_cao_so_che_ct';
@@ -38,6 +49,88 @@ export async function luuMocDonGiaKhoan(idChiNhanh: string, tuNgay: string, donG
 export async function xoaMocDonGiaKhoan(idChiNhanh: string, tuNgay: string): Promise<void> {
   const { error } = await db.from(TABLE_DON_GIA).delete().eq('id_chi_nhanh', idSo(idChiNhanh)).eq('tu_ngay', tuNgay);
   if (error) throwDbError(error, { resource: `${TABLE_DON_GIA}.delete` });
+}
+
+// ---------------------------------------------------------------------------
+// Tuỳ chọn lương khoán + xếp loại A/B/C theo tháng
+// ---------------------------------------------------------------------------
+
+/** Tuỳ chọn tab Lương khoán của một nhà sơ chế; chưa có dòng → mặc định (bỏ QL, bật thưởng, 20k/13k). */
+export async function fetchKhoanCaiDat(idChiNhanh: string): Promise<TuyChonKhoan> {
+  const { data, error } = await db
+    .from(TABLE_KHOAN_CAI_DAT)
+    .select('bo_ql,thuong_xep_loai,muc_a,muc_b')
+    .eq('id_chi_nhanh', idSo(idChiNhanh))
+    .maybeSingle();
+  if (error) throwDbError(error, { resource: TABLE_KHOAN_CAI_DAT });
+  return khoanCaiDatTuDb(data as { bo_ql?: unknown; thuong_xep_loai?: unknown; muc_a?: unknown; muc_b?: unknown } | null);
+}
+
+/** Lưu tuỳ chọn lương khoán của một nhà sơ chế (upsert 1 dòng / nhà). */
+export async function luuKhoanCaiDat(idChiNhanh: string, tc: TuyChonKhoan): Promise<void> {
+  const { error } = await db.from(TABLE_KHOAN_CAI_DAT).upsert(
+    {
+      id_chi_nhanh: idSo(idChiNhanh),
+      bo_ql: tc.boQl,
+      thuong_xep_loai: tc.thuongXepLoai,
+      muc_a: tc.mucA,
+      muc_b: tc.mucB,
+    },
+    { onConflict: 'id_chi_nhanh' }
+  );
+  if (error) throwDbError(error, { resource: `${TABLE_KHOAN_CAI_DAT}.upsert` });
+}
+
+const ngayDauThang = (thang: string) => {
+  const m = /^(\d{4})-(\d{2})$/.exec(thang);
+  if (!m) throw new Error(`tháng không hợp lệ: ${thang}`);
+  return `${m[1]}-${m[2]}-01`;
+};
+
+/** Xếp loại tháng "yyyy-mm" theo khoá người (`khoaNguoi`). */
+export async function fetchXepLoaiKhoanThang(idChiNhanh: string, thang: string): Promise<Map<string, XepLoaiKhoan>> {
+  const { data, error } = await db
+    .from(TABLE_XEP_LOAI)
+    .select('khoa_nv,xep_loai')
+    .eq('id_chi_nhanh', idSo(idChiNhanh))
+    .eq('thang', ngayDauThang(thang));
+  if (error) throwDbError(error, { resource: `${TABLE_XEP_LOAI}.select` });
+  const out = new Map<string, XepLoaiKhoan>();
+  for (const r of (data ?? []) as { khoa_nv: string; xep_loai: string }[]) {
+    if (laXepLoaiKhoan(r.xep_loai)) out.set(r.khoa_nv, r.xep_loai);
+  }
+  return out;
+}
+
+export interface DongXepLoaiKhoan {
+  khoa: string;
+  idNhanVien: string | null;
+  hoTen: string;
+  xepLoai: XepLoaiKhoan | null;
+}
+
+/** Lưu xếp loại tháng: dòng có loại → upsert; dòng bỏ trống → xoá. */
+export async function luuXepLoaiKhoanThang(p: {
+  idChiNhanh: string;
+  thang: string;
+  dong: readonly DongXepLoaiKhoan[];
+}): Promise<void> {
+  const id = idSo(p.idChiNhanh);
+  const thang = ngayDauThang(p.thang);
+  const xoa = p.dong.filter((d) => d.xepLoai == null).map((d) => d.khoa);
+  if (xoa.length > 0) {
+    const { error } = await db.from(TABLE_XEP_LOAI).delete().eq('id_chi_nhanh', id).eq('thang', thang).in('khoa_nv', xoa);
+    if (error) throwDbError(error, { resource: `${TABLE_XEP_LOAI}.delete` });
+  }
+  const upsert = p.dong.flatMap((d) => {
+    if (d.xepLoai == null || !laXepLoaiKhoan(d.xepLoai)) return [];
+    const idNv = d.idNhanVien != null && Number.isFinite(Number(d.idNhanVien)) ? Number(d.idNhanVien) : null;
+    return [{ id_chi_nhanh: id, thang, khoa_nv: d.khoa, id_nhan_vien: idNv, ho_ten: d.hoTen, xep_loai: d.xepLoai }];
+  });
+  if (upsert.length > 0) {
+    const { error } = await db.from(TABLE_XEP_LOAI).upsert(upsert, { onConflict: 'id_chi_nhanh,thang,khoa_nv' });
+    if (error) throwDbError(error, { resource: `${TABLE_XEP_LOAI}.upsert` });
+  }
 }
 
 type DongBcscKhoanDb = {

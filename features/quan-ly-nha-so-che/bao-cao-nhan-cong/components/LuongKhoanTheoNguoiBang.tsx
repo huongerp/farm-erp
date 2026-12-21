@@ -64,6 +64,8 @@ const LuongKhoanTheoNguoiBang: React.FC<Props> = ({ kq, isMobile, isFetching, xe
     </table>
   );
 
+  const nhanXepLoai = (d: KhoanThang['nguoi'][number]) => (d.xepLoai ? d.xepLoai : '—');
+
   if (isMobile) {
     return (
       <div className={cn('flex flex-col gap-2.5 transition-opacity', isFetching && 'opacity-60')}>
@@ -77,12 +79,17 @@ const LuongKhoanTheoNguoiBang: React.FC<Props> = ({ kq, isMobile, isFetching, xe
                     {i + 1}. {d.ho_ten}
                   </span>
                   <span className="block text-caption text-muted-foreground">{[d.vi_tri, tenChuyen(d.chuyen)].filter(Boolean).join(' · ')}</span>
+                  {!d.duocChiaKhoan && (
+                    <span className="mt-0.5 block text-caption text-amber-700 dark:text-amber-400">{t('baoCaoNhanCong.khoan.xepLoai.khongChiaKhoan')}</span>
+                  )}
                 </span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatNumberVN(d.tienKhoan)}</span>
               </div>
               <div className="mt-2.5 grid grid-cols-2 gap-2">
                 {!xemNgay && o(t('baoCaoNhanCong.khoan.colSoNgay'), String(d.soNgay))}
                 {o(t('baoCaoNhanCong.khoan.colGio'), fmt2(d.gio))}
+                {o(t('baoCaoNhanCong.khoan.colXepLoai'), nhanXepLoai(d))}
+                {o(t('baoCaoNhanCong.khoan.colThuongXepLoai'), d.thuongXepLoai > 0 ? formatNumberVN(d.thuongXepLoai) : '—')}
                 {o(t('baoCaoNhanCong.khoan.colLuongGio'), formatNumberVN(d.luongGio))}
                 {o(t('baoCaoNhanCong.khoan.colChenhLech'), <span className={clsChenhLech(d.chenhLech)}>{chuoiChenhLech(d.chenhLech)}</span>)}
               </div>
@@ -109,6 +116,7 @@ const LuongKhoanTheoNguoiBang: React.FC<Props> = ({ kq, isMobile, isFetching, xe
           </div>
           <div className="mt-2.5 grid grid-cols-2 gap-2">
             {o(t('baoCaoNhanCong.khoan.colGio'), fmt2(kq.tong.tongGio))}
+            {o(t('baoCaoNhanCong.khoan.colThuongXepLoai'), formatNumberVN(kq.tong.thuongXepLoai))}
             {o(t('baoCaoNhanCong.khoan.colLuongGio'), formatNumberVN(kq.tong.luongGio))}
             {o(t('baoCaoNhanCong.khoan.colChenhLech'), <span className={clsChenhLech(kq.tong.chenhLech)}>{chuoiChenhLech(kq.tong.chenhLech)}</span>)}
           </div>
@@ -117,7 +125,7 @@ const LuongKhoanTheoNguoiBang: React.FC<Props> = ({ kq, isMobile, isFetching, xe
     );
   }
 
-  const soCot = xemNgay ? 7 : 8;
+  const soCot = xemNgay ? 9 : 10;
   return (
     <div className={cn('overflow-x-auto rounded-lg border border-border transition-opacity', isFetching && 'opacity-60')}>
       <table className="w-full border-collapse text-sm">
@@ -129,6 +137,8 @@ const LuongKhoanTheoNguoiBang: React.FC<Props> = ({ kq, isMobile, isFetching, xe
             {!xemNgay && <th className={th}>{t('baoCaoNhanCong.khoan.colSoNgay')}</th>}
             <th className={th}>{t('baoCaoNhanCong.khoan.colGio')}</th>
             <th className={cn(th, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{t('baoCaoNhanCong.khoan.colTienKhoan')}</th>
+            <th className={th}>{t('baoCaoNhanCong.khoan.colXepLoai')}</th>
+            <th className={th} title={t('baoCaoNhanCong.khoan.colThuongXepLoaiHint')}>{t('baoCaoNhanCong.khoan.colThuongXepLoai')}</th>
             <th className={th} title={t('baoCaoNhanCong.khoan.colLuongGioHint')}>{t('baoCaoNhanCong.khoan.colLuongGio')}</th>
             <th className={cn(th, 'font-semibold')}>{t('baoCaoNhanCong.khoan.colChenhLech')}</th>
           </tr>
@@ -146,11 +156,16 @@ const LuongKhoanTheoNguoiBang: React.FC<Props> = ({ kq, isMobile, isFetching, xe
                       {d.ho_ten}
                     </span>
                     {d.vi_tri && <span className="block text-caption text-muted-foreground">{d.vi_tri}</span>}
+                    {!d.duocChiaKhoan && (
+                      <span className="block text-caption text-amber-700 dark:text-amber-400">{t('baoCaoNhanCong.khoan.xepLoai.khongChiaKhoan')}</span>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{tenChuyen(d.chuyen)}</td>
                   {!xemNgay && <td className={td}>{d.soNgay}</td>}
                   <td className={td}>{fmt2(d.gio)}</td>
                   <td className={cn(td, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(d.tienKhoan)}</td>
+                  <td className={td}>{nhanXepLoai(d)}</td>
+                  <td className={td}>{d.thuongXepLoai > 0 ? formatNumberVN(d.thuongXepLoai) : '—'}</td>
                   <td className={td}>{formatNumberVN(d.luongGio)}</td>
                   <td className={cn(td, 'font-semibold', clsChenhLech(d.chenhLech))}>{chuoiChenhLech(d.chenhLech)}</td>
                 </tr>
@@ -171,6 +186,8 @@ const LuongKhoanTheoNguoiBang: React.FC<Props> = ({ kq, isMobile, isFetching, xe
             {!xemNgay && <td />}
             <td className={td}>{fmt2(kq.tong.tongGio)}</td>
             <td className={cn(td, 'text-emerald-600 dark:text-emerald-400')}>{formatNumberVN(kq.tong.tienKhoan)}</td>
+            <td className={td} />
+            <td className={td}>{formatNumberVN(kq.tong.thuongXepLoai)}</td>
             <td className={td}>{formatNumberVN(kq.tong.luongGio)}</td>
             <td className={cn(td, clsChenhLech(kq.tong.chenhLech))}>{chuoiChenhLech(kq.tong.chenhLech)}</td>
           </tr>

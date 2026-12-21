@@ -4,11 +4,15 @@ import {
   donGiaKhoanTaiNgay,
   donGiaKhoanTuDb,
   donGiaNhapSangDb,
+  khoanCaiDatTuDb,
   khoanNgay,
   khoanThang,
   tienKhoanNgay,
+  tinhThuongXepLoai,
+  TUY_CHON_KHOAN_MAC_DINH,
   type BcscKhoanNgay,
   type PhieuKhoan,
+  type XepLoaiKhoan,
 } from './luong-khoan';
 import { caiDatThuongVuotMacDinh, type CaiDatThuongVuot } from './thuong-vuot-thung';
 import type { LoaiChuyen } from './types';
@@ -182,6 +186,131 @@ describe('đơn giá theo mốc', () => {
     ]);
     expect(kq.tong.donGiaGio).toBe(Math.round(6_053_100 / 177));
     expect(kq.nguoi.reduce((s, d) => s + d.tienKhoan, 0)).toBe(6_053_100);
+  });
+});
+
+describe('tuỳ chọn khoán + thưởng xếp loại A/B (migration 147)', () => {
+  const nai = [{ ten_pham_cap: 'Nải', so_thung: 10, so_tham_chieu: 13 }];
+  const nvCoViTri = (ho_ten: string, vi_tri: string, gio = 7.5) => ({
+    id_nhan_vien: null,
+    ho_ten,
+    vi_tri,
+    so_nhom: 1,
+    so_gio_cong: gio,
+    so_gio_tc: 0,
+  });
+  const nhomLuong = (vt: string | null | undefined) => (vt === 'Quản lý' ? ('quan_ly' as const) : null);
+
+  it('khoanCaiDatTuDb: thiếu dòng / sai → mặc định bỏ QL, bật thưởng, 20k/13k', () => {
+    expect(khoanCaiDatTuDb(null)).toEqual(TUY_CHON_KHOAN_MAC_DINH);
+    expect(khoanCaiDatTuDb({ bo_ql: false, thuong_xep_loai: false, muc_a: '25000', muc_b: 15000 })).toEqual({
+      boQl: false,
+      thuongXepLoai: false,
+      mucA: 25000,
+      mucB: 15000,
+    });
+    expect(khoanCaiDatTuDb({ muc_a: 'x', muc_b: -1 })).toMatchObject({ mucA: 20000, mucB: 13000 });
+  });
+
+  it('tinhThuongXepLoai: A/B × số ngày, C/chưa xếp/tắt = 0', () => {
+    const tc = TUY_CHON_KHOAN_MAC_DINH;
+    expect(tinhThuongXepLoai('A', 26, tc)).toBe(520_000);
+    expect(tinhThuongXepLoai('B', 26, tc)).toBe(338_000);
+    expect(tinhThuongXepLoai('C', 26, tc)).toBe(0);
+    expect(tinhThuongXepLoai(null, 26, tc)).toBe(0);
+    expect(tinhThuongXepLoai('A', 26, { ...tc, thuongXepLoai: false })).toBe(0);
+    expect(tinhThuongXepLoai('A', 0, tc)).toBe(0);
+  });
+
+  it('bỏ QL khỏi chia khoán: QL có dòng nhưng tiền khoán 0, người khác nhận hết quỹ; tắt bỏ QL → chia như cũ', () => {
+    const phieu: PhieuKhoan = {
+      ngay: '2026-12-10',
+      chi_tiet: [
+        {
+          loai_chuyen: 'XAN_NAI',
+          nhan_vien: [nvCoViTri('Quản lý A', 'Quản lý'), nvCoViTri('Công nhân B', 'Công nhân')],
+        },
+      ],
+    };
+    const kq = khoanThang({
+      phieus: [phieu],
+      bcscTheoNgay: new Map([['2026-12-10', bcsc('2026-12-10', nai)]]),
+      lichDonGia: LICH,
+      caiDatNgay: () => CD,
+      nhomLuong,
+      tuyChon: TUY_CHON_KHOAN_MAC_DINH,
+    });
+    const ql = kq.nguoi.find((d) => d.ho_ten === 'Quản lý A')!;
+    const cn = kq.nguoi.find((d) => d.ho_ten === 'Công nhân B')!;
+    expect(ql.duocChiaKhoan).toBe(false);
+    expect(ql.tienKhoan).toBe(0);
+    expect(cn.tienKhoan).toBe(kq.tong.tongTien);
+    expect(kq.ngay[0].donGiaGio).toBe(Math.round(kq.tong.tongTien / 7.5));
+
+    const kqTat = khoanThang({
+      phieus: [phieu],
+      bcscTheoNgay: new Map([['2026-12-10', bcsc('2026-12-10', nai)]]),
+      lichDonGia: LICH,
+      caiDatNgay: () => CD,
+      nhomLuong,
+      tuyChon: { ...TUY_CHON_KHOAN_MAC_DINH, boQl: false },
+    });
+    const qlTat = kqTat.nguoi.find((d) => d.ho_ten === 'Quản lý A')!;
+    expect(qlTat.duocChiaKhoan).toBe(true);
+    expect(qlTat.tienKhoan).toBeCloseTo(kqTat.tong.tongTien / 2, 6);
+  });
+
+  it('thưởng xếp loại theo tháng: A/B × số ngày công (QL vẫn được thưởng), C/trống 0; tắt thưởng → 0', () => {
+    const ph = (ngay: string): PhieuKhoan => ({
+      ngay,
+      chi_tiet: [
+        {
+          loai_chuyen: 'XAN_NAI',
+          nhan_vien: [
+            nvCoViTri('Quản lý A', 'Quản lý'),
+            nvCoViTri('Công nhân B', 'Công nhân'),
+            nvCoViTri('Công nhân C', 'Công nhân'),
+            nvCoViTri('Công nhân D', 'Công nhân'),
+          ],
+        },
+      ],
+    });
+    const xepLoai = new Map<string, XepLoaiKhoan>([
+      ['ten:quản lý a', 'A'],
+      ['ten:công nhân b', 'B'],
+      ['ten:công nhân c', 'C'],
+    ]);
+    const kq = khoanThang({
+      phieus: [ph('2026-12-10'), ph('2026-12-11'), ph('2026-12-12')],
+      bcscTheoNgay: new Map([
+        ['2026-12-10', bcsc('2026-12-10', nai)],
+        ['2026-12-11', bcsc('2026-12-11', nai)],
+        ['2026-12-12', bcsc('2026-12-12', nai)],
+      ]),
+      lichDonGia: LICH,
+      caiDatNgay: () => CD,
+      nhomLuong,
+      tuyChon: TUY_CHON_KHOAN_MAC_DINH,
+      xepLoaiTheoKhoa: xepLoai,
+    });
+    const lay = (ten: string) => kq.nguoi.find((d) => d.ho_ten === ten)!;
+    expect(lay('Quản lý A')).toMatchObject({ xepLoai: 'A', soNgay: 3, thuongXepLoai: 60_000 });
+    expect(lay('Công nhân B')).toMatchObject({ xepLoai: 'B', soNgay: 3, thuongXepLoai: 39_000 });
+    expect(lay('Công nhân C')).toMatchObject({ xepLoai: 'C', thuongXepLoai: 0 });
+    expect(lay('Công nhân D')).toMatchObject({ xepLoai: null, thuongXepLoai: 0 });
+    expect(kq.tong.thuongXepLoai).toBe(99_000);
+
+    const kqTat = khoanThang({
+      phieus: [ph('2026-12-10')],
+      bcscTheoNgay: new Map([['2026-12-10', bcsc('2026-12-10', nai)]]),
+      lichDonGia: LICH,
+      caiDatNgay: () => CD,
+      nhomLuong,
+      tuyChon: { ...TUY_CHON_KHOAN_MAC_DINH, thuongXepLoai: false },
+      xepLoaiTheoKhoa: xepLoai,
+    });
+    expect(kqTat.tong.thuongXepLoai).toBe(0);
+    expect(kqTat.nguoi.find((d) => d.ho_ten === 'Quản lý A')?.xepLoai).toBe('A');
   });
 });
 
