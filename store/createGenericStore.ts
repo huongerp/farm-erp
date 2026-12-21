@@ -309,6 +309,13 @@ export interface GenericState<TFilters> {
   /** Cập nhật cột theo updater (dùng cho cột động). */
   setColumns: (updater: (cols: ColumnConfig[]) => ColumnConfig[]) => void;
   setSort: (column: string | null, direction: 'asc' | 'desc' | null) => void;
+  /** Áp dụng Saved View: bộ lọc, tìm kiếm, sắp xếp và cấu hình cột. */
+  applyView: (view: {
+    filters: TFilters;
+    searchTerm: string;
+    sort: SortState;
+    columns: Pick<ColumnConfig, 'id' | 'visible' | 'order' | 'width'>[];
+  }) => void;
   resetState: () => void;
 }
 
@@ -443,6 +450,15 @@ export const createGenericStore = <TFilters>(
   })),
 
   setSort: (column, direction) => set({ sort: { column, direction } }),
+
+  applyView: (view) =>
+    set((state) => ({
+      filters: view.filters,
+      searchTerm: view.searchTerm,
+      sort: view.sort,
+      columns: mergeColumns(defaultColumns, view.columns),
+      pagination: { page: 1, pageSize: state.pagination.pageSize },
+    })),
 
   /**
    * Về trạng thái xem mặc định khi rời module: xoá tìm kiếm, bộ lọc, sắp xếp,

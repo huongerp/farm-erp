@@ -69,6 +69,16 @@ export const useChiTietKiemKeTaiSanStore = create<GenericState<ChiTietKiemKeTaiS
   resetColumnWidths: () => set((state) => ({ columns: state.columns.map((c) => ({ ...c, width: undefined })) })),
   setColumns: (updater) => set((state) => ({ columns: updater(state.columns) })),
   setSort: (column, direction) => set({ sort: { column, direction } }),
+  applyView: (view) => set((state) => ({
+    filters: view.filters,
+    searchTerm: view.searchTerm,
+    sort: view.sort,
+    columns: state.columns.map((col) => {
+      const saved = view.columns.find((c) => c.id === col.id);
+      return saved ? { ...col, ...saved } : col;
+    }),
+    pagination: { page: 1, pageSize: state.pagination.pageSize },
+  })),
   resetState: () => set({
     searchTerm: '',
     filters: initialFilters,

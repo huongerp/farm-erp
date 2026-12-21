@@ -4,17 +4,21 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
     Search, X, Check, Trash2, Power, Filter, LayoutTemplate,
-    ArrowLeft, MoreVertical, Plus
+    ArrowLeft, MoreVertical, Plus, Bookmark, Printer, LayoutGrid, Rows3
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../lib/utils';
 import type { ColumnConfig } from '../../store/createGenericStore';
 import ColumnManager from './ColumnManager';
+import { SavedViewsManager } from './SavedViewsManager';
 import Tooltip from '../ui/Tooltip';
 import MobileFilterSheet from '../ui/MobileFilterSheet';
 import MobileActionsSheet from '../ui/MobileActionsSheet';
 import type { FilterGroup } from '../ui/MobileFilterSheet';
 import type { ActionItem } from '../ui/MobileActionsSheet';
+import type { SavedView } from '../../lib/saved-views';
+import { useListPrefsStore } from '../../lib/list-prefs';
+import { inBangHienTai } from '../../lib/print-table';
 
 interface GenericToolbarProps {
     selectedCount: number;
@@ -76,6 +80,19 @@ interface GenericToolbarProps {
 
     /** Nội dung nhỏ hiển thị bên phải ô search (desktop & mobile, khi không có selection) */
     searchTrailing?: React.ReactNode;
+
+    /** Chọn tất cả dòng đang tải trên mobile (thanh chọn nhiều). */
+    onSelectAll?: () => void;
+
+    /** In danh sách — không truyền vẫn có nút in bảng hiện tại khi có cột. */
+    onPrint?: () => void;
+
+    /** Saved Views: chỉ hiện nút khi có `onSaveView`. */
+    savedViews?: readonly SavedView<unknown>[];
+    activeViewId?: string | null;
+    onApplyView?: (view: SavedView<unknown>) => void;
+    onSaveView?: (name: string) => void;
+    onDeleteView?: (id: string) => void;
 }
 
 const GenericToolbar: React.FC<GenericToolbarProps> = ({
@@ -95,8 +112,19 @@ const GenericToolbar: React.FC<GenericToolbarProps> = ({
     searchTrailing,
     mobileFilterExtra,
     mobileFilterExtraCount,
+    onSelectAll,
+    onPrint,
+    savedViews,
+    activeViewId,
+    onApplyView,
+    onSaveView,
+    onDeleteView,
 }) => {
     const { t } = useTranslation();
+    const viewMode = useListPrefsStore((s) => s.viewMode);
+    const setViewMode = useListPrefsStore((s) => s.setViewMode);
+    const [showViewMenu, setShowViewMenu] = useState(false);
+    const viewMenuRef = useRef<HTMLDivElement>(null);
     /**
      * Một gợi ý duy nhất cho mọi bảng: ô tìm kiếm quét TẤT CẢ các cột (kể cả cột
      * đang ẩn), nên gợi ý kiểu "tìm theo tên, mã hoặc địa chỉ" chỉ làm người dùng
@@ -139,7 +167,37 @@ const GenericToolbar: React.FC<GenericToolbarProps> = ({
         return () => document.removeEventListener('mousedown', handler);
     }, [showColumnMenu]);
 
+    // Close saved-view menu on click outside
+    useEffect(() => {
+        if (!showViewMenu) return;
+        const handler = (e: MouseEvent) => {
+            if (viewMenuRef.current && !viewMenuRef.current.contains(e.target as Node)) {
+                setShowViewMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, [showViewMenu]);
+
     const hasColumnManager = columns && onToggleColumn;
+    const hasSavedViews = Boolean(onSaveView);
+    const hasPrint = Boolean(columns) || Boolean(onPrint);
+
+    /** Chip lọc đang bật trên mobile — suy từ filterGroups + ô tìm kiếm. */
+    const mobileActiveChips: { key: string; label: string; onRemove: () => void }[] = [];
+    if (filterGroups) {
+        for (const group of filterGroups) {
+            for (const value of group.value ?? []) {
+                const opt = group.options.find((o) => o.value === value);
+                mobileActiveChips.push({
+                    key: `${group.key}:${value}`,
+                    label: opt?.label ?? value,
+                    onRemove: () =>
+                        group.onChange((group.value ?? []).filter((v) => v !== value)),
+                });
+            }
+        }
+    }
     const hasFilters = !!filters && ((filterGroups?.length ?? 0) > 0 || !!mobileFilterExtra);
     const hasMobileActions = mobileActions && mobileActions.length > 0;
 
@@ -171,6 +229,16 @@ const GenericToolbar: React.FC<GenericToolbarProps> = ({
                             >
                                 <X size={14} className="stroke-[2.5px]" />
                             </button>
+
+                            {onSelectAll && (
+                                <button
+                                    type="button"
+                                    onClick={onSelectAll}
+                                    className="shrink-0 whitespace-nowrap rounded-lg px-1.5 py-1 text-xs font-medium text-primary active:bg-primary/10"
+                                >
+                                    {t('common.selectAll')}
+                                </button>
+                            )}
 
                             <div className="flex-1" />
 
@@ -295,6 +363,33 @@ const GenericToolbar: React.FC<GenericToolbarProps> = ({
                     )}
                 </AnimatePresence>
             </div>
+
+            {/* MOBILE: chip lọc đang bật */}
+            {!hasSelection && (mobileActiveChips.length > 0 || searchTerm.trim()) && (
+                <div className="sm:hidden flex flex-wrap items-center gap-1 pt-1">
+                    {searchTerm.trim() && (
+                        <button
+                            type="button"
+                            onClick={() => onSearchChange('')}
+                            className="inline-flex items-center gap-1 h-7 max-w-[180px] rounded-lg border border-primary/30 bg-primary/5 px-2 text-xs text-primary"
+                        >
+                            <span className="truncate">{searchTerm}</span>
+                            <X size={11} className="shrink-0" />
+                        </button>
+                    )}
+                    {mobileActiveChips.map((chip) => (
+                        <button
+                            key={chip.key}
+                            type="button"
+                            onClick={chip.onRemove}
+                            className="inline-flex items-center gap-1 h-7 max-w-[180px] rounded-lg border border-border bg-muted/40 px-2 text-xs text-foreground"
+                        >
+                            <span className="truncate">{chip.label}</span>
+                            <X size={11} className="shrink-0 text-muted-foreground" />
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {/* MOBILE ROW 2: Nút xóa bộ lọc */}
             {!hasSelection && activeFilterCount > 0 && onClearAllFilters && (
@@ -442,6 +537,50 @@ const GenericToolbar: React.FC<GenericToolbarProps> = ({
                             >
                                 {leadingActions}
 
+                                {/* Chuyển Bảng ↔ Thẻ (desktop) */}
+                                {columns && (
+                                    <Tooltip
+                                        content={
+                                            viewMode === 'table'
+                                                ? t('common.viewModeCard')
+                                                : t('common.viewModeTable')
+                                        }
+                                        placement="bottom"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setViewMode(viewMode === 'table' ? 'card' : 'table')
+                                            }
+                                            aria-label={
+                                                viewMode === 'table'
+                                                    ? t('common.viewModeCard')
+                                                    : t('common.viewModeTable')
+                                            }
+                                            className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 h-8 w-8 flex items-center justify-center border rounded-lg transition-all bg-background border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        >
+                                            {viewMode === 'table' ? (
+                                                <LayoutGrid size={15} />
+                                            ) : (
+                                                <Rows3 size={15} />
+                                            )}
+                                        </button>
+                                    </Tooltip>
+                                )}
+
+                                {hasPrint && (
+                                    <Tooltip content={t('common.printList')} placement="bottom">
+                                        <button
+                                            type="button"
+                                            onClick={onPrint ?? inBangHienTai}
+                                            aria-label={t('common.printList')}
+                                            className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 h-8 w-8 flex items-center justify-center border rounded-lg transition-all bg-background border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        >
+                                            <Printer size={15} />
+                                        </button>
+                                    </Tooltip>
+                                )}
+
                                 {/* Column Manager (desktop) */}
                                 {hasColumnManager && (
                                     <div className="relative" ref={columnMenuRef}>
@@ -473,6 +612,52 @@ const GenericToolbar: React.FC<GenericToolbarProps> = ({
                                                         onReorderColumns={onReorderColumns || (() => {})}
                                                         onResetColumns={onResetColumns || (() => {})}
                                                     onResetColumnWidths={onResetColumnWidths}
+                                                    />
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
+                                    </div>
+                                )}
+
+                                {/* Saved Views (desktop) */}
+                                {hasSavedViews && (
+                                    <div className="relative" ref={viewMenuRef}>
+                                        <Tooltip content={t('common.savedViews')} placement="bottom" disabled={showViewMenu}>
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowViewMenu((v) => !v)}
+                                                aria-label={t('common.savedViews')}
+                                                className={cn(
+                                                    'min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 h-8 w-8 flex items-center justify-center border rounded-lg transition-all',
+                                                    showViewMenu
+                                                        ? 'bg-primary text-white border-primary shadow-sm'
+                                                        : 'bg-background border-border text-muted-foreground hover:bg-muted hover:text-foreground'
+                                                )}
+                                            >
+                                                <Bookmark size={15} />
+                                            </button>
+                                        </Tooltip>
+
+                                        <AnimatePresence>
+                                            {showViewMenu && (
+                                                <motion.div
+                                                    initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                    exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                                                    className="absolute right-0 top-full mt-2 bg-card backdrop-blur-xl rounded-xl shadow-xl border border-border z-[41] overflow-hidden"
+                                                >
+                                                    <SavedViewsManager
+                                                        views={savedViews ?? []}
+                                                        activeViewId={activeViewId ?? null}
+                                                        onApplyView={(v) => {
+                                                            onApplyView?.(v);
+                                                            setShowViewMenu(false);
+                                                        }}
+                                                        onSaveView={(name) => {
+                                                            onSaveView?.(name);
+                                                            setShowViewMenu(false);
+                                                        }}
+                                                        onDeleteView={onDeleteView ?? (() => {})}
                                                     />
                                                 </motion.div>
                                             )}

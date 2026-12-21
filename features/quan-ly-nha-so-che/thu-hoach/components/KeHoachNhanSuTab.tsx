@@ -1,17 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Calendar, ChevronLeft, ChevronRight, ListFilter, Save, Tractor } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Columns3, ListFilter, Save, Tractor } from 'lucide-react';
+import { toast } from 'sonner';
 import Button from '../../../../components/ui/Button';
 import Textarea from '../../../../components/ui/Textarea';
 import NumberInput from '../../../../components/ui/NumberInput';
 import EmptyState from '../../../../components/shared/EmptyState';
 import ErrorState from '../../../../components/shared/ErrorState';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
+import ColumnResizeHandle from '../../../../components/shared/column-header/ColumnResizeHandle';
+import Tooltip from '../../../../components/ui/Tooltip';
+import { useSubTableWidths, useSubTableWidthsStore } from '../../../../components/shared/sub-table/use-sub-table-widths';
+import { saoChepVanBan } from '../../../../lib/clipboard';
 import { useModulePermissionFromContext } from '../../../../components/shared/ModulePermissionGuard';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import { TRANG_THAI } from '../../../../lib/constants';
 import { cn, formatNumberVN, formatYmdToDisplay } from '../../../../lib/utils';
+import type { ColumnConfig } from '../../../../store/createGenericStore';
 import { useBranches } from '../../../he-thong/chi-nhanh/hooks/use-chi-nhanh';
 import {
   KE_HOACH_NHAN_SU_TRUONG_SO,
@@ -34,6 +40,34 @@ import ChonFarmDrawer from './ChonFarmDrawer';
 import QuanLyFarmDrawer from './QuanLyFarmDrawer';
 
 const FARM_AN_STORAGE_KEY = 'erp.ke-hoach-nhan-su.farm-an';
+const WIDTHS_TABLE_KEY = 'thu-hoach.ke-hoach-nhan-su';
+
+interface CotKeHoach {
+  id: string;
+  labelKey: string;
+  defaultWidth: number;
+  minWidth: number;
+  maxWidth: number;
+}
+
+/** Thứ tự + bề rộng mặc định/sàn/trần của từng cột bảng kế hoạch nhân sự. */
+const COT_KE_HOACH: CotKeHoach[] = [
+  { id: 'nha_so_che', labelKey: 'thuHoach.keHoachNhanSu.col.nhaSoChe', defaultWidth: 140, minWidth: 110, maxWidth: 260 },
+  { id: 'tong_nhan_su', labelKey: 'thuHoach.keHoachNhanSu.col.tongNhanSu', defaultWidth: 110, minWidth: 84, maxWidth: 180 },
+  { id: 'ton_dau_ngay', labelKey: 'thuHoach.keHoachNhanSu.col.tonDauNgay', defaultWidth: 96, minWidth: 72, maxWidth: 160 },
+  { id: 'du_thu', labelKey: 'thuHoach.keHoachNhanSu.col.duThu', defaultWidth: 92, minWidth: 72, maxWidth: 160 },
+  { id: 'sl_thu_thuc_te', labelKey: 'thuHoach.keHoachNhanSu.col.slThuThucTe', defaultWidth: 104, minWidth: 76, maxWidth: 160 },
+  { id: 'chenh_lech_th', labelKey: 'thuHoach.keHoachNhanSu.col.chenhLechTh', defaultWidth: 104, minWidth: 76, maxWidth: 160 },
+  { id: 'ns_dk_lam_viec', labelKey: 'thuHoach.keHoachNhanSu.col.nsDkLamViec', defaultWidth: 110, minWidth: 84, maxWidth: 180 },
+  { id: 'ns_dam_bao_so_che', labelKey: 'thuHoach.keHoachNhanSu.col.nsDamBaoSoChe', defaultWidth: 132, minWidth: 90, maxWidth: 220 },
+  { id: 'ns_kho', labelKey: 'thuHoach.keHoachNhanSu.col.nsKho', defaultWidth: 108, minWidth: 80, maxWidth: 180 },
+  { id: 'ns_can_bo_sung', labelKey: 'thuHoach.keHoachNhanSu.col.nsCanBoSung', defaultWidth: 108, minWidth: 80, maxWidth: 180 },
+  { id: 'ns_du', labelKey: 'thuHoach.keHoachNhanSu.col.nsDu', defaultWidth: 92, minWidth: 72, maxWidth: 180 },
+  { id: 'tang_cuong_nsc', labelKey: 'thuHoach.keHoachNhanSu.col.tangCuongNsc', defaultWidth: 108, minWidth: 80, maxWidth: 180 },
+  { id: 'tang_cuong_lo', labelKey: 'thuHoach.keHoachNhanSu.col.tangCuongLo', defaultWidth: 108, minWidth: 80, maxWidth: 180 },
+  { id: 'nang_suat_sc', labelKey: 'thuHoach.keHoachNhanSu.col.nangSuatSc', defaultWidth: 108, minWidth: 80, maxWidth: 180 },
+  { id: 'ghi_chu', labelKey: 'thuHoach.keHoachNhanSu.col.ghiChu', defaultWidth: 224, minWidth: 180, maxWidth: 600 },
+];
 
 function docFarmAnDaLuu(): string[] {
   try {
@@ -91,6 +125,27 @@ const KeHoachNhanSuTab: React.FC = () => {
   const { canCreate, canUpdate, canDelete } = useModulePermissionFromContext();
   const coQuyenLuu = canCreate || canUpdate;
   const confirm = useConfirmStore((s) => s.confirm);
+  const { widths: widthsDaNhap, setWidth } = useSubTableWidths(WIDTHS_TABLE_KEY);
+  const cot = useMemo<ColumnConfig[]>(
+    () =>
+      COT_KE_HOACH.map((c, i) => ({
+        id: c.id,
+        label: t(c.labelKey),
+        visible: true,
+        order: i,
+        width: widthsDaNhap[c.id] ?? c.defaultWidth,
+        minWidth: c.minWidth,
+        maxWidth: c.maxWidth,
+      })),
+    [t, widthsDaNhap]
+  );
+  const tongBeRong = useMemo(
+    () => cot.reduce((sum, c) => sum + (c.width ?? c.minWidth ?? 120), 0),
+    [cot]
+  );
+  const resetColumnWidths = () => {
+    useSubTableWidthsStore.getState().resetTable(WIDTHS_TABLE_KEY);
+  };
   const [farmAn, setFarmAn] = useState<string[]>(docFarmAnDaLuu);
   const [moChonFarm, setMoChonFarm] = useState(false);
   const [moQuanLyFarm, setMoQuanLyFarm] = useState(false);
@@ -277,6 +332,23 @@ const KeHoachNhanSuTab: React.FC = () => {
     }
   };
 
+  const chepDongKeHoach = (d: KeHoachNhanSuDong) => {
+    const giaTri = [
+      d.ten_nha_so_che,
+      soTuDong(d.ton_dau_ngay),
+      soTuDong(d.du_thu),
+      soTuDong(d.sl_thu_thuc_te),
+      soTuDong(d.chenh_lech_th),
+      ...KE_HOACH_NHAN_SU_TRUONG_SO.map((k) => soNhanSu(d[k])),
+      soTuDong(d.nang_suat_sc),
+      (d.ghi_chu ?? '').replace(/\n/g, ' '),
+    ];
+    void saoChepVanBan(giaTri.join('\t')).then((ok) => {
+      if (ok) toast.success(t('common.copyRowSuccess'));
+      else toast.error(t('common.copyFailed'));
+    });
+  };
+
   const renderBody = () => {
     if (dangChuanBi) {
       return <LoadingSpinnerWithText text={t('thuHoach.loading')} className="py-10" />;
@@ -308,26 +380,36 @@ const KeHoachNhanSuTab: React.FC = () => {
       <div className="flex flex-col gap-3">
         <p className="text-caption text-muted-foreground">{t('thuHoach.keHoachNhanSu.hint')}</p>
         <div className={cn('overflow-x-auto rounded-lg border border-border transition-opacity', duLieu.isFetching && 'opacity-60')}>
-          <table className="w-full border-collapse text-sm min-w-[1678px]">
+          <table
+            data-list-table="true"
+            className="w-full border-collapse text-sm"
+            style={{ minWidth: tongBeRong, width: '100%', tableLayout: 'fixed' }}
+          >
+            <colgroup>
+              {cot.map((c) => (
+                <col key={c.id} style={{ width: c.width }} />
+              ))}
+              <col />
+            </colgroup>
             <thead className="bg-muted">
               <tr>
-                <th className={cn(thL, 'sticky left-0 z-[2] bg-muted min-w-[132px]')}>
-                  {t('thuHoach.keHoachNhanSu.col.nhaSoChe')}
-                </th>
-                <th className={cn(th, 'min-w-[110px]')}>{t('thuHoach.keHoachNhanSu.col.tongNhanSu')}</th>
-                <th className={cn(th, 'min-w-[96px]')}>{t('thuHoach.keHoachNhanSu.col.tonDauNgay')}</th>
-                <th className={cn(th, 'min-w-[92px]')}>{t('thuHoach.keHoachNhanSu.col.duThu')}</th>
-                <th className={cn(th, 'min-w-[104px]')}>{t('thuHoach.keHoachNhanSu.col.slThuThucTe')}</th>
-                <th className={cn(th, 'min-w-[104px]')}>{t('thuHoach.keHoachNhanSu.col.chenhLechTh')}</th>
-                <th className={cn(th, 'min-w-[110px]')}>{t('thuHoach.keHoachNhanSu.col.nsDkLamViec')}</th>
-                <th className={cn(th, 'min-w-[132px]')}>{t('thuHoach.keHoachNhanSu.col.nsDamBaoSoChe')}</th>
-                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.nsKho')}</th>
-                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.nsCanBoSung')}</th>
-                <th className={cn(th, 'min-w-[92px]')}>{t('thuHoach.keHoachNhanSu.col.nsDu')}</th>
-                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.tangCuongNsc')}</th>
-                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.tangCuongLo')}</th>
-                <th className={cn(th, 'min-w-[108px]')}>{t('thuHoach.keHoachNhanSu.col.nangSuatSc')}</th>
-                <th className={cn(thL, 'min-w-[224px]')}>{t('thuHoach.keHoachNhanSu.col.ghiChu')}</th>
+                {cot.map((c) => (
+                  <th
+                    key={c.id}
+                    className={cn(
+                      c.id === 'nha_so_che' ? thL : th,
+                      c.id === 'nha_so_che' && 'sticky left-0 z-[2] bg-muted',
+                      'relative'
+                    )}
+                  >
+                    {c.label}
+                    <ColumnResizeHandle
+                      col={c}
+                      onResizeColumn={(id, width) => setWidth(id, width)}
+                    />
+                  </th>
+                ))}
+                <th className={th} aria-hidden />
               </tr>
             </thead>
             <tbody>
@@ -342,9 +424,18 @@ const KeHoachNhanSuTab: React.FC = () => {
                         ? 'text-destructive font-medium'
                         : '';
                 return (
-                  <tr key={d.id_chi_nhanh} className="hover:bg-muted/20">
+                  <tr
+                    key={d.id_chi_nhanh}
+                    className="hover:bg-muted/20"
+                    onContextMenu={(e) => {
+                      const tag = (e.target as HTMLElement).tagName;
+                      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+                      e.preventDefault();
+                      chepDongKeHoach(d);
+                    }}
+                  >
                     <td className={cn(tdL, colDinh, 'whitespace-nowrap')}>{d.ten_nha_so_che}</td>
-                    <td className="p-1.5 border-b border-r border-border/60 min-w-[88px]">
+                    <td className="p-1.5 border-b border-r border-border/60">
                       <OSoNhanSu
                         value={d.tong_nhan_su}
                         onChange={(v) => capNhat(d.id_chi_nhanh, { tong_nhan_su: v })}
@@ -361,15 +452,17 @@ const KeHoachNhanSuTab: React.FC = () => {
                       {soTuDong(d.sl_thu_thuc_te)}
                     </td>
                     <td className={cn(td, 'bg-muted/20', mauCl)}>{soTuDong(cl)}</td>
-                    {KE_HOACH_NHAN_SU_TRUONG_SO.filter((k) => k !== 'tong_nhan_su').map((k: KeHoachNhanSuTruongSo) => (
-                      <td key={k} className="p-1.5 border-b border-r border-border/60 min-w-[88px]">
-                        <OSoNhanSu
-                          value={d[k]}
-                          onChange={(v) => capNhat(d.id_chi_nhanh, { [k]: v })}
-                          disabled={!coQuyenLuu}
-                        />
-                      </td>
-                    ))}
+                    {KE_HOACH_NHAN_SU_TRUONG_SO.filter((k) => k !== 'tong_nhan_su').map(
+                      (k: KeHoachNhanSuTruongSo) => (
+                        <td key={k} className="p-1.5 border-b border-r border-border/60">
+                          <OSoNhanSu
+                            value={d[k]}
+                            onChange={(v) => capNhat(d.id_chi_nhanh, { [k]: v })}
+                            disabled={!coQuyenLuu}
+                          />
+                        </td>
+                      )
+                    )}
                     <td className={cn(td, 'bg-muted/20', d.nang_suat_sc == null && 'text-muted-foreground/60')}>
                       {soTuDong(d.nang_suat_sc)}
                     </td>
@@ -382,9 +475,10 @@ const KeHoachNhanSuTab: React.FC = () => {
                         rows={1}
                         autoResize
                         aria-label={`${t('thuHoach.keHoachNhanSu.col.ghiChu')} ${d.ten_nha_so_che}`}
-                        className="min-h-9 min-w-[210px] py-1.5 leading-5 text-body-sm bg-amber-50/60 dark:bg-amber-950/20"
+                        className="min-h-9 w-full min-w-0 py-1.5 leading-5 text-body-sm bg-amber-50/60 dark:bg-amber-950/20"
                       />
                     </td>
+                    <td aria-hidden />
                   </tr>
                 );
               })}
@@ -401,7 +495,9 @@ const KeHoachNhanSuTab: React.FC = () => {
                 <td
                   className={cn(
                     td,
-                    tong.chenh_lech_th != null && tong.chenh_lech_th > 0 && 'text-emerald-600 dark:text-emerald-400',
+                    tong.chenh_lech_th != null &&
+                      tong.chenh_lech_th > 0 &&
+                      'text-emerald-600 dark:text-emerald-400',
                     tong.chenh_lech_th != null && tong.chenh_lech_th < 0 && 'text-destructive'
                   )}
                 >
@@ -414,6 +510,7 @@ const KeHoachNhanSuTab: React.FC = () => {
                 ))}
                 <td className={td}>—</td>
                 <td className="border-b border-r border-border/60 bg-muted/60" />
+                <td aria-hidden className="bg-muted/60" />
               </tr>
             </tfoot>
           </table>
@@ -473,6 +570,16 @@ const KeHoachNhanSuTab: React.FC = () => {
           >
             {t('thuHoach.keHoachNhanSu.homNay')}
           </Button>
+          <Tooltip content={t('common.resetColumnWidths')} placement="bottom">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={resetColumnWidths}
+              aria-label={t('common.resetColumnWidths')}
+            >
+              <Columns3 size={16} />
+            </Button>
+          </Tooltip>
           <Button
             size="sm"
             onClick={luuThayDoi}

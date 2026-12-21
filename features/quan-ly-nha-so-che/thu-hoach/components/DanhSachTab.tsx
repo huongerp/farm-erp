@@ -225,6 +225,7 @@ const DanhSachTab: React.FC = () => {
         onExport={handleExport}
         canCreate={canCreate}
         canDelete={canDelete}
+        onSelectAll={() => toggleAllSelection(pageList.map((p) => p.id))}
       />
       <div className="flex-1 min-h-0 flex flex-col md:px-4 md:pb-4 pt-1">
         <ThuHoachList

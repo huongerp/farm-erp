@@ -7,6 +7,9 @@ import Tooltip from '../../../../components/ui/Tooltip';
 import GenericToolbar from '../../../../components/shared/GenericToolbar';
 import FilterChipMultiSelect from '../../../../components/shared/FilterChipMultiSelect';
 import { useGenericToolbarSearch } from '../../../../lib/hooks/use-generic-toolbar-search';
+import { useSavedViewsController } from '../../../../hooks/use-saved-views-controller';
+import { useListPrefsStore } from '../../../../lib/list-prefs';
+import type { SavedView } from '../../../../lib/saved-views';
 import { useThuHoachStore, type ThuHoachFilters } from '../store/useThuHoachStore';
 import type { Branch } from '../../../he-thong/chi-nhanh/core/types';
 
@@ -23,6 +26,8 @@ interface Props {
   onExport: () => void;
   canCreate?: boolean;
   canDelete?: boolean;
+  /** Mobile: chọn tất cả dòng đang tải. */
+  onSelectAll?: () => void;
 }
 
 const ThuHoachToolbar: React.FC<Props> = ({
@@ -34,6 +39,7 @@ const ThuHoachToolbar: React.FC<Props> = ({
   onExport,
   canCreate = true,
   canDelete = true,
+  onSelectAll,
 }) => {
   const { t } = useTranslation();
   const { searchInput, setSearchInput, commitSearchTerm } = useGenericToolbarSearch(useThuHoachStore);
@@ -45,6 +51,26 @@ const ThuHoachToolbar: React.FC<Props> = ({
   const reorderColumns = useThuHoachStore((s) => s.reorderColumns);
   const resetColumns = useThuHoachStore((s) => s.resetColumns);
   const resetColumnWidths = useThuHoachStore((s) => s.resetColumnWidths);
+  const sort = useThuHoachStore((s) => s.sort);
+  const searchTerm = useThuHoachStore((s) => s.searchTerm);
+  const applyView = useThuHoachStore((s) => s.applyView);
+  const density = useListPrefsStore((s) => s.density);
+  const { views, activeViewId, onApplyView, onSaveView, onDeleteView } =
+    useSavedViewsController<ThuHoachFilters>({
+      storageKey: 'table-thu-hoach',
+      filters,
+      sort,
+      columns,
+      density,
+      searchTerm,
+      applyView: (view) =>
+        applyView({
+          filters: view.filters,
+          searchTerm: view.searchTerm,
+          sort: view.sort,
+          columns: view.columns,
+        }),
+    });
 
   const namOptions = useMemo(() => {
     const set = new Set<number>();
@@ -220,6 +246,12 @@ const ThuHoachToolbar: React.FC<Props> = ({
       onReorderColumns={reorderColumns}
       onResetColumns={resetColumns}
       onResetColumnWidths={resetColumnWidths}
+      onSelectAll={onSelectAll}
+      savedViews={views}
+      activeViewId={activeViewId}
+      onApplyView={(view) => onApplyView(view as SavedView<ThuHoachFilters>)}
+      onSaveView={onSaveView}
+      onDeleteView={onDeleteView}
     />
   );
 };
