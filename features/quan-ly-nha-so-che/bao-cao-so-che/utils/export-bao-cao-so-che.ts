@@ -6,6 +6,7 @@ import { ghiXlsxCoBangHinh } from '../../../../lib/export/xlsx-bang-hinh';
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
 import { findBaoCaoNhanCongByBranchAndDate, computeTyLeXuatKhauPct, extractLaborSnapshotFromBcnc, extractBcncTableGhiChuRows, computeBaoCaoSoCheKpis, buildBaoCaoSoCheKpiThuongPresetSources, enrichBaoCaoSoCheKpiThuongRows } from '../core/bcsc-kpi';
 import type { KpiMucTieu } from '../core/kpi-muc-tieu-cai-dat';
+import type { BcscMucThuong } from '../core/kpi-thuong-cong-thuc';
 import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types';
 import { SO_LIEU_BUONG_ROW_DEFS, BCSC_SO_LIEU_STT_OFFSET, BCSC_KPI_STT_OFFSET } from '../core/so-lieu-row-meta';
 import { enrichPhamCapRowsWithDerived, sumPhamCapDisplayTotals } from '../core/pham-cap-derived';
@@ -32,6 +33,8 @@ export function fileName(data: FarmBaoCaoSoChe): string {
 export async function exportBaoCaoSoCheToXLSX(
   data: FarmBaoCaoSoChe,
   bcncList: FarmBaoCaoNhanCong[],
+  /** Mức thưởng theo ngày phiếu (`mucThuongTheoNgay`). */
+  mucThuong: BcscMucThuong,
   /** Mục tiêu KPI theo cài đặt farm × ngày phiếu (null = farm chưa cài). */
   mucTieuCaiDat: KpiMucTieu | null = null,
   /** ĐBĐT cùng ngày + nhà sơ chế — mục tiêu dòng KPI «Tỷ lệ thu hồi». */
@@ -66,7 +69,8 @@ export async function exportBaoCaoSoCheToXLSX(
       computeTyLeXuatKhauPct(data.pham_cap, mucTieuCaiDat?.phamCapXuatKhau),
       dbdt,
       phamCapTotals.so_thung,
-      mucTieuCaiDat
+      mucTieuCaiDat,
+      mucThuong
     )
   );
   const tongThuong = sumTienThuongKpiThuong(kpiThuong);

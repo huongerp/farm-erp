@@ -5,6 +5,7 @@ import {
   enrichBaoCaoSoCheKpiThuongRows,
   computeTyLeXuatKhauPct,
 } from '../../bao-cao-so-che/core/bcsc-kpi';
+import { BCSC_MUC_THUONG_GOC } from '../../bao-cao-so-che/core/kpi-thuong-cong-thuc';
 import { BCSC_KPI_THUONG_PRESETS } from '../../bao-cao-so-che/core/kpi-thuong-presets';
 import { sumPhamCapDisplayTotals } from '../../bao-cao-so-che/core/pham-cap-derived';
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
@@ -167,7 +168,9 @@ function expectedEnrichedRows(bcsc: FarmBaoCaoSoChe, bcnc: FarmBaoCaoNhanCong | 
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
     computeTyLeXuatKhauPct(bcsc.pham_cap),
     null,
-    null
+    null,
+    null,
+    BCSC_MUC_THUONG_GOC
   );
   // Thống kê bỏ dòng 4 «Tỷ lệ thu hồi» (dành cho thưởng vượt công nhân).
   return enrichBaoCaoSoCheKpiThuongRows(bcsc.kpi_thuong ?? [], presetSources).slice(0, 3);

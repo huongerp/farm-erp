@@ -121,7 +121,7 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
         rows[index]?.muc_tieu ?? null
       );
       // Thưởng QL / nhóm tỉa / nhóm CP theo quy chế — lưu DB khớp với số hiển thị
-      const thuong = computeBcscThuongTheoCongThuc(index, tyLeDat, source.thucTeValue, source.nguongDat);
+      const thuong = computeBcscThuongTheoCongThuc(index, tyLeDat, source.mucThuong, source.thucTeValue, source.nguongDat);
       for (const [key, value] of Object.entries(thuong) as [keyof typeof thuong, number][]) {
         setValue(`kpi_thuong.${index}.${key}`, value, { shouldDirty: false, shouldTouch: false });
       }
@@ -189,8 +189,8 @@ const BaoCaoSoCheKpiThuongFormSection: React.FC<Props> = ({
 
                 const danhGiaPreset = isPreset ? presetDerived!.danhGia : null;
                 /* Cột thưởng tự tính theo quy chế → chỉ đọc (dòng thêm tay vẫn nhập) */
-                const thuongCongThuc = isPreset
-                  ? computeBcscThuongTheoCongThuc(index, presetDerived!.tyLeDat, source?.thucTeValue, source?.nguongDat)
+                const thuongCongThuc = source
+                  ? computeBcscThuongTheoCongThuc(index, presetDerived!.tyLeDat, source.mucThuong, source.thucTeValue, source.nguongDat)
                   : {};
                 const pctPreset = isPreset
                   ? presetDerived!.phanTram

@@ -6,6 +6,7 @@ import {
   extractLaborSnapshotFromBcnc,
   resolveBcscPresetKpiDerivedFields,
 } from './bcsc-kpi';
+import { BCSC_MUC_THUONG_GOC } from './kpi-thuong-cong-thuc';
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
 import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types';
 import type { FarmBaoCaoKpiThuongRow } from '../../shared/kpi-thuong/types';
@@ -160,7 +161,7 @@ describe('dòng 3 «Số lượng thùng xuất khẩu» — mục tiêu 85%, Đ
     chiPhiNhanCongPerKg: null,
   };
   const dong3 = (tyLe: number | null) => {
-    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, tyLe, null, null)[2];
+    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, tyLe, null, null, null, BCSC_MUC_THUONG_GOC)[2];
     return resolveBcscPresetKpiDerivedFields(src, 'cũ');
   };
 
@@ -225,7 +226,7 @@ describe('dòng 4 «Tỷ lệ thu hồi» — thực tế = số thùng thật (
 
   it('225 dự báo, 236,8 thực tế → % chênh lệch 5,2444, Đạt, tên/ĐVT cố định', () => {
     voiDuBao(225);
-    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, 236.8)[3];
+    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, 236.8, null, BCSC_MUC_THUONG_GOC)[3];
     expect(src.tenHangMuc).toBe('Tỷ lệ thu hồi');
     expect(src.donViTinh).toBe('thùng');
     const r = resolveBcscPresetKpiDerivedFields(src, null);
@@ -244,19 +245,19 @@ describe('dòng 4 «Tỷ lệ thu hồi» — thực tế = số thùng thật (
       { ten_pham_cap: 'Nội địa 8kg', so_tham_chieu: 6, so_thung: 60, so_thung_quy_doi: 0, he_so_quy_doi: 0.5, ghi_chu: '' },
     ]);
     expect(tong.so_thung_quy_doi).toBeCloseTo(1348.35, 4);
-    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, tong.so_thung)[3];
+    const src = buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, tong.so_thung, null, BCSC_MUC_THUONG_GOC)[3];
     expect(resolveBcscPresetKpiDerivedFields(src, null).thucTeStr).toBe('1363');
   });
 
   it('thực tế thấp hơn dự báo → Không đạt, % âm', () => {
     voiDuBao(250);
-    const r = resolveBcscPresetKpiDerivedFields(buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, 236.8)[3], null);
+    const r = resolveBcscPresetKpiDerivedFields(buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, 236.8, null, BCSC_MUC_THUONG_GOC)[3], null);
     expect(r.danhGia).toBe('Không đạt');
     expect(r.phanTram!).toBeLessThan(0);
   });
 
   it('chưa có ĐBĐT → không mục tiêu, không %, không đánh giá', () => {
-    const r = resolveBcscPresetKpiDerivedFields(buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, null, 236.8)[3], '225');
+    const r = resolveBcscPresetKpiDerivedFields(buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, null, 236.8, null, BCSC_MUC_THUONG_GOC)[3], '225');
     expect(r.mucTieuStr).toBeNull();
     expect(r.phanTram).toBeNull();
     expect(r.danhGia).toBeNull();
@@ -271,7 +272,7 @@ describe('dòng 4 «Tỷ lệ thu hồi» — thực tế = số thùng thật (
   it('phiếu cũ 3 dòng → chi tiết hiện thêm dòng 4 tính sống, không thưởng QL / tỉa / CP', () => {
     voiDuBao(225);
     const rows = [dong(1, 'Năng suất sơ chế'), dong(2, 'Tỷ lệ nải chuỗi lỗi'), dong(3, 'Tỷ lệ thu hồi')];
-    const out = enrichBaoCaoSoCheKpiThuongRows(rows, buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, 236.8));
+    const out = enrichBaoCaoSoCheKpiThuongRows(rows, buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, 236.8, null, BCSC_MUC_THUONG_GOC));
     expect(out.map((r) => r.ten_hang_muc)).toEqual([
       'Năng suất sơ chế', 'Tỷ lệ nải chuỗi lỗi', 'Số lượng thùng xuất khẩu', 'Tỷ lệ thu hồi',
     ]);
@@ -281,7 +282,7 @@ describe('dòng 4 «Tỷ lệ thu hồi» — thực tế = số thùng thật (
   it('dòng tự thêm ở vị trí 4 → chèn dòng thu hồi trước nó, không đè', () => {
     voiDuBao(225);
     const rows = [dong(1, 'Năng suất sơ chế'), dong(2, 'Tỷ lệ nải chuỗi lỗi'), dong(3, 'Số lượng thùng xuất khẩu'), dong(4, 'Khác')];
-    const out = enrichBaoCaoSoCheKpiThuongRows(rows, buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, 236.8));
+    const out = enrichBaoCaoSoCheKpiThuongRows(rows, buildBaoCaoSoCheKpiThuongPresetSources(kpis, null, null, dbdt, 236.8, null, BCSC_MUC_THUONG_GOC));
     expect(out.map((r) => r.ten_hang_muc)).toEqual([
       'Năng suất sơ chế', 'Tỷ lệ nải chuỗi lỗi', 'Số lượng thùng xuất khẩu', 'Tỷ lệ thu hồi', 'Khác',
     ]);

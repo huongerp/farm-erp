@@ -3,7 +3,6 @@
  * Ghi bảng cài đặt chỉ super admin (RLS `fn_la_super_admin`).
  */
 import { db, throwDbError } from '../../../../lib/db';
-import type { FarmBaoCaoKpiThuongRow } from '../../shared/kpi-thuong/types';
 import {
   khoangApDung,
   phamCapXuatKhauDeLuu,
@@ -13,14 +12,11 @@ import {
 } from '../core/kpi-muc-tieu-cai-dat';
 import { BCSC_XUAT_KHAU } from '../core/kpi-thuong-cong-thuc';
 import { computeTyLeXuatKhauPct } from '../core/bcsc-kpi';
+import { mucThuongTheoNgay } from '../core/muc-thuong-cai-dat';
+import { docDongKpiTheoPhieu, fetchMucThuongCaiDat, ghiDongKpi, LO_ID, phieuTrongKhoang, TABLE_PHIEU, type KhoangPhieu } from './kpi-tinh-lai.service';
 
 const TABLE_CAI_DAT = 'fp_var_bcsc_kpi_muc_tieu';
-const TABLE_PHIEU = 'fp_farm_bao_cao_so_che';
-const TABLE_KPI = 'fp_farm_bao_cao_so_che_kpi';
 const TABLE_PHAM_CAP = 'fp_farm_bao_cao_so_che_pham_cap';
-const TRANG = 1000;
-const LO_ID = 200;
-const LO_GHI = 500;
 
 export async function fetchKpiMucTieuCaiDat(): Promise<KpiMucTieuCaiDatRow[]> {
   const { data, error } = await db
@@ -32,7 +28,7 @@ export async function fetchKpiMucTieuCaiDat(): Promise<KpiMucTieuCaiDatRow[]> {
   return (data ?? []) as KpiMucTieuCaiDatRow[];
 }
 
-type Khoang = { idChiNhanh: number; tu: string; denTruoc: string | null };
+type Khoang = KhoangPhieu & { idChiNhanh: number };
 
 function khoangTheoFarm(caiDat: KpiMucTieuCaiDatRow[], idChiNhanhList: (string | number)[], apDungTu: string): Khoang[] {
   return idChiNhanhList.map((id) => {
@@ -62,24 +58,6 @@ export async function demPhieuAnhHuong(
   }
   return tong;
 }
-
-async function idPhieuTrongKhoang(k: Khoang): Promise<number[]> {
-  const ids: number[] = [];
-  for (let from = 0; ; from += TRANG) {
-    let q = db.from(TABLE_PHIEU).select('id').eq('id_chi_nhanh', k.idChiNhanh).gte('ngay', k.tu);
-    if (k.denTruoc) q = q.lt('ngay', k.denTruoc);
-    const { data, error } = await q.order('id', { ascending: true }).range(from, from + TRANG - 1);
-    if (error) throwDbError(error, { resource: `${TABLE_PHIEU}.list` });
-    const lo = (data ?? []) as { id: number }[];
-    ids.push(...lo.map((r) => Number(r.id)));
-    if (lo.length < TRANG) return ids;
-  }
-}
-
-type DongKpiDb = Pick<
-  FarmBaoCaoKpiThuongRow,
-  'id' | 'id_bao_cao' | 'thu_tu' | 'ten_hang_muc' | 'thuc_te' | 'danh_gia'
->;
 
 export interface LuuKpiMucTieuInput {
   /** Danh sách cài đặt hiện có (để tìm mốc kế tiếp của từng farm). */
@@ -129,6 +107,8 @@ export async function luuKpiMucTieu(input: LuuKpiMucTieuInput): Promise<number> 
     throw new Error('Chưa nhập mục tiêu nào');
   }
   const khoang = khoangTheoFarm(caiDat, idChiNhanhList, apDungTu);
+  // Đọc trước khi ghi: khoảng hiệu lực có thể trải qua nhiều mốc mức thưởng → tra theo ngày từng phiếu.
+  const mucThuongCaiDat = await fetchMucThuongCaiDat();
 
   const banGhi = khoang.map((k) => ({
     id_chi_nhanh: k.idChiNhanh,
@@ -149,38 +129,24 @@ export async function luuKpiMucTieu(input: LuuKpiMucTieuInput): Promise<number> 
   const nguongXk = nguongXuatKhau ?? BCSC_XUAT_KHAU.nguongThucTePct;
   let soPhieu = 0;
   for (const k of khoang) {
-    const ids = await idPhieuTrongKhoang(k);
-    soPhieu += ids.length;
-    for (let i = 0; i < ids.length; i += LO_ID) {
-      const lo = ids.slice(i, i + LO_ID);
-      const tyLeXk = await tyLeXuatKhauTheoPhieu(lo, phamCapXuatKhau);
-      const { data, error } = await db
-        .from(TABLE_KPI)
-        .select('id,id_bao_cao,thu_tu,ten_hang_muc,thuc_te,danh_gia')
-        .in('id_bao_cao', lo)
-        .order('id_bao_cao', { ascending: true })
-        .order('thu_tu', { ascending: true })
-        .order('id', { ascending: true });
-      if (error) throwDbError(error, { resource: `${TABLE_KPI}.list` });
-
-      // Vị trí dòng trong phiếu (theo thu_tu) — giống cách form / chi tiết gán preset theo index.
-      const viTri = new Map<string, number>();
+    const phieu = await phieuTrongKhoang(k);
+    soPhieu += phieu.length;
+    for (let i = 0; i < phieu.length; i += LO_ID) {
+      const lo = phieu.slice(i, i + LO_ID);
+      const ids = lo.map((p) => p.id);
+      const mucThuong = new Map(lo.map((p) => [String(p.id), mucThuongTheoNgay(mucThuongCaiDat, p.ngay)]));
+      const tyLeXk = await tyLeXuatKhauTheoPhieu(ids, phamCapXuatKhau);
       const capNhat: Record<string, unknown>[] = [];
-      for (const r of (data ?? []) as DongKpiDb[]) {
-        const key = String(r.id_bao_cao);
-        const index = viTri.get(key) ?? 0;
-        viTri.set(key, index + 1);
+      for (const { dong: r, index } of await docDongKpiTheoPhieu(ids)) {
         if (index >= BCSC_SO_DONG_MUC_TIEU_CAI_DAT) continue;
-        const patch = tinhLaiDongKpiPreset(r, index, mucTieuTheoDong[index], nguongXk, tyLeXk.get(key) ?? null);
+        const key = String(r.id_bao_cao);
+        const patch = tinhLaiDongKpiPreset(
+          r, index, mucTieuTheoDong[index], mucThuong.get(key)!, nguongXk, tyLeXk.get(key) ?? null
+        );
         if (!patch) continue;
         capNhat.push({ id: r.id, id_bao_cao: r.id_bao_cao, thu_tu: r.thu_tu, ten_hang_muc: r.ten_hang_muc, ...patch });
       }
-      for (let j = 0; j < capNhat.length; j += LO_GHI) {
-        const { error: eGhi } = await db
-          .from(TABLE_KPI)
-          .upsert(capNhat.slice(j, j + LO_GHI), { onConflict: 'id' });
-        if (eGhi) throwDbError(eGhi, { resource: `${TABLE_KPI}.tinhLai` });
-      }
+      await ghiDongKpi(capNhat);
     }
   }
   return soPhieu;

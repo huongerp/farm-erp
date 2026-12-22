@@ -16,6 +16,7 @@ import { useCaiDatHeSo, useLuuCaiDatHeSo } from '../../hooks/use-he-so-quy-doi';
 import type { CaiDatHeSoDong } from '../../services/he-so-quy-doi.service';
 import { useAuthStore } from '../../../../../store/useStore';
 import KpiMucTieuSection from './KpiMucTieuSection';
+import MucThuongSection from './MucThuongSection';
 
 /** Hiện hệ số kiểu Việt: 1.2 → "1,2". */
 const hienSo = (v: number | string | null | undefined) =>
@@ -227,7 +228,7 @@ interface Props {
 
 /**
  * Cài đặt hệ số quy đổi theo farm × phẩm cấp (quản trị sửa) + mục tiêu KPI theo farm × ngày hiệu lực
- * (chỉ super admin sửa). Form phiếu đọc hai bảng này để tự điền / khoá.
+ * + mức thưởng chung mọi farm theo mốc ngày (hai phần sau chỉ super admin sửa). Form phiếu đọc các bảng này để tự điền / khoá.
  */
 const HeSoQuyDoiDialog: React.FC<Props> = ({ canAdmin, onClose }) => {
   const { t } = useTranslation();
@@ -302,6 +303,7 @@ const HeSoQuyDoiDialog: React.FC<Props> = ({ canAdmin, onClose }) => {
             )}
           </>
         )}
+        <MucThuongSection coQuyen={laSuperAdmin} />
       </div>
     </GenericDrawer>
   );

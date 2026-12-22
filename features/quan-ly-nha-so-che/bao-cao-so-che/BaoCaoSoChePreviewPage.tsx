@@ -12,7 +12,9 @@ import { useBaoCaoNhanCongList } from '../bao-cao-nhan-cong/hooks/use-bao-cao-nh
 import { useDuBaoSlDongThungList } from '../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
 import { findDuBaoSlDongThungByBranchAndDate } from './core/bcsc-kpi';
 import { useKpiMucTieuCaiDat } from './hooks/use-kpi-muc-tieu';
+import { useMucThuongCaiDat } from './hooks/use-muc-thuong';
 import { mucTieuKpiTheoNgay } from './core/kpi-muc-tieu-cai-dat';
+import { mucThuongTheoNgay } from './core/muc-thuong-cai-dat';
 import { exportBaoCaoSoCheToXLSX, fileName } from './utils/export-bao-cao-so-che';
 import BaoCaoSoChePreviewContent from './components/BaoCaoSoChePreviewContent';
 import { docLoaiIn } from './core/mau-in';
@@ -39,6 +41,8 @@ const BaoCaoSoChePreviewPage: React.FC = () => {
     () => (data ? mucTieuKpiTheoNgay(kpiMucTieuCaiDat, data.id_chi_nhanh, data.ngay) : null),
     [kpiMucTieuCaiDat, data]
   );
+  const { data: mucThuongCaiDat, isLoading: dangTaiMucThuong } = useMucThuongCaiDat();
+  const mucThuong = useMemo(() => mucThuongTheoNgay(mucThuongCaiDat, data?.ngay), [mucThuongCaiDat, data?.ngay]);
 
   const loi = isError
     ? (error?.message ?? t('baoCaoSoChe.preview.loadError'))
@@ -53,16 +57,16 @@ const BaoCaoSoChePreviewPage: React.FC = () => {
       macDinh={MAC_DINH}
       tenFile={`${data ? fileName(data) : 'bao-cao-so-che'}${tongHop ? '' : `_${loai}`}`}
       duongDanVe="/quan-ly-nha-so-che/bao-cao-so-che"
-      isLoading={isLoading}
+      isLoading={isLoading || dangTaiMucThuong}
       loi={loi}
       onRetry={isError ? () => void refetch() : undefined}
       taiThem={
         data
-          ? [{ key: 'xlsx', label: 'XLSX', icon: <FileSpreadsheet size={16} />, onClick: () => exportBaoCaoSoCheToXLSX(data, bcncList, mucTieuCaiDat, dbdt) }]
+          ? [{ key: 'xlsx', label: 'XLSX', icon: <FileSpreadsheet size={16} />, onClick: () => exportBaoCaoSoCheToXLSX(data, bcncList, mucThuong, mucTieuCaiDat, dbdt) }]
           : undefined
       }
     >
-      {data && <BaoCaoSoChePreviewContent loai={loai} data={data} bcncList={bcncList} mucTieuCaiDat={mucTieuCaiDat} dbdt={dbdt} />}
+      {data && <BaoCaoSoChePreviewContent loai={loai} data={data} bcncList={bcncList} mucThuong={mucThuong} mucTieuCaiDat={mucTieuCaiDat} dbdt={dbdt} />}
     </PhieuInPage>
   );
 };

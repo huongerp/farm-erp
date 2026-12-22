@@ -6,6 +6,7 @@ import { fetchAllBaoCaoNhanCongForListQuery } from '../../bao-cao-nhan-cong/serv
 import { fetchAllBaoCaoSoCheForListQuery } from '../../bao-cao-so-che/services/bao-cao-so-che-service';
 import { fetchAllDuBaoSlDongThungForListQuery } from '../../du-bao-sl-dong-thung/services/du-bao-sl-dong-thung-service';
 import { useKpiMucTieuCaiDat } from '../../bao-cao-so-che/hooks/use-kpi-muc-tieu';
+import { useMucThuongCaiDat } from '../../bao-cao-so-che/hooks/use-muc-thuong';
 import {
   mergeThongKeSanXuatRows,
   filterThongKeSanXuatRows,
@@ -89,9 +90,11 @@ export function useThongKeSanXuat() {
 
   // Không đọc được (thiếu quyền module báo cáo sơ chế) → coi như chưa cài, dùng mặc định.
   const kpiMucTieuQuery = useKpiMucTieuCaiDat(enabled);
+  // Mức thưởng theo mốc ngày (migration 152) — RLS cho đọc cả khi chỉ có quyền thống kê.
+  const mucThuongQuery = useMucThuongCaiDat(enabled);
 
-  const isLoading = bcncQuery.isLoading || bcscQuery.isLoading || dbdtQuery.isLoading || kpiMucTieuQuery.isLoading;
-  const isError = bcncQuery.isError || bcscQuery.isError || dbdtQuery.isError;
+  const isLoading = bcncQuery.isLoading || bcscQuery.isLoading || dbdtQuery.isLoading || kpiMucTieuQuery.isLoading || mucThuongQuery.isLoading;
+  const isError = bcncQuery.isError || bcscQuery.isError || dbdtQuery.isError || mucThuongQuery.isError;
 
   // ── Merged rows (unfiltered) ──────────────────────────────────────────────
   const allRows = useMemo(
@@ -100,9 +103,10 @@ export function useThongKeSanXuat() {
         bcncQuery.data ?? [],
         bcscQuery.data ?? [],
         dbdtQuery.data ?? [],
-        kpiMucTieuQuery.data ?? []
+        kpiMucTieuQuery.data ?? [],
+        mucThuongQuery.data ?? []
       ),
-    [bcncQuery.data, bcscQuery.data, dbdtQuery.data, kpiMucTieuQuery.data]
+    [bcncQuery.data, bcscQuery.data, dbdtQuery.data, kpiMucTieuQuery.data, mucThuongQuery.data]
   );
 
   // ── Branch-scope filter ───────────────────────────────────────────────────

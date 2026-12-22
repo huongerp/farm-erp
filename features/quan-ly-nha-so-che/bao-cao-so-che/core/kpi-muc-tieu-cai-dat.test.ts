@@ -7,7 +7,7 @@ import {
   tinhLaiDongKpiPreset,
   type KpiMucTieuCaiDatRow,
 } from './kpi-muc-tieu-cai-dat';
-import { BCSC_MUC_THUONG_NGAY } from './kpi-thuong-cong-thuc';
+import { BCSC_MUC_THUONG_GOC } from './kpi-thuong-cong-thuc';
 
 const rows: KpiMucTieuCaiDatRow[] = [
   {
@@ -71,62 +71,62 @@ describe('tinhLaiDongKpiPreset', () => {
   const loi = { ten_hang_muc: 'Tỷ lệ nải chuỗi lỗi', thuc_te: '0.8', danh_gia: 'Không đạt' };
 
   it('năng suất: thực tế ≥ mục tiêu → Đạt, thưởng đủ mức', () => {
-    const r = tinhLaiDongKpiPreset(ns, 0, 3.2)!;
+    const r = tinhLaiDongKpiPreset(ns, 0, 3.2, BCSC_MUC_THUONG_GOC)!;
     expect(r.muc_tieu).toBe('3.2');
     expect(r.phan_tram).toBe(100);
     expect(r.danh_gia).toBe('Đạt');
-    expect(r.thuong_ql).toBe(BCSC_MUC_THUONG_NGAY.ql.nangSuat);
+    expect(r.thuong_ql).toBe(BCSC_MUC_THUONG_GOC.ql.nangSuat);
   });
   it('năng suất dưới ngưỡng 90% → Không đạt, thưởng 0', () => {
-    const r = tinhLaiDongKpiPreset({ ...ns, thuc_te: '2.7621' }, 0, 3.5)!;
+    const r = tinhLaiDongKpiPreset({ ...ns, thuc_te: '2.7621' }, 0, 3.5, BCSC_MUC_THUONG_GOC)!;
     expect(r.danh_gia).toBe('Không đạt');
     expect(r.thuong_ql).toBe(0);
     expect(r.thuong_nhom_tia).toBe(0);
   });
   it('lỗi càng thấp càng tốt: thực tế ≤ mục tiêu → Đạt, tỉa không có thưởng lỗi', () => {
-    const r = tinhLaiDongKpiPreset(loi, 1, 1)!;
+    const r = tinhLaiDongKpiPreset(loi, 1, 1, BCSC_MUC_THUONG_GOC)!;
     expect(r.danh_gia).toBe('Đạt');
     expect(r.phan_tram).toBe(100);
-    expect(r.thuong_ql).toBe(BCSC_MUC_THUONG_NGAY.ql.loi);
+    expect(r.thuong_ql).toBe(BCSC_MUC_THUONG_GOC.ql.loi);
     expect(r.thuong_nhom_tia).toBe(0);
-    expect(r.thuong_nhom_cp).toBe(BCSC_MUC_THUONG_NGAY.cp.loi);
+    expect(r.thuong_nhom_cp).toBe(BCSC_MUC_THUONG_GOC.cp.loi);
   });
   it('thiếu thực tế → thưởng 0, giữ đánh giá cũ, vẫn ghi mục tiêu mới', () => {
-    const r = tinhLaiDongKpiPreset({ ...loi, thuc_te: null }, 1, 1.5)!;
+    const r = tinhLaiDongKpiPreset({ ...loi, thuc_te: null }, 1, 1.5, BCSC_MUC_THUONG_GOC)!;
     expect(r.muc_tieu).toBe('1.5');
     expect(r.phan_tram).toBeNull();
     expect(r.danh_gia).toBe('Không đạt');
     expect(r.thuong_ql).toBe(0);
   });
   it('không đụng: mục tiêu null, dòng ngoài preset, tên không khớp', () => {
-    expect(tinhLaiDongKpiPreset(ns, 0, null)).toBeNull();
-    expect(tinhLaiDongKpiPreset({ ...ns, ten_hang_muc: 'Tỷ lệ thu hồi' }, 2, 3)).toBeNull();
-    expect(tinhLaiDongKpiPreset({ ...ns, ten_hang_muc: 'Hạng mục khác' }, 0, 3)).toBeNull();
+    expect(tinhLaiDongKpiPreset(ns, 0, null, BCSC_MUC_THUONG_GOC)).toBeNull();
+    expect(tinhLaiDongKpiPreset({ ...ns, ten_hang_muc: 'Tỷ lệ thu hồi' }, 2, 3, BCSC_MUC_THUONG_GOC)).toBeNull();
+    expect(tinhLaiDongKpiPreset({ ...ns, ten_hang_muc: 'Hạng mục khác' }, 0, 3, BCSC_MUC_THUONG_GOC)).toBeNull();
   });
   it('thùng xuất khẩu: thucTeMoi (đổi danh sách phẩm cấp) thay thực tế đã lưu', () => {
     const xk = { ten_hang_muc: 'Số lượng thùng xuất khẩu', thuc_te: '79.87', danh_gia: 'Không đạt' };
-    const r = tinhLaiDongKpiPreset(xk, 2, 85, 80, 92.5)!;
+    const r = tinhLaiDongKpiPreset(xk, 2, 85, BCSC_MUC_THUONG_GOC, 80, 92.5)!;
     expect(r.thuc_te).toBe('92.5');
     expect(r.danh_gia).toBe('Đạt');
-    expect(r.thuong_ql).toBe(BCSC_MUC_THUONG_NGAY.ql.xuatKhau);
+    expect(r.thuong_ql).toBe(BCSC_MUC_THUONG_GOC.ql.xuatKhau);
     // undefined = giữ thực tế đã lưu; null = phiếu chưa có kg → xoá thực tế, thưởng 0
-    expect(tinhLaiDongKpiPreset(xk, 2, 85, 80)!.thuc_te).toBe('79.87');
-    const rong = tinhLaiDongKpiPreset(xk, 2, 85, 80, null)!;
+    expect(tinhLaiDongKpiPreset(xk, 2, 85, BCSC_MUC_THUONG_GOC, 80)!.thuc_te).toBe('79.87');
+    const rong = tinhLaiDongKpiPreset(xk, 2, 85, BCSC_MUC_THUONG_GOC, 80, null)!;
     expect(rong.thuc_te).toBeNull();
     expect(rong.thuong_ql).toBe(0);
     // dòng khác bỏ qua thucTeMoi
-    expect(tinhLaiDongKpiPreset(ns, 0, 3.2, undefined, 99)!.thuc_te).toBe('3.2');
+    expect(tinhLaiDongKpiPreset(ns, 0, 3.2, BCSC_MUC_THUONG_GOC, undefined, 99)!.thuc_te).toBe('3.2');
   });
   it('thùng xuất khẩu theo mục tiêu / ngưỡng farm (70% / 65%)', () => {
     const xk = { ten_hang_muc: 'Số lượng thùng xuất khẩu', thuc_te: '68', danh_gia: 'Không đạt' };
-    const dat = tinhLaiDongKpiPreset(xk, 2, 70, 65)!;
+    const dat = tinhLaiDongKpiPreset(xk, 2, 70, BCSC_MUC_THUONG_GOC, 65)!;
     expect(dat.muc_tieu).toBe('70');
     expect(dat.danh_gia).toBe('Đạt');
-    expect(dat.thuong_ql).toBe(Math.round((68 / 70) * BCSC_MUC_THUONG_NGAY.ql.xuatKhau));
-    expect(dat.thuong_nhom_tia).toBe(Math.round((68 / 70) * BCSC_MUC_THUONG_NGAY.tia.xuatKhau));
+    expect(dat.thuong_ql).toBe(Math.round((68 / 70) * BCSC_MUC_THUONG_GOC.ql.xuatKhau));
+    expect(dat.thuong_nhom_tia).toBe(Math.round((68 / 70) * BCSC_MUC_THUONG_GOC.tia.xuatKhau));
     expect(dat.thuong_nhom_cp).toBe(0);
     // Mặc định 85 / 80: cùng thực tế 68% → không đạt, không thưởng
-    const macDinh = tinhLaiDongKpiPreset(xk, 2, 85, 80)!;
+    const macDinh = tinhLaiDongKpiPreset(xk, 2, 85, BCSC_MUC_THUONG_GOC, 80)!;
     expect(macDinh.danh_gia).toBe('Không đạt');
     expect(macDinh.thuong_ql).toBe(0);
     expect(macDinh.thuong_nhom_tia).toBe(0);

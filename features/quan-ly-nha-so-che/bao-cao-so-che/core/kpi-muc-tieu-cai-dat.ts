@@ -5,8 +5,9 @@
  */
 import type { FarmBaoCaoKpiThuongRow } from '../../shared/kpi-thuong/types';
 import { BCSC_PHAM_CAP_XUAT_KHAU_MAC_DINH, chuanHoaTenPhamCap, resolveBcscPresetKpiDerivedFields } from './bcsc-kpi';
-import { computeBcscThuongTheoCongThuc } from './kpi-thuong-cong-thuc';
+import { computeBcscThuongTheoCongThuc, type BcscMucThuong } from './kpi-thuong-cong-thuc';
 import { BCSC_KPI_THUONG_PRESETS } from './kpi-thuong-presets';
+import { soDaLuu } from './muc-thuong-cai-dat';
 
 export interface KpiMucTieuCaiDatRow {
   id?: string | number;
@@ -146,17 +147,19 @@ export function tinhLaiDongKpiPreset(
   row: Pick<FarmBaoCaoKpiThuongRow, 'ten_hang_muc' | 'thuc_te' | 'danh_gia'>,
   index: number,
   mucTieu: number | null,
+  /** Mức thưởng theo ngày của CHÍNH phiếu này (`mucThuongTheoNgay`). */
+  mucThuong: BcscMucThuong,
   nguongDat?: number,
   thucTeMoi?: number | null
 ): DongKpiTinhLai | null {
   if (index < 0 || index >= BCSC_SO_DONG_MUC_TIEU_CAI_DAT || mucTieu == null) return null;
   if (row.ten_hang_muc?.trim() !== BCSC_KPI_THUONG_PRESETS[index].ten_hang_muc) return null;
-  const tt = index === 2 && thucTeMoi !== undefined ? thucTeMoi : soThucTe(row.thuc_te);
+  const tt = index === 2 && thucTeMoi !== undefined ? thucTeMoi : soDaLuu(row.thuc_te);
   const d = resolveBcscPresetKpiDerivedFields(
     { thucTeValue: tt, isHigherBetter: index !== 1, mucTieuCaiDat: mucTieu, nguongDat: index === 2 ? nguongDat : undefined },
     null
   );
-  const thuong = computeBcscThuongTheoCongThuc(index, d.tyLeDat, tt, nguongDat);
+  const thuong = computeBcscThuongTheoCongThuc(index, d.tyLeDat, mucThuong, tt, nguongDat);
   return {
     thuc_te: index === 2 && thucTeMoi !== undefined ? d.thucTeStr : (row.thuc_te ?? null),
     muc_tieu: d.mucTieuStr,
@@ -166,10 +169,4 @@ export function tinhLaiDongKpiPreset(
     thuong_nhom_tia: thuong.thuong_nhom_tia ?? 0,
     thuong_nhom_cp: thuong.thuong_nhom_cp ?? 0,
   };
-}
-
-function soThucTe(v: string | null | undefined): number | null {
-  if (v == null || String(v).trim() === '') return null;
-  const n = Number(String(v).trim().replace(',', '.'));
-  return Number.isFinite(n) ? n : null;
 }

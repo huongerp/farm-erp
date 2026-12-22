@@ -3,7 +3,7 @@ import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types
 import type { FarmBaoCaoKpiThuongRow } from '../../shared/kpi-thuong/types';
 import { computeKpiPhanTram } from '../../shared/kpi-thuong/types';
 import { computeDuBaoSlDongThungKpiFromFarm } from '../../du-bao-sl-dong-thung/core/kpi';
-import { BCSC_THU_HOI, BCSC_XUAT_KHAU, computeBcscThuongTheoCongThuc } from './kpi-thuong-cong-thuc';
+import { BCSC_THU_HOI, BCSC_XUAT_KHAU, computeBcscThuongTheoCongThuc, type BcscMucThuong } from './kpi-thuong-cong-thuc';
 import { boSungDongThuHoi } from './kpi-thuong-presets';
 import type { PhamCapRowFormValues } from './pham-cap';
 import { enrichPhamCapRowsWithDerived } from './pham-cap-derived';
@@ -237,10 +237,12 @@ export interface BcscKpiThuongPresetSource {
    * Không có → so với mục tiêu. Dòng thùng xuất khẩu dùng luôn làm ngưỡng có thưởng.
    */
   nguongDat?: number;
+  /** Mức thưởng + ngưỡng có thưởng theo ngày phiếu (`mucThuongTheoNgay`, migration 152). */
+  mucThuong: BcscMucThuong;
 }
 
 export function resolveBcscPresetKpiDerivedFields(
-  source: BcscKpiThuongPresetSource,
+  source: Omit<BcscKpiThuongPresetSource, 'mucThuong'>,
   mucTieu: string | null | undefined
 ): {
   thucTeStr: string | null;
@@ -328,14 +330,19 @@ export function buildBaoCaoSoCheKpiThuongPresetSources(
    * Mục tiêu cài đặt theo farm × ngày phiếu (`mucTieuKpiTheoNgay`); null = farm chưa cài → dòng 0–1 nhập tay,
    * dòng thùng xuất khẩu dùng mặc định 85% / ngưỡng 80%.
    */
-  mucTieuCaiDat?: {
-    nangSuat: number | null;
-    loi: number | null;
-    xuatKhau?: number | null;
-    nguongXuatKhau?: number | null;
-  } | null
+  mucTieuCaiDat:
+    | {
+        nangSuat: number | null;
+        loi: number | null;
+        xuatKhau?: number | null;
+        nguongXuatKhau?: number | null;
+      }
+    | null
+    | undefined,
+  /** Mức thưởng theo ngày phiếu (`mucThuongTheoNgay`). */
+  mucThuong: BcscMucThuong
 ): BcscKpiThuongPresetSource[] {
-  return [
+  const nguon: Omit<BcscKpiThuongPresetSource, 'mucThuong'>[] = [
     { thucTeValue: kpis.nsThungGioCong, isHigherBetter: true, mucTieuCaiDat: mucTieuCaiDat?.nangSuat ?? null },
     // null = chưa đạt kiểm tra (thiếu thùng) → không có thực tế, không tính thưởng lỗi.
     {
@@ -361,6 +368,7 @@ export function buildBaoCaoSoCheKpiThuongPresetSources(
       tenHangMuc: BCSC_THU_HOI.tenHangMuc,
     },
   ];
+  return nguon.map((s) => ({ ...s, mucThuong }));
 }
 
 export function enrichBaoCaoSoCheKpiThuongRows(
@@ -388,7 +396,7 @@ export function enrichBaoCaoSoCheKpiThuongRows(
       ...(source.donViTinh ? { don_vi_tinh: source.donViTinh } : {}),
       ...('mucTieuValue' in source || mucTieuStr != null ? { muc_tieu: mucTieuStr } : {}),
       // Thưởng QL / nhóm tỉa / nhóm CP theo quy chế (cột không có trong kết quả giữ số nhập tay)
-      ...computeBcscThuongTheoCongThuc(index, tyLeDat, source.thucTeValue, source.nguongDat),
+      ...computeBcscThuongTheoCongThuc(index, tyLeDat, source.mucThuong, source.thucTeValue, source.nguongDat),
     };
     if (thucTeStr == null) {
       // Dòng xuất khẩu không còn so ĐBĐT — phiếu chưa có kg thì xoá số cũ (thùng) để khỏi lẫn đơn vị.

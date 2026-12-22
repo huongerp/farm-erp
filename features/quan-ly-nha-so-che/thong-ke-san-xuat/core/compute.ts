@@ -16,6 +16,7 @@ import {
 } from '../../bao-cao-so-che/core/bcsc-kpi';
 import { sumPhamCapDisplayTotals } from '../../bao-cao-so-che/core/pham-cap-derived';
 import { mucTieuKpiTheoNgay, type KpiMucTieuCaiDatRow } from '../../bao-cao-so-che/core/kpi-muc-tieu-cai-dat';
+import { mucThuongTheoNgay, type MucThuongCaiDatRow } from '../../bao-cao-so-che/core/muc-thuong-cai-dat';
 import { computeKpiPhanTram, sumCotKpiThuong } from '../../shared/kpi-thuong/types';
 import { computeDuBaoSlDongThungKpiFromFarm } from '../../du-bao-sl-dong-thung/core/kpi';
 import { BCSC_THU_HOI } from '../../bao-cao-so-che/core/kpi-thuong-cong-thuc';
@@ -53,7 +54,8 @@ const BCSC_KPI_PRESET_COUNT = 3;
 function buildKpiSnapshot(
   bcsc: FarmBaoCaoSoChe,
   bcnc: FarmBaoCaoNhanCong | null,
-  kpiMucTieuCaiDat: KpiMucTieuCaiDatRow[]
+  kpiMucTieuCaiDat: KpiMucTieuCaiDatRow[],
+  mucThuongCaiDat: MucThuongCaiDatRow[]
 ): KpiSnapshot {
   const rawRows = bcsc.kpi_thuong ?? [];
   const phamCapTotals = sumPhamCapDisplayTotals(bcsc.pham_cap ?? []);
@@ -72,7 +74,8 @@ function buildKpiSnapshot(
     // Dòng Tỷ lệ thu hồi chỉ dùng cho thưởng vượt công nhân — thống kê không tính (lọc ngay dưới).
     null,
     null,
-    mucTieuCaiDat
+    mucTieuCaiDat,
+    mucThuongTheoNgay(mucThuongCaiDat, bcsc.ngay)
   );
   const enriched = enrichBaoCaoSoCheKpiThuongRows(rawRows, presetSources).filter(
     (r, i) => !(i === BCSC_KPI_PRESET_COUNT && r.ten_hang_muc === BCSC_THU_HOI.tenHangMuc)
@@ -105,7 +108,9 @@ export function mergeThongKeSanXuatRows(
   bcscList: FarmBaoCaoSoChe[],
   dbdtList: FarmDuBaoSlDongThung[],
   /** Mục tiêu KPI sơ chế theo farm × ngày (`fp_var_bcsc_kpi_muc_tieu`); rỗng = mặc định. */
-  kpiMucTieuCaiDat: KpiMucTieuCaiDatRow[] = []
+  kpiMucTieuCaiDat: KpiMucTieuCaiDatRow[] = [],
+  /** Mức thưởng theo mốc ngày (`fp_var_bcsc_muc_thuong`); rỗng = mức gốc. */
+  mucThuongCaiDat: MucThuongCaiDatRow[] = []
 ): ThongKeSanXuatRow[] {
   type Slot = { ngay: string; id_chi_nhanh: string; ten_chi_nhanh: string; bcnc: FarmBaoCaoNhanCong | null; bcsc: FarmBaoCaoSoChe | null; dbdt: FarmDuBaoSlDongThung | null };
   const makeKey = (ngay: string, id: string | null) => `${ngay.slice(0, 10)}|${id ?? ''}`;
@@ -131,7 +136,7 @@ export function mergeThongKeSanXuatRows(
       bcsc: v.bcsc,
       dbdt: v.dbdt,
       bcncSnapshot: v.bcnc ? buildBcncSnapshot(v.bcnc) : null,
-      kpiSnapshot: v.bcsc ? buildKpiSnapshot(v.bcsc, v.bcnc, kpiMucTieuCaiDat) : null,
+      kpiSnapshot: v.bcsc ? buildKpiSnapshot(v.bcsc, v.bcnc, kpiMucTieuCaiDat, mucThuongCaiDat) : null,
       dbdtKpi: v.dbdt ? computeDuBaoSlDongThungKpiFromFarm(v.dbdt) : null,
     }))
     .sort((a, b) => b.ngay.localeCompare(a.ngay) || a.ten_chi_nhanh.localeCompare(b.ten_chi_nhanh));

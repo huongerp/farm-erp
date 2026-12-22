@@ -43,7 +43,9 @@ import {
 } from '../core/bcsc-kpi';
 import { usePhieuNhapPhamCapRef } from '../hooks/use-phieu-nhap-pham-cap-ref';
 import { useKpiMucTieuCaiDat } from '../hooks/use-kpi-muc-tieu';
+import { useMucThuongCaiDat } from '../hooks/use-muc-thuong';
 import { mucTieuKpiTheoNgay } from '../core/kpi-muc-tieu-cai-dat';
+import { mucThuongTheoNgay } from '../core/muc-thuong-cai-dat';
 import { useDuBaoSlDongThungList } from '../../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
 
 interface Props {
@@ -183,6 +185,9 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
     () => mucTieuKpiTheoNgay(kpiMucTieuCaiDat, idChiNhanh, ngay),
     [kpiMucTieuCaiDat, idChiNhanh, ngay]
   );
+  // Mức thưởng/ngày + ngưỡng có thưởng theo ngày phiếu (migration 152).
+  const { data: mucThuongCaiDat, isError: loiMucThuong, refetch: taiLaiMucThuong } = useMucThuongCaiDat();
+  const mucThuong = useMemo(() => mucThuongTheoNgay(mucThuongCaiDat, ngay), [mucThuongCaiDat, ngay]);
 
   // KPI «Số lượng thùng xuất khẩu» = % (theo kg) các phẩm cấp XK của farm (mặc định Nải + CP) ở bảng đang nhập.
   const phamCapXuatKhau = mucTieuCaiDat?.phamCapXuatKhau ?? null;
@@ -205,9 +210,10 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
         tyLeXuatKhauPct,
         dbsdtRecord,
         phamCapTotals.so_thung,
-        mucTieuCaiDat
+        mucTieuCaiDat,
+        mucThuong
       ),
-    [kpis, qcGscl, danhGiaLoiQcPct, tyLeXuatKhauPct, dbsdtRecord, phamCapTotals.so_thung, mucTieuCaiDat]
+    [kpis, qcGscl, danhGiaLoiQcPct, tyLeXuatKhauPct, dbsdtRecord, phamCapTotals.so_thung, mucTieuCaiDat, mucThuong]
   );
 
   useEffect(() => {
@@ -227,6 +233,12 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
   }, [idChiNhanh, branches, setValue]);
 
   const onSubmit: SubmitHandler<BaoCaoSoCheFormValues> = (raw) => {
+    // Chưa đọc được mức thưởng thì ô thưởng đang tính theo mức gốc — không cho lưu số có thể sai.
+    if (!mucThuongCaiDat) {
+      toast.error(t('baoCaoSoChe.validation.chuaTaiMucThuong'));
+      if (loiMucThuong) void taiLaiMucThuong();
+      return;
+    }
     // Gửi đúng số đang hiện ở các ô khoá (DB trigger vẫn ghi đè theo nguồn dù gửi gì).
     const data = apTiLeLoiGsclVaoBcscForm(apTongDgdvVaoBcscForm(raw, coPhieuDgdv === true ? tongDgdv : null), qcGscl?.ti_le);
     const dup = findBaoCaoSoCheDuplicateByBranchAndDate(

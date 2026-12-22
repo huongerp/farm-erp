@@ -17,7 +17,9 @@ import { useBaoCaoNhanCongList } from '../../bao-cao-nhan-cong/hooks/use-bao-cao
 import { useDuBaoSlDongThungList } from '../../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
 import { usePhieuNhapPhamCapRef } from '../hooks/use-phieu-nhap-pham-cap-ref';
 import { useKpiMucTieuCaiDat } from '../hooks/use-kpi-muc-tieu';
+import { useMucThuongCaiDat } from '../hooks/use-muc-thuong';
 import { mucTieuKpiTheoNgay } from '../core/kpi-muc-tieu-cai-dat';
+import { mucThuongTheoNgay } from '../core/muc-thuong-cai-dat';
 import BaoCaoNhanCongChuyenTable from '../../bao-cao-nhan-cong/components/BaoCaoNhanCongChuyenTable';
 import DuBaoSlDongThungBangTinhTable from '../../du-bao-sl-dong-thung/components/DuBaoSlDongThungBangTinhTable';
 import BaoCaoSoCheBcncKpiReadout from './BaoCaoSoCheBcncKpiReadout';
@@ -134,6 +136,8 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
     () => mucTieuKpiTheoNgay(kpiMucTieuCaiDat, idChiNhanhStr, data.ngay),
     [kpiMucTieuCaiDat, idChiNhanhStr, data.ngay]
   );
+  const { data: mucThuongCaiDat } = useMucThuongCaiDat();
+  const mucThuong = useMemo(() => mucThuongTheoNgay(mucThuongCaiDat, data.ngay), [mucThuongCaiDat, data.ngay]);
 
   const kpiPresetSources = useMemo(
     () =>
@@ -143,9 +147,10 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
         computeTyLeXuatKhauPct(data.pham_cap, mucTieuCaiDat?.phamCapXuatKhau),
         dbsdtRecord,
         phamCapTotals.so_thung,
-        mucTieuCaiDat
+        mucTieuCaiDat,
+        mucThuong
       ),
-    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, dbsdtRecord, phamCapTotals.so_thung, mucTieuCaiDat]
+    [kpis, data.danh_gia_loi_qc_pct, data.pham_cap, dbsdtRecord, phamCapTotals.so_thung, mucTieuCaiDat, mucThuong]
   );
 
   const enrichedKpiRows = useMemo(() => {
