@@ -107,6 +107,7 @@
   "page.quanLyNhaSoChe.modules.phanAnhKhachHang": "Theo dõi phản ánh khách hàng",
   "page.quanLyNhaSoChe.descs.phanAnhKhachHang": "Khiếu nại của khách theo số cont: tách lỗi theo farm chịu trách nhiệm, bồi thường, khắc phục, KPI chất lượng farm.",
   "page.quanLyNhaSoChe.modules.thuHoach": "Thu hoạch",
+  "page.quanLyNhaSoChe.modules.keHoachNhanSu": "Kế hoạch nhân sự sơ chế",
   "page.quanLyNhaSoChe.descs.thuHoach": "Lập kế hoạch và theo dõi đợt thu hoạch.",
   "page.quanLyNhaSoChe.modules.baoCaoNhanCong": "Báo cáo nhân công",
   "page.quanLyNhaSoChe.descs.baoCaoNhanCong": "Theo dõi nhân công theo ngày và từng chuyền sản xuất.",

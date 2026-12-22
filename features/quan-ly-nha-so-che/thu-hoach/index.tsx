@@ -6,6 +6,7 @@ import TabGroup from '../../../components/ui/TabGroup';
 import DanhSachTab from './components/DanhSachTab';
 import ThongKeTab from './components/ThongKeTab';
 import KeHoachNhanSuTab from './components/KeHoachNhanSuTab';
+import { useKeHoachNhanSuQuyen } from './hooks/use-ke-hoach-nhan-su';
 
 const VALID_TABS = ['nhap-lieu', 'stats', 'ke-hoach-nhan-su'] as const;
 type TabId = (typeof VALID_TABS)[number];
@@ -13,8 +14,10 @@ type TabId = (typeof VALID_TABS)[number];
 const ThuHoachPage: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const quyenNhanSu = useKeHoachNhanSuQuyen();
+  const hienNhanSu = quyenNhanSu.canView || quyenNhanSu.isLoading;
   const tabFromUrl = searchParams.get('tab');
-  const [activeTab, setActiveTab] = useState<TabId>(() =>
+  const [tabDaChon, setActiveTab] = useState<TabId>(() =>
     VALID_TABS.includes(tabFromUrl as TabId) ? (tabFromUrl as TabId) : 'nhap-lieu'
   );
   // Tab trên URL đổi (back/forward, link) → đồng bộ tab đang mở, điều chỉnh ngay lúc render.
@@ -35,13 +38,16 @@ const ThuHoachPage: React.FC = () => {
     }
   };
 
+  // Không có quyền xem tab nhân sự (link cũ / bị thu quyền) → về Nhập liệu.
+  const activeTab: TabId = tabDaChon === 'ke-hoach-nhan-su' && !hienNhanSu ? 'nhap-lieu' : tabDaChon;
+
   const tabs = useMemo(
     () => [
       { id: 'nhap-lieu', label: t('thuHoach.tabs.nhapLieu'), icon: List },
       { id: 'stats', label: t('thuHoach.tabs.thongKe'), icon: BarChart3 },
-      { id: 'ke-hoach-nhan-su', label: t('thuHoach.tabs.keHoachNhanSu'), icon: Users },
+      ...(hienNhanSu ? [{ id: 'ke-hoach-nhan-su', label: t('thuHoach.tabs.keHoachNhanSu'), icon: Users }] : []),
     ],
-    [t]
+    [t, hienNhanSu]
   );
 
   return (

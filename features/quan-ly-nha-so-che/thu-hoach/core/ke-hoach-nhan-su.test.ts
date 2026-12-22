@@ -4,12 +4,15 @@ import { THU_HOACH_DAY_SUFFIXES } from './types';
 import {
   docSoKpi,
   dungBangKeHoachNhanSu,
+  ghepBanNhap,
   gopDuThuNgay,
   locDongNhapThayDoi,
   locNhaSoChe,
   docFarmAn,
+  suaBanNhap,
   tachSoLieuBcscTheoChiNhanh,
   tinhTongKeHoachNhanSu,
+  trangThaiDong,
   tuanIsoCuaNgay,
   type DongKeHoachTuan,
   type KeHoachNhanSuDong,
@@ -281,5 +284,34 @@ describe('locDongNhapThayDoi', () => {
     expect(locDongNhapThayDoi(daNhap, [])).toEqual([
       expect.objectContaining({ id_chi_nhanh: '1', ns_dk_lam_viec: 5, ghi_chu: null }),
     ]);
+  });
+});
+
+describe('bản nháp + chốt', () => {
+  const bang = (over: Partial<KeHoachNhanSuNhap> = {}) =>
+    dungBangKeHoachNhanSu([{ id: '1', ten: 'NSC FP1' }], [], [], [{ ...nhapGoc(), tg_nhap: 't1', ...over }]);
+
+  it('giữ ô đang sửa, ô khác lấy số mới farm vừa nhập', () => {
+    const ban = suaBanNhap({}, bang()[0], { ns_du: 4 });
+    expect(ghepBanNhap(bang({ ns_kho: 9 }), ban)[0]).toMatchObject({ ns_du: 4, ns_kho: 9 });
+  });
+
+  it('chỉ bấm vào ô rồi rời đi thì không tính là sửa', () => {
+    const goc = bang()[0];
+    expect(suaBanNhap({}, goc, { ns_kho: goc.ns_kho })).toEqual({});
+    expect(suaBanNhap({ '1': { ns_du: 4 } }, goc, { ns_du: goc.ns_du })).toEqual({});
+  });
+
+  it('dòng bị chốt giữa chừng: hiện số đã chốt, không gửi lưu', () => {
+    const ban = suaBanNhap({}, bang()[0], { ns_du: 4 });
+    const daChot = ghepBanNhap(bang({ tg_chot: 't2' }), ban);
+    expect(daChot[0].ns_du).toBe(nhapGoc().ns_du);
+    expect(locDongNhapThayDoi([{ ...daChot[0], ns_du: 4 }], [nhapGoc()])).toEqual([]);
+  });
+
+  it('trạng thái dòng', () => {
+    expect(trangThaiDong({})).toBe('chua_nhap');
+    expect(trangThaiDong({ tg_nhap: 't1' })).toBe('da_nhap');
+    expect(trangThaiDong({ tg_nhap: 't1', tg_chot: 't2' })).toBe('da_chot');
   });
 });

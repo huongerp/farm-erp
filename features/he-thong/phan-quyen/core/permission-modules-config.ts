@@ -38,6 +38,8 @@ export const MODULES_WITH_APPROVE = new Set<string>([
   'quan-ly-nha-so-che/phan-anh-khach-hang',
   /** KPI Audit: Duyệt = chốt tháng (rpc_kpi_audit_chot_thang, migration 137); mở chốt cần admin/all. */
   'quan-ly-nha-so-che/kpi-audit',
+  /** Kế hoạch nhân sự sơ chế: Duyệt = chốt / mở chốt từng farm (rpc_khns_chot, migration 158). */
+  'quan-ly-nha-so-che/ke-hoach-nhan-su',
   'phan-thuoc/phieu-kho-phan-thuoc',
   'phan-thuoc/de-xuat-mua-hang',
   /** Phiếu đề xuất vật tư: module_id trong phân quyền là mua-hang/... (URL /mua-hang/phieu-de-xuat-vat-tu) */
@@ -126,6 +128,8 @@ export const PERMISSION_FUNCTIONS: PermissionFunction[] = [
       ]},
       { groupTitleKey: 'page.quanLyNhaSoChe.groupKeHoach', modules: [
         { id: BASE('quan-ly-nha-so-che', 'thu-hoach'), nameKey: 'page.quanLyNhaSoChe.modules.thuHoach' },
+        /** Tab «Kế hoạch nhân sự» trong Thu hoạch: cần thêm quyền Xem Thu hoạch để mở trang. */
+        { id: BASE('quan-ly-nha-so-che', 'ke-hoach-nhan-su'), nameKey: 'page.quanLyNhaSoChe.modules.keHoachNhanSu' },
         /** BCNC: quyền Sửa/Xóa thường chỉ áp dụng cho phiếu mình tạo và chưa khóa; quản trị sửa/xóa tất cả. */
         { id: BASE('quan-ly-nha-so-che', 'bao-cao-nhan-cong'), nameKey: 'page.quanLyNhaSoChe.modules.baoCaoNhanCong' },
         { id: BASE('quan-ly-nha-so-che', 'bao-cao-so-che'), nameKey: 'page.quanLyNhaSoChe.modules.baoCaoSoChe' },

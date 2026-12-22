@@ -42,8 +42,17 @@ export const KE_HOACH_NHAN_SU_TRUONG_SO = [
 ] as const;
 export type KeHoachNhanSuTruongSo = (typeof KE_HOACH_NHAN_SU_TRUONG_SO)[number];
 
+/** Ai nhập / ai chốt dòng này (DB tự ghi, app chỉ đọc — migration 158). */
+export interface DauVetNhap {
+  /** Giữ nguyên chuỗi DB trả (đủ micro giây): RPC chốt đối chiếu để chặn chốt số cũ. */
+  tg_nhap?: string | null;
+  nguoi_nhap?: string | null;
+  tg_chot?: string | null;
+  nguoi_chot?: string | null;
+}
+
 /** Một dòng nhập tay đã lưu / sẽ lưu (khoá tự nhiên: ngày + chi nhánh). */
-export interface KeHoachNhanSuNhap {
+export interface KeHoachNhanSuNhap extends DauVetNhap {
   id_chi_nhanh: string;
   ten_chi_nhanh: string | null;
   tong_nhan_su: number;
@@ -135,7 +144,7 @@ export interface SoLieuBcscTheoChiNhanh {
   nang_suat_sc: number | null;
 }
 
-export interface KeHoachNhanSuDong {
+export interface KeHoachNhanSuDong extends DauVetNhap {
   id_chi_nhanh: string;
   ten_nha_so_che: string;
   /** Tồn đầu ngày — Báo cáo sơ chế cùng ngày (chỉ tiêu sl_buong_ton_dau_ngay). */
@@ -294,6 +303,10 @@ export function dungBangKeHoachNhanSu(
       tang_cuong_nsc: chuanHoaSoNhanSu(n?.tang_cuong_nsc),
       tang_cuong_lo: chuanHoaSoNhanSu(n?.tang_cuong_lo),
       ghi_chu: n?.ghi_chu ?? '',
+      tg_nhap: n?.tg_nhap ?? null,
+      nguoi_nhap: n?.nguoi_nhap ?? null,
+      tg_chot: n?.tg_chot ?? null,
+      nguoi_chot: n?.nguoi_chot ?? null,
     };
   });
 }
@@ -364,6 +377,7 @@ export function locDongNhapThayDoi(
   const gocMap = new Map(goc.map((r) => [String(r.id_chi_nhanh), r]));
   const out: KeHoachNhanSuNhap[] = [];
   for (const dong of draft) {
+    if (dong.tg_chot) continue;
     const moi = dongNhapTuBang(dong);
     const cu = gocMap.get(String(dong.id_chi_nhanh));
     if (cu) {
@@ -373,4 +387,35 @@ export function locDongNhapThayDoi(
     }
   }
   return out;
+}
+
+export type TrangThaiDong = 'chua_nhap' | 'da_nhap' | 'da_chot';
+
+export function trangThaiDong(d: DauVetNhap): TrangThaiDong {
+  if (d.tg_chot) return 'da_chot';
+  return d.tg_nhap ? 'da_nhap' : 'chua_nhap';
+}
+
+export type ONhap = Partial<Pick<KeHoachNhanSuDong, KeHoachNhanSuTruongSo | 'ghi_chu'>>;
+/** Các ô đang sửa chưa lưu, theo id chi nhánh. */
+export type BanNhap = Readonly<Record<string, ONhap>>;
+
+/**
+ * Ghi một ô vào bản nháp. Ô trở về đúng số đã lưu thì bỏ khỏi nháp: NumberInput gọi onChange cả khi
+ * chỉ bấm vào rồi rời ô, giữ lại sẽ đè số farm vừa nhập từ máy khác.
+ */
+export function suaBanNhap(ban: BanNhap, daLuu: KeHoachNhanSuDong, patch: ONhap): BanNhap {
+  const id = daLuu.id_chi_nhanh;
+  const o = Object.fromEntries(
+    Object.entries({ ...ban[id], ...patch }).filter(([k, v]) => daLuu[k as keyof ONhap] !== v)
+  ) as ONhap;
+  const next = { ...ban };
+  if (Object.keys(o).length > 0) next[id] = o;
+  else delete next[id];
+  return next;
+}
+
+/** Đặt các ô đang sửa lên số mới nhất từ server; dòng đã chốt bỏ qua phần nháp. */
+export function ghepBanNhap(rows: readonly KeHoachNhanSuDong[], ban: BanNhap): KeHoachNhanSuDong[] {
+  return rows.map((d) => (ban[d.id_chi_nhanh] && !d.tg_chot ? { ...d, ...ban[d.id_chi_nhanh] } : d));
 }

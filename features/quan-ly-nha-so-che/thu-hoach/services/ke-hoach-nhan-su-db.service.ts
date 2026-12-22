@@ -23,7 +23,9 @@ const TABLE_THU_HOACH = 'fp_farm_thu_hoach';
 const TABLE_BCSC = 'fp_farm_bao_cao_so_che';
 
 const COT_NHAP =
-  'id,id_chi_nhanh,ten_chi_nhanh,tong_nhan_su,ns_dk_lam_viec,ns_dam_bao_so_che,ns_kho,ns_can_bo_sung,ns_du,tang_cuong_nsc,tang_cuong_lo,ghi_chu';
+  'id,id_chi_nhanh,ten_chi_nhanh,tong_nhan_su,ns_dk_lam_viec,ns_dam_bao_so_che,ns_kho,ns_can_bo_sung,ns_du,tang_cuong_nsc,tang_cuong_lo,ghi_chu,' +
+  'tg_nhap,tg_chot,nguoi_nhap:fp_var_nhan_vien!fp_farm_khnssc_nguoi_nhap_fkey(ho_va_ten),' +
+  'nguoi_chot:fp_var_nhan_vien!fp_farm_khnssc_nguoi_chot_fkey(ho_va_ten)';
 
 interface DbRowNhap {
   id: number | string;
@@ -38,6 +40,10 @@ interface DbRowNhap {
   tang_cuong_nsc: number | string | null;
   tang_cuong_lo: number | string | null;
   ghi_chu: string | null;
+  tg_nhap: string | null;
+  tg_chot: string | null;
+  nguoi_nhap: { ho_va_ten: string | null } | null;
+  nguoi_chot: { ho_va_ten: string | null } | null;
 }
 
 function rowNhapToModel(row: DbRowNhap): KeHoachNhanSuNhap {
@@ -53,6 +59,10 @@ function rowNhapToModel(row: DbRowNhap): KeHoachNhanSuNhap {
     tang_cuong_nsc: chuanHoaSoNhanSu(row.tang_cuong_nsc),
     tang_cuong_lo: chuanHoaSoNhanSu(row.tang_cuong_lo),
     ghi_chu: row.ghi_chu ?? null,
+    tg_nhap: row.tg_nhap ?? null,
+    nguoi_nhap: row.nguoi_nhap?.ho_va_ten ?? null,
+    tg_chot: row.tg_chot ?? null,
+    nguoi_chot: row.nguoi_chot?.ho_va_ten ?? null,
   };
 }
 
@@ -134,4 +144,21 @@ export async function luuKeHoachNhanSuNhapDb(
     .select(COT_NHAP);
   if (error) throwDbError(error);
   return ((data ?? []) as unknown as DbRowNhap[]).map(rowNhapToModel);
+}
+
+/** Chốt các dòng; `tg_nhap` là mốc đang thấy trên màn — farm sửa sau đó thì DB từ chối. */
+export async function chotKeHoachNhanSuDb(
+  ngay: string,
+  rows: readonly { id_chi_nhanh: string; tg_nhap?: string | null }[]
+): Promise<void> {
+  const { error } = await db.rpc('rpc_khns_chot', {
+    p_ngay: ngay,
+    p_dong: rows.map((r) => ({ id_chi_nhanh: Number(r.id_chi_nhanh), tg_nhap: r.tg_nhap ?? null })),
+  });
+  if (error) throwDbError(error);
+}
+
+export async function moChotKeHoachNhanSuDb(ngay: string, idChiNhanh: string): Promise<void> {
+  const { error } = await db.rpc('rpc_khns_mo_chot', { p_ngay: ngay, p_id_chi_nhanh: Number(idChiNhanh) });
+  if (error) throwDbError(error);
 }

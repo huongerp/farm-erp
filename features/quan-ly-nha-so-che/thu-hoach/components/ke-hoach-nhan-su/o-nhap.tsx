@@ -1,0 +1,148 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { Lock, LockOpen } from 'lucide-react';
+import Button from '../../../../../components/ui/Button';
+import EnumBadge, { type BadgeConfig } from '../../../../../components/ui/EnumBadge';
+import NumberInput from '../../../../../components/ui/NumberInput';
+import Textarea from '../../../../../components/ui/Textarea';
+import Tooltip from '../../../../../components/ui/Tooltip';
+import { cn, formatDateTime, formatNumberVN } from '../../../../../lib/utils';
+import {
+  trangThaiDong,
+  type KeHoachNhanSuDong,
+  type KeHoachNhanSuTruongSo,
+  type ONhap,
+  type TrangThaiDong,
+} from '../../core/ke-hoach-nhan-su';
+
+/** Prop chung của bảng (desktop) và thẻ (điện thoại). */
+export interface HienThiKeHoachProps {
+  dong: KeHoachNhanSuDong[];
+  canNhap: boolean;
+  canChot: boolean;
+  /** Đang có thay đổi chưa lưu hoặc đang gửi — tạm khoá nút chốt / mở chốt. */
+  khoaNutChot: boolean;
+  onSua: (id: string, patch: ONhap) => void;
+  onChot: (d: KeHoachNhanSuDong) => void;
+  onMoChot: (d: KeHoachNhanSuDong) => void;
+}
+
+export function soTuDong(n: number | null): string {
+  return n == null ? '—' : formatNumberVN(n, { maxFractionDigits: 4 });
+}
+
+export function mauChenhLech(n: number | null): string {
+  if (n == null || n === 0) return '';
+  return n > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive';
+}
+
+/** Ô số nhân sự: nhập được thì là input, không thì chữ thường (ô input mờ khó đọc). */
+export const OSo: React.FC<{
+  d: KeHoachNhanSuDong;
+  truong: KeHoachNhanSuTruongSo;
+  suaDuoc: boolean;
+  onSua: HienThiKeHoachProps['onSua'];
+}> = ({ d, truong, suaDuoc, onSua }) => {
+  const canhBao = truong === 'ns_du' && d[truong] > 0;
+  if (!suaDuoc) {
+    return (
+      <span className={cn('tabular-nums', canhBao && 'text-destructive font-semibold', !d[truong] && 'text-muted-foreground/60')}>
+        {d[truong] ? formatNumberVN(d[truong], { maxFractionDigits: 0 }) : '—'}
+      </span>
+    );
+  }
+  return (
+    <NumberInput
+      value={d[truong]}
+      onChange={(v) => onSua(d.id_chi_nhanh, { [truong]: v })}
+      min={0}
+      max={999_999}
+      maxFractionDigits={0}
+      compact
+      placeholder="—"
+      className={cn(
+        'h-10 sm:h-9 text-right',
+        canhBao
+          ? 'bg-red-50 dark:bg-red-950/30 text-destructive font-semibold'
+          : 'bg-amber-50/60 dark:bg-amber-950/20'
+      )}
+    />
+  );
+};
+
+export const OGhiChu: React.FC<{ d: KeHoachNhanSuDong; suaDuoc: boolean; onSua: HienThiKeHoachProps['onSua'] }> = ({
+  d,
+  suaDuoc,
+  onSua,
+}) => {
+  const { t } = useTranslation();
+  if (!suaDuoc) {
+    return (
+      <span className={cn('whitespace-pre-wrap break-words', !d.ghi_chu && 'text-muted-foreground/60')}>{d.ghi_chu || '—'}</span>
+    );
+  }
+  return (
+    <Textarea
+      value={d.ghi_chu}
+      onChange={(e) => onSua(d.id_chi_nhanh, { ghi_chu: e.target.value })}
+      placeholder="—"
+      rows={1}
+      autoResize
+      aria-label={`${t('thuHoach.keHoachNhanSu.col.ghiChu')} ${d.ten_nha_so_che}`}
+      className="min-h-9 w-full min-w-0 py-1.5 leading-5 text-body-sm bg-amber-50/60 dark:bg-amber-950/20"
+    />
+  );
+};
+
+/** Badge trạng thái; rê chuột xem ai nhập / ai chốt, lúc nào. */
+export const NhanTrangThai: React.FC<{ d: KeHoachNhanSuDong }> = ({ d }) => {
+  const { t } = useTranslation();
+  const tt = trangThaiDong(d);
+  const config: BadgeConfig<TrangThaiDong> = {
+    chua_nhap: { label: t('thuHoach.keHoachNhanSu.trangThai.chuaNhap'), color: 'slate' },
+    da_nhap: { label: t('thuHoach.keHoachNhanSu.trangThai.daNhap'), color: 'amber' },
+    da_chot: { label: t('thuHoach.keHoachNhanSu.trangThai.daChot'), color: 'emerald', icon: <Lock size={11} /> },
+  };
+  const badge = <EnumBadge value={tt} config={config} className="whitespace-nowrap" />;
+  if (tt === 'chua_nhap') return badge;
+  return (
+    <Tooltip
+      content={
+        <span className="block text-left">
+          {t('thuHoach.keHoachNhanSu.trangThai.nhapBoi', { ten: d.nguoi_nhap ?? '—', luc: formatDateTime(d.tg_nhap) })}
+          {d.tg_chot && (
+            <>
+              <br />
+              {t('thuHoach.keHoachNhanSu.trangThai.chotBoi', { ten: d.nguoi_chot ?? '—', luc: formatDateTime(d.tg_chot) })}
+            </>
+          )}
+        </span>
+      }
+    >
+      <span className="inline-flex">{badge}</span>
+    </Tooltip>
+  );
+};
+
+/** Nút Chốt / Mở chốt một dòng — chỉ người có quyền chốt thấy; farm chưa nhập thì không có gì để chốt. */
+export const NutChotDong: React.FC<
+  { d: KeHoachNhanSuDong } & Pick<HienThiKeHoachProps, 'canChot' | 'khoaNutChot' | 'onChot' | 'onMoChot'>
+> = ({ d, canChot, khoaNutChot, onChot, onMoChot }) => {
+  const { t } = useTranslation();
+  const tt = trangThaiDong(d);
+  if (!canChot || tt === 'chua_nhap') return null;
+  const daChot = tt === 'da_chot';
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-9 sm:h-7 px-2 text-xs"
+      disabled={khoaNutChot}
+      onClick={() => (daChot ? onMoChot(d) : onChot(d))}
+      aria-label={`${t(daChot ? 'thuHoach.keHoachNhanSu.chot.mo' : 'thuHoach.keHoachNhanSu.chot.mot')} ${d.ten_nha_so_che}`}
+    >
+      {daChot ? <LockOpen size={13} /> : <Lock size={13} />}
+      <span className="ml-1">{t(daChot ? 'thuHoach.keHoachNhanSu.chot.mo' : 'thuHoach.keHoachNhanSu.chot.mot')}</span>
+    </Button>
+  );
+};
