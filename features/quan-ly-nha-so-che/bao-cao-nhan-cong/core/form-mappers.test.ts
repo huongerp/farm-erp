@@ -4,10 +4,11 @@ import vi from '../locales/vi.json';
 import { applySubTotalsToChiTietForm, defaultFormValues, farmBaoCaoNhanCongToFormNextDay } from './form-mappers';
 import { nvFormRowMoi, tongHopNgoaiLe, nhomNhanVienTheoChuyen } from './danh-sach-nv';
 import { baoCaoNhanCongFormSchema } from './schema';
+import { GIO_CONG_GOC } from './gio-cong';
 import type { FarmBaoCaoNhanCong } from './types';
 
 i18n.addResourceBundle('vi', 'translation', vi, true, true);
-const nguoi = () => ({ ...nvFormRowMoi(undefined, new Date(2026, 10, 3, 13)), ho_ten: 'An', vi_tri: 'Tỉa lá tại farm' });
+const nguoi = () => ({ ...nvFormRowMoi(GIO_CONG_GOC, undefined, new Date(2026, 10, 3, 13)), ho_ten: 'An', vi_tri: 'Tỉa lá tại farm' });
 const values = () => ({ ...defaultFormValues(), id_chi_nhanh: '1' });
 
 describe('Ngoại lệ trong báo cáo nhân công', () => {
@@ -43,7 +44,7 @@ describe('Ngoại lệ trong báo cáo nhân công', () => {
       })),
     };
     expect(nhomNhanVienTheoChuyen(phieu)).toMatchObject([{ tt: 'VI', ct: { loai_chuyen: 'NGOAI_LE' }, nhanVien: [{ ho_ten: 'An' }] }]);
-    expect(farmBaoCaoNhanCongToFormNextDay(phieu).chi_tiet[6].nhan_vien[0]).toMatchObject({ ho_ten: 'An', vi_tri: 'Tỉa lá tại farm', so_gio_cong: 0, so_gio_tc: 0 });
+    expect(farmBaoCaoNhanCongToFormNextDay(phieu, () => GIO_CONG_GOC).chi_tiet[6].nhan_vien[0]).toMatchObject({ ho_ten: 'An', vi_tri: 'Tỉa lá tại farm', so_gio_cong: 0, so_gio_tc: 0 });
   });
 });
 
@@ -62,7 +63,7 @@ describe('Số thùng theo nhóm + mục tiêu NS nhóm (dữ liệu cũ, form g
         nhan_vien: ct.nhan_vien.map((nv) => ({ ...nv, id: 'nv1', id_bcnc_ct: String(i), id_nhan_vien: null, thu_tu: 1 })),
       })),
     };
-    const ke = farmBaoCaoNhanCongToFormNextDay(phieu);
+    const ke = farmBaoCaoNhanCongToFormNextDay(phieu, () => GIO_CONG_GOC);
     expect(ke.muc_tieu_ns_nhom).toBe(3.5);
     expect(ke.chi_tiet[1].so_thung_nhom).toEqual({});
   });

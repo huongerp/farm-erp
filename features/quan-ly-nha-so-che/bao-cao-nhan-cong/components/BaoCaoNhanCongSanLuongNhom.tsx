@@ -4,10 +4,10 @@ import { useWatch, type Control } from 'react-hook-form';
 import { Boxes } from 'lucide-react';
 import Input from '../../../../components/ui/Input';
 import { cn, formatNumberVN } from '../../../../lib/utils';
-import { GIO_CONG_MAC_DINH } from '../core/danh-sach-nv';
 import type { BaoCaoNhanCongFormValues } from '../core/schema';
 import { ganHeSoNhom, heSoHieuLuc, lyDoChuaTinhVuot, thuongVuotCuaPhieu, type HeSoNhom, type KpiSoCheNgay, type QuyVuotNgay } from '../core/thuong-vuot-thung';
 import type { LoaiChuyen } from '../core/types';
+import { useGioCongNgay } from '../hooks/use-gio-cong';
 import { useCaiDatThuongVuot, useKpiSoCheNgay, useViTriKhongThuongVuot } from '../hooks/use-thuong-vuot';
 
 interface Props {
@@ -80,6 +80,7 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
   const chiTiet = useWatch({ control, name: 'chi_tiet' });
   const ngay = useWatch({ control, name: 'ngay' });
   const { caiDat } = useCaiDatThuongVuot(idChiNhanh, ngay);
+  const { gio } = useGioCongNgay(ngay);
   const { kpi, isLoading: dangTaiKpi } = useKpiSoCheNgay(idChiNhanh, ngay);
   const viTriLoai = useViTriKhongThuongVuot();
   const ketQua = useMemo(() => thuongVuotCuaPhieu({ chi_tiet: chiTiet }, kpi, caiDat, viTriLoai), [chiTiet, kpi, caiDat, viTriLoai]);
@@ -120,7 +121,7 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
         const kHeSo = `h${g.soNhom}`;
         const hs = heSoHieuLuc(caiDat, loaiChuyen, g.soNhom, heSoNhom);
         const macDinhNhom = heSoHieuLuc(caiDat, loaiChuyen, g.soNhom).heSoNhom;
-        const tienCaNgay = g.tienMoiGio * GIO_CONG_MAC_DINH.CA_NGAY;
+        const tienCaNgay = g.tienMoiGio * gio.CA_NGAY;
         return (
           <div key={g.soNhom} className={`grid grid-cols-2 ${gridCols} gap-x-2 gap-y-1.5 items-center rounded-lg bg-muted/30 p-2`}>
             <div className="col-span-2 sm:col-span-1 min-w-0 flex flex-wrap items-baseline gap-x-2">
@@ -155,7 +156,7 @@ const BaoCaoNhanCongSanLuongNhom: React.FC<Props> = ({ control, chiTietIndex, lo
                     {formatNumberVN(Math.round(g.tien))}
                   </span>
                   <span className="block text-caption text-muted-foreground">
-                    {t('baoCaoNhanCong.vuot.chiTietNhom', { tienNguoi: formatNumberVN(Math.round(tienCaNgay)) })}
+                    {t('baoCaoNhanCong.vuot.chiTietNhom', { tienNguoi: formatNumberVN(Math.round(tienCaNgay)), gio: fmtSo(gio.CA_NGAY) })}
                   </span>
                 </>
               ) : (

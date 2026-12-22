@@ -4,7 +4,7 @@ import { IMPORT_ROW_KEY, type ImportErrorRow } from '../../../../lib/import-type
 import { baoCaoNhanCongFormSchema, type BaoCaoNhanCongFormValues } from '../core/schema';
 import { defaultChiTietRows, applySubTotalsToChiTietForm, findBaoCaoDuplicateByBranchAndDate, type PhieuTomTatTrung } from '../core/form-mappers';
 import { CHAM_CONG_CODES, LOAI_CHUYEN_CODES, NGOAI_LE_CODE } from '../core/types';
-import { GIO_CONG_MAC_DINH } from '../core/danh-sach-nv';
+import type { GioCong } from '../core/gio-cong';
 import { khoaTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { docSoNhom } from '../core/tong-hop-nhom';
 import { emptySubFormByLoai } from '../core/ct-sub';
@@ -22,6 +22,7 @@ const tr = (key: string) => i18n.t(`baoCaoNhanCong.import.${key}`);
 /**
  * Mỗi dòng là một người hoặc một nhóm cùng mức giờ; chỉ tạo phiếu mới.
  *
+ * `gioTaiNgay`: giờ công mặc định theo ngày của dòng — điền khi ô giờ để trống.
  * `tenHopLeTheoChiNhanh`: id chi nhánh → Set `khoaTen` của người CÓ trong Danh sách nhân viên
  * (đang dùng). Có map cho chi nhánh của dòng thì họ tên phải nằm trong Set — sai thì báo lỗi dòng
  * (migration 099: tên lấy từ Danh sách nhân viên, không gõ tự do). Bỏ trống = không kiểm tra.
@@ -30,6 +31,7 @@ export function planBaoCaoNhanCongImport(
   rows: Record<string, unknown>[],
   chiNhanh: ChiNhanhImportBcnc[],
   existing: PhieuTomTatTrung[],
+  gioTaiNgay: (ngay: string) => GioCong,
   tenHopLeTheoChiNhanh?: Map<string, Set<string>>
 ): { phieu: PhieuImportBcnc[]; errors: ImportErrorRow[] } {
   const errors: ImportErrorRow[] = [];
@@ -61,9 +63,11 @@ export function planBaoCaoNhanCongImport(
     const gio = parseImportNumber(r.so_gio_cong);
     const tc = parseImportNumber(r.so_gio_tc);
     if (!sl.ok || (ten ? sl.value != null && sl.value !== 1 : sl.value == null || sl.value < 1)) msgs.push(tr('loiSoLuong'));
-    const soGio = gio.ok ? gio.value ?? (cc && !ngoaiLe ? GIO_CONG_MAC_DINH[cc] : 0) : 0;
+    const soGio = gio.ok ? gio.value ?? (ngay && cc && !ngoaiLe ? gioTaiNgay(ngay)[cc] : 0) : 0;
     const soTc = tc.ok ? tc.value ?? 0 : 0;
-    if (!gio.ok || !tc.ok || soGio > 24 || soTc > 24 || (!ngoaiLe && cc !== 'NGHI' && soGio <= 0)) msgs.push(tr('loiGio'));
+    // Ngày sai thì chưa tra được giờ mặc định → không báo thêm lỗi giờ cho ô để trống.
+    const thieuGio = !ngoaiLe && cc !== 'NGHI' && soGio <= 0 && !(gio.ok && gio.value == null && !ngay);
+    if (!gio.ok || !tc.ok || soGio > 24 || soTc > 24 || thieuGio) msgs.push(tr('loiGio'));
     if (ngoaiLe && (!ten || !normalizeText(r.vi_tri) || soGio !== 0 || soTc !== 0)) msgs.push(tr('loiNgoaiLe'));
     if (cc === 'NGHI' && (soGio !== 0 || soTc !== 0)) msgs.push(tr('loiNghi'));
     if (!ten && normalizeText(r.vi_tri)) msgs.push(tr('loiViTri'));

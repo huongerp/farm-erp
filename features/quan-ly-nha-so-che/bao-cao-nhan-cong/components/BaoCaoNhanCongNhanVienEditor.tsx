@@ -10,10 +10,11 @@ import { cn } from '../../../../lib/utils';
 import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import type { BaoCaoNhanCongFormValues, NhanVienRowFormValues } from '../core/schema';
 import { NGOAI_LE_CODE, type LoaiChuyen, type VarNhanVienSoChe, type VarViTriSoChe } from '../core/types';
-import { syncChiTietTotalsFromSub } from '../core/ct-sub';
 import { gopViTriOptions } from '../core/vi-tri-danh-muc';
 import { SO_NHOM_TOI_DA } from '../core/tong-hop-nhom';
-import { buoiCuaChamCong, chamChieuCaChuyen, nvCoTen, doiBuoi, doiNghi, nhomCuaChuyenChuaCo, nvFormRowMoi, nvKhongTinhGio, tongHopNgoaiLe, subTuDanhSachNv, type NvFormRow } from '../core/danh-sach-nv';
+import { GIO_DA_SUA_TAY, buoiCuaChamCong, chamChieuCaChuyen, nvCoTen, doiBuoi, doiNghi, nhomCuaChuyenChuaCo, nvFormRowMoi, tongHopNgoaiLe, type NvFormRow } from '../core/danh-sach-nv';
+import type { GioCong } from '../core/gio-cong';
+import { ghiDanhSachNv } from '../utils/ghi-danh-sach-nv';
 import type { HeSoNhom } from '../core/thuong-vuot-thung';
 import BaoCaoNhanCongSanLuongNhom from './BaoCaoNhanCongSanLuongNhom';
 import { khoaTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
@@ -34,6 +35,9 @@ interface Props {
   danhMuc: VarNhanVienSoChe[];
   /** Danh mục vị trí công việc dùng chung — gợi ý trước, đúng thứ tự. */
   viTriDanhMuc?: VarViTriSoChe[];
+  /** Giờ công mặc định theo ngày phiếu, và của mọi mốc (nhận ra giờ mặc định trên phiếu đã lưu). */
+  gio: GioCong;
+  gioCacMoc: readonly GioCong[];
   nvErrors?: FieldErrors<NhanVienRowFormValues>[];
   /** Chưa chọn chi nhánh thì chưa có danh mục để gợi ý. */
   chuaChonChiNhanh?: boolean;
@@ -52,6 +56,8 @@ const BaoCaoNhanCongNhanVienEditor: React.FC<Props> = ({
   getValues,
   danhMuc,
   viTriDanhMuc = [],
+  gio,
+  gioCacMoc,
   nvErrors,
   chuaChonChiNhanh,
 }) => {
@@ -121,18 +127,7 @@ const BaoCaoNhanCongNhanVienEditor: React.FC<Props> = ({
 
   /** Ghi danh sách + đếm lại số công của chuyền. */
   const apply = useCallback(
-    (next: NvFormRow[]) => {
-      const opts = { shouldDirty: true } as const;
-      setValue(`chi_tiet.${chiTietIndex}.nhan_vien`, ngoaiLe ? nvKhongTinhGio(next) : next, opts);
-      if (ngoaiLe) return;
-      const sub = subTuDanhSachNv(next);
-      const totals = syncChiTietTotalsFromSub(sub);
-      setValue(`chi_tiet.${chiTietIndex}.sub`, sub, opts);
-      setValue(`chi_tiet.${chiTietIndex}.sl_cong_ngay`, totals.sl_cong_ngay, opts);
-      setValue(`chi_tiet.${chiTietIndex}.sl_cong_nua`, totals.sl_cong_nua, opts);
-      setValue(`chi_tiet.${chiTietIndex}.sl_tang_ca`, totals.sl_tang_ca, opts);
-      setValue(`chi_tiet.${chiTietIndex}.so_gio_tc`, totals.so_gio_tc, opts);
-    },
+    (next: NvFormRow[]) => ghiDanhSachNv(setValue, chiTietIndex, next, ngoaiLe),
     [chiTietIndex, setValue, ngoaiLe]
   );
 
@@ -159,25 +154,25 @@ const BaoCaoNhanCongNhanVienEditor: React.FC<Props> = ({
   const bamBuoi = (idx: number, buoi: 'sang' | 'chieu') => {
     const row = current()[idx];
     if (!row) return;
-    const moi = doiBuoi(row, buoi);
-    if (moi !== row) patchRow(idx, { cham_cong: moi.cham_cong, so_gio_cong: moi.so_gio_cong });
+    const moi = doiBuoi(row, buoi, gio, gioCacMoc);
+    if (moi !== row) patchRow(idx, moi);
   };
 
   const bamNghi = (idx: number) => {
     const row = current()[idx];
     if (!row) return;
-    const moi = doiNghi(row);
-    patchRow(idx, { cham_cong: moi.cham_cong, so_gio_cong: moi.so_gio_cong, so_gio_tc: moi.so_gio_tc });
+    const moi = doiNghi(row, gio);
+    patchRow(idx, moi);
   };
 
   const tongNgoaiLe = tongHopNgoaiLe(ds);
   const coDongSang = ds.some((r) => r.cham_cong === 'SANG');
-  const chamChieu = () => apply(chamChieuCaChuyen(current()));
+  const chamChieu = () => apply(chamChieuCaChuyen(current(), gio, gioCacMoc));
 
-  const themNguoi = () => apply([...current(), nvFormRowMoi()]);
+  const themNguoi = () => apply([...current(), nvFormRowMoi(gio)]);
 
   const nhom = nhomCuaChuyenChuaCo(danhMuc, loaiChuyen, (getValues('chi_tiet') ?? []) as { nhan_vien?: NvFormRow[] }[]);
-  const layCaNhom = () => apply([...current(), ...nhom.map((nv) => nvFormRowMoi(nv))]);
+  const layCaNhom = () => apply([...current(), ...nhom.map((nv) => nvFormRowMoi(gio, nv))]);
 
   const xoa = (idx: number) => apply(current().filter((_, i) => i !== idx));
 
@@ -313,7 +308,7 @@ const BaoCaoNhanCongNhanVienEditor: React.FC<Props> = ({
                 {!ngoaiLe && (<>
                   <NumberInput
                     value={row.so_gio_cong}
-                    onChange={(v) => patchRow(idx, { so_gio_cong: v })}
+                    onChange={(v) => patchRow(idx, { so_gio_cong: v, gio_mac_dinh: row.gio_mac_dinh ?? GIO_DA_SUA_TAY })}
                     {...GIO_INPUT}
                     disabled={row.cham_cong === 'NGHI'}
                     compact

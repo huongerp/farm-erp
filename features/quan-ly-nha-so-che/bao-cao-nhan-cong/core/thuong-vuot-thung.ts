@@ -15,6 +15,7 @@ import { gonTen, khoaTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { SO_NHOM_TOI_DA } from './tong-hop-nhom';
 import { CHUYEN_PRODUCTION_CODES, type FarmBaoCaoNhanCong, type LoaiChuyen } from './types';
 import { chiaSietChuyen, chuyenTinhThuong, type CauHinhChuyenThuong, type ChuyenSiet } from './siet-chuyen';
+import { GIO_CONG_GOC } from './gio-cong';
 
 export const DON_GIA_VUOT_MAC_DINH = 1000;
 export const NGUONG_NS_PCT_MAC_DINH = 90;
@@ -44,6 +45,8 @@ export interface CaiDatThuongVuot {
   heSoViTri: Record<string, number>;
   chuyenThuong: Partial<Record<ChuyenSiet, CauHinhChuyenThuong>>;
   tranHsNs: number | null;
+  /** Giờ chuẩn của 1 công ở ngày đang tính (Cài đặt «Giờ công», gắn qua `caiDatKemGioChuan`); thiếu = số gốc. */
+  gioCongChuan?: number;
   chuyenTheoViTri: Record<string, ChuyenSiet>;
   /** Đơn giá 1 giờ công / 1 giờ tăng ca (đ) của công nhân — cột Lương, Tiền TC; 0 = chưa cài. */
   donGiaGioCong: number;
@@ -321,7 +324,7 @@ export interface NhomThuongVuot<T extends DongNvVuot = DongNvVuot> {
   trongSo: number;
   /** Tiền của nhóm (chưa làm tròn); 0 khi quỹ 0 / chưa có quỹ. */
   tien: number;
-  /** Tiền của một công nhân làm 7,5h (hiện nhanh trên phiếu). */
+  /** Tiền của một giờ làm (phiếu nhân với giờ cả ngày để hiện nhanh). */
   tienMoiGio: number;
   nguoi: NguoiThuongVuot<T>[];
 }
@@ -388,7 +391,7 @@ export function thuongVuotCuaPhieu<T extends DongNvVuot>(
           : [{ nv: p, chuyen: p.chuyen, gioCong: num(p.nv.so_gio_cong), gioTc: num(p.nv.so_gio_tc), heSo: p.heSo }]
       )
     );
-    const ketQua = chiaSietChuyen(dsSiet, tienQuy, caiDat.chuyenThuong, caiDat.tranHsNs);
+    const ketQua = chiaSietChuyen(dsSiet, tienQuy, caiDat.chuyenThuong, caiDat.tranHsNs, caiDat.gioCongChuan ?? GIO_CONG_GOC.CA_NGAY);
     const ketQuaTheoNguoi = new Map(ketQua.nguoi.map((p) => [p.nv, p]));
     return {
       quy,

@@ -18,6 +18,7 @@ import {
 import { nvChoNgayKe, nvCoTen, nvModelsToForm, nvKhongTinhGio, subTuDanhSachNv } from './danh-sach-nv';
 import { chuanHoaSoThungNhom, MUC_TIEU_NS_NHOM_MAC_DINH, mucTieuNsNhom } from './nang-suat-nhom';
 import { chuanHoaHeSoNhom } from './thuong-vuot-thung';
+import type { GioCong } from './gio-cong';
 import { getTodayISO } from '../../../../lib/utils';
 
 export function defaultChiTietRows(): BaoCaoNhanCongFormValues['chi_tiet'] {
@@ -135,13 +136,19 @@ function clearSubGhiChu(sub: ChiTietSubFormByLoai): ChiTietSubFormByLoai {
 /**
  * Copy sang ngày kế: giữ số liệu chuyền/sub, không copy ghi chú phiếu / chuyền / ảnh.
  * Chuyền có danh sách tên: chép người (bỏ tăng ca) rồi đếm lại sub từ danh sách.
+ * `gioTaiNgay`: giờ công mặc định theo ngày — tra theo ngày KẾ, không theo ngày phiếu nguồn.
  * Giữ mục tiêu NS nhóm; số thùng theo nhóm là sản lượng riêng của hôm đó → xoá.
  */
-export function farmBaoCaoNhanCongToFormNextDay(row: FarmBaoCaoNhanCong): BaoCaoNhanCongFormValues {
+export function farmBaoCaoNhanCongToFormNextDay(
+  row: FarmBaoCaoNhanCong,
+  gioTaiNgay: (ngay: string) => GioCong
+): BaoCaoNhanCongFormValues {
   const base = farmBaoCaoNhanCongToForm(row);
+  const ngay = addCalendarDaysIso(row.ngay, 1);
+  const gio = gioTaiNgay(ngay);
   return {
     ...base,
-    ngay: addCalendarDaysIso(row.ngay, 1),
+    ngay,
     ghi_chu: null,
     hinh_anh_urls: [],
     chi_tiet: applySubTotalsToChiTietForm(
@@ -149,7 +156,7 @@ export function farmBaoCaoNhanCongToFormNextDay(row: FarmBaoCaoNhanCong): BaoCao
         ...ct,
         ghi_chu: null,
         sub: normalizeChiTietSubFormByLoai(clearSubGhiChu(normalizeChiTietSubFormByLoai(ct.sub))),
-        nhan_vien: nvChoNgayKe(ct.nhan_vien),
+        nhan_vien: nvChoNgayKe(ct.nhan_vien, gio),
         so_thung_nhom: {},
       }))
     ),

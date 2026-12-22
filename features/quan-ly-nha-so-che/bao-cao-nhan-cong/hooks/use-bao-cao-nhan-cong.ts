@@ -23,6 +23,8 @@ import {
   xoaViTriSoChe,
   themViTriNeuChuaCo,
 } from '../services/bao-cao-nhan-cong-service';
+import { fetchLichGioCong } from '../services/gio-cong.service';
+import { gioCongTheoNgay } from '../core/lich-cai-dat';
 import {
   findBaoCaoDuplicateByBranchAndDate,
   farmBaoCaoNhanCongToFormNextDay,
@@ -129,7 +131,7 @@ export function useCopyBaoCaoNhanCongToNextDay() {
       /** Danh sách tóm tắt (id / ngày / chi nhánh) — đủ để biết ngày kế đã có phiếu chưa. */
       existingList: PhieuTomTatTrung[];
     }) => {
-      const values = farmBaoCaoNhanCongToFormNextDay(source);
+      const values = farmBaoCaoNhanCongToFormNextDay(source, gioCongTheoNgay(await fetchLichGioCong()));
       const dup = findBaoCaoDuplicateByBranchAndDate(
         existingList,
         values.ngay,

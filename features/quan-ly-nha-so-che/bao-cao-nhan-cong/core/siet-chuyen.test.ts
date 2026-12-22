@@ -43,10 +43,16 @@ describe('chuyền tính thưởng của một người', () => {
 
 describe('công quy đổi và HS nhân sự', () => {
   it('cả ngày 1, nửa buổi 0,5, quá giờ chuẩn vẫn 1, không giờ 0', () => {
-    expect(congQuyDoi(7.5)).toBe(1);
-    expect(congQuyDoi(3.75)).toBe(0.5);
-    expect(congQuyDoi(9)).toBe(1);
-    expect(congQuyDoi(0)).toBe(0);
+    expect(congQuyDoi(7.5, 7.5)).toBe(1);
+    expect(congQuyDoi(3.75, 7.5)).toBe(0.5);
+    expect(congQuyDoi(9, 7.5)).toBe(1);
+    expect(congQuyDoi(0, 7.5)).toBe(0);
+  });
+
+  it('đổi giờ chuẩn sang 8: làm đủ 8h mới tròn 1 công, 7,5h thành 0,9375 công', () => {
+    expect(congQuyDoi(8, 8)).toBe(1);
+    expect(congQuyDoi(4, 8)).toBe(0.5);
+    expect(congQuyDoi(7.5, 8)).toBe(0.9375);
   });
 
   it('định biên ÷ công thực tế, chặn trần; định biên trống / 0 hoặc chưa có người → 1', () => {
@@ -73,7 +79,7 @@ describe('chia quỹ theo chuyền có siết nhân sự', () => {
   ];
 
   it('ví dụ của chị: 42 thùng, 30/40/30%, định biên 4 → 12,6 / 22,4 / 10,08 thùng', () => {
-    const kq = chiaSietChuyen(ds, 42_000, cauHinh, null);
+    const kq = chiaSietChuyen(ds, 42_000, cauHinh, null, 7.5);
     expect(tongChuyen(kq, 'XAN_NAI')).toBeCloseTo(12_600, 6);
     expect(tongChuyen(kq, 'TIA_DANH_GIA')).toBeCloseTo(22_400, 6);
     expect(tongChuyen(kq, 'CAN_TEM_DONG_THUNG')).toBeCloseTo(10_080, 6);
@@ -84,14 +90,14 @@ describe('chia quỹ theo chuyền có siết nhân sự', () => {
   });
 
   it('trần 1,2 chặn chuyền chạy ít người', () => {
-    const kq = chiaSietChuyen(ds, 42_000, cauHinh, 1.2);
+    const kq = chiaSietChuyen(ds, 42_000, cauHinh, 1.2, 7.5);
     expect(tongChuyen(kq, 'TIA_DANH_GIA')).toBeCloseTo(42_000 * 0.4 * 1.2, 6);
     expect(tongChuyen(kq, 'CAN_TEM_DONG_THUNG')).toBeCloseTo(10_080, 6);
   });
 
   it('nửa buổi tính 0,5 công khi đếm nhân sự', () => {
     const nua = [p('x1', 'XAN_NAI'), p('x2', 'XAN_NAI'), p('x3', 'XAN_NAI', { gioCong: 3.75 }), p('x4', 'XAN_NAI', { gioCong: 3.75 })];
-    const kq = chiaSietChuyen(nua, 10_000, { XAN_NAI: { tyLePct: 100, dinhBien: 4 } }, null);
+    const kq = chiaSietChuyen(nua, 10_000, { XAN_NAI: { tyLePct: 100, dinhBien: 4 } }, null, 7.5);
     expect(kq.chuyen.find((x) => x.chuyen === 'XAN_NAI')).toMatchObject({ congThucTe: 3 });
     expect(tongChuyen(kq, 'XAN_NAI')).toBeCloseTo(10_000 * (4 / 3), 6);
   });
@@ -103,7 +109,7 @@ describe('chia quỹ theo chuyền có siết nhân sự', () => {
       p('c', 'CAN_TEM_DONG_THUNG', { heSo: 0.5 }),
       p('ql', 'CAN_TEM_DONG_THUNG', { heSo: 0 }),
     ];
-    const kq = chiaSietChuyen(trong, 10_000, { CAN_TEM_DONG_THUNG: { tyLePct: 100, dinhBien: 3 } }, null);
+    const kq = chiaSietChuyen(trong, 10_000, { CAN_TEM_DONG_THUNG: { tyLePct: 100, dinhBien: 3 } }, null, 7.5);
     expect(kq.chuyen.find((x) => x.chuyen === 'CAN_TEM_DONG_THUNG')).toMatchObject({ congThucTe: 3, hsNs: 1 });
     const w = 9 + 7.5 + 3.75;
     expect(tienCua(kq, 'a')).toBeCloseTo((10_000 * 9) / w, 6);
@@ -113,7 +119,7 @@ describe('chia quỹ theo chuyền có siết nhân sự', () => {
   });
 
   it('chuyền chưa cài tỷ lệ hoặc không có người → 0, không dồn sang chuyền khác', () => {
-    const kq = chiaSietChuyen([p('a', 'XAN_NAI'), p('t', 'TIA_DANH_GIA')], 10_000, { XAN_NAI: { tyLePct: 50, dinhBien: null }, CAN_TEM_DONG_THUNG: { tyLePct: 50, dinhBien: 2 } }, null);
+    const kq = chiaSietChuyen([p('a', 'XAN_NAI'), p('t', 'TIA_DANH_GIA')], 10_000, { XAN_NAI: { tyLePct: 50, dinhBien: null }, CAN_TEM_DONG_THUNG: { tyLePct: 50, dinhBien: 2 } }, null, 7.5);
     expect(tienCua(kq, 'a')).toBeCloseTo(5_000, 6);
     expect(tienCua(kq, 't')).toBe(0);
     expect(tongChuyen(kq, 'CAN_TEM_DONG_THUNG')).toBe(0);
@@ -184,5 +190,13 @@ describe('thuongVuotCuaPhieu với cách tính siet_chuyen', () => {
     expect(cua('Ql')?.tien ?? 0).toBe(0);
     expect(cua('Lv')?.tien ?? 0).toBe(0);
     expect(nguoi.reduce((s, n) => s + n.tien, 0)).toBeCloseTo(7_500, 6);
+  });
+
+  it('giờ chuẩn của ngày đổi → công thực tế và HS nhân sự đổi theo; không truyền = 7,5', () => {
+    const cong = (cd: CaiDatThuongVuot) =>
+      thuongVuotCuaPhieu(phieu, kpi, cd, new Set<string>()).sietChuyen?.find((c) => c.chuyen === 'XAN_NAI')?.congThucTe;
+    expect(cong(caiDat)).toBe(2);
+    expect(cong({ ...caiDat, gioCongChuan: 7.5 })).toBe(2);
+    expect(cong({ ...caiDat, gioCongChuan: 10 })).toBe(1.5);
   });
 });

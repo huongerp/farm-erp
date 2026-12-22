@@ -11,7 +11,7 @@ import {
   type CaiDatThuongVuot,
   type NhomLuong,
 } from '../core/thuong-vuot-thung';
-import { caiDatTaiNgay, mocTrongKhoang, type LichCaiDat } from '../core/lich-cai-dat';
+import { caiDatKemGioChuan, mocTrongKhoang, type LichCaiDat } from '../core/lich-cai-dat';
 import { fetchBaoCaoNhanCongKemNvForListQuery } from '../services/bao-cao-nhan-cong-db.service';
 import {
   chotThang,
@@ -27,6 +27,7 @@ import {
   type LuuHeSoLoi,
 } from '../services/thuong-vuot.service';
 import { QUERY_KEY_BAO_CAO_NHAN_CONG, useBaoCaoNhanCongTomTat, useViTriSoChe } from './use-bao-cao-nhan-cong';
+import { useLichGioCong } from './use-gio-cong';
 import { useBaoCaoNhanCongViewScope } from './use-bao-cao-nhan-cong-view-scope';
 
 /** Dưới khoá module → lưu / sửa phiếu invalidate là bảng tháng tính lại. */
@@ -54,8 +55,10 @@ export function useLichCaiDatThuongVuot(idChiNhanh: string | null | undefined) {
 export function useCaiDatThuongVuot(idChiNhanh: string | null | undefined, ngay?: string | null) {
   const q = useLichCaiDatThuongVuot(idChiNhanh);
   const khoa = ngay ? String(ngay).slice(0, 10) : getTodayISO();
-  const caiDat = useMemo(() => caiDatTaiNgay(q.lich, khoa), [q.lich, khoa]);
-  return { ...q, caiDat };
+  const gioQ = useLichGioCong();
+  const lichGio = gioQ.lich;
+  const caiDat = useMemo(() => caiDatKemGioChuan(q.lich, lichGio, khoa), [q.lich, lichGio, khoa]);
+  return { ...q, isPending: q.isPending || gioQ.isPending, caiDat, lichGio, loiGioCong: gioQ.isError && !gioQ.data, taiLaiGioCong: gioQ.refetch };
 }
 
 /** Lưu một mốc cài đặt (tạo mới nếu chưa có ngày đó). */
@@ -223,8 +226,8 @@ export function useBangThuongThang(
   // Cài đặt hiển thị (dòng ghi chú / quỹ / chốt) = mốc hiệu lực ở min(hôm nay, cuối tháng); tiền từng ngày tính theo mốc của ngày đó.
   const homNay = getTodayISO();
   const ngayHienThi = thangHopLe && ngayCuoiThang(thang) < homNay ? ngayCuoiThang(thang) : homNay;
-  const { caiDat: caiDatSong, lich, isPending: dangTaiCaiDat } = useCaiDatThuongVuot(idChiNhanh, ngayHienThi);
-  const caiDatNgay = useMemo(() => (ngay: string) => caiDatTaiNgay(lich, ngay), [lich]);
+  const { caiDat: caiDatSong, lich, lichGio, isPending: dangTaiCaiDat, loiGioCong, taiLaiGioCong } = useCaiDatThuongVuot(idChiNhanh, ngayHienThi);
+  const caiDatNgay = useMemo(() => (ngay: string) => caiDatKemGioChuan(lich, lichGio, ngay), [lich, lichGio]);
   /** Trong tháng có hơn một đơn giá / thùng vượt (đổi mốc giữa tháng) → dòng quỹ tháng không ghi «× đơn giá». */
   const nhieuDonGia = useMemo(() => {
     if (!thangHopLe) return false;
@@ -271,7 +274,8 @@ export function useBangThuongThang(
   const coNha = idChiNhanh !== '';
   const isLoading =
     coNha && (chotQ.isPending || dangTaiCaiDat || phieuQ.isPending || (!daChot && (kiQ.isPending || kpiQ.isPending)));
-  const isError = chotQ.isError || phieuQ.isError || kiQ.isError || kpiQ.isError;
+  // Thiếu giờ công thì công thực tế (siết chuyền) có thể sai → báo lỗi thay vì hiện / chốt số sai; tháng đã chốt không cần.
+  const isError = (!daChot && loiGioCong) || chotQ.isError || phieuQ.isError || kiQ.isError || kpiQ.isError;
   return {
     ds,
     dsQlNt,
@@ -290,6 +294,7 @@ export function useBangThuongThang(
       void chotQ.refetch();
       void phieuQ.refetch();
       if (!daChot) {
+        if (loiGioCong) void taiLaiGioCong();
         void kiQ.refetch();
         void kpiQ.refetch();
       }

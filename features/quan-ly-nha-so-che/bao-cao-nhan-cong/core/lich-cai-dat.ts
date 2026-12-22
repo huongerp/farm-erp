@@ -6,6 +6,7 @@
 import { caiDatThuongVuotMacDinh, caiDatTuDb, docHeSo, type CaiDatThuongVuot, type DongHeSoDb } from './thuong-vuot-thung';
 import { khoaTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { CHUYEN_SIET, type ChuyenSiet } from './siet-chuyen';
+import { GIO_CONG_GOC, type GioCong, type MocGioCong } from './gio-cong';
 
 /** Mốc của các dòng có sẵn trước khi có «áp dụng từ ngày». */
 export const TU_NGAY_TU_DAU = '2000-01-01';
@@ -66,8 +67,8 @@ export function lichCaiDatTuDb(caiDat: readonly DongCaiDatDb[], heSo: readonly D
 }
 
 /** Mốc đang áp cho ngày (tuNgay lớn nhất ≤ ngày); chưa tới mốc nào → null. */
-export function mocTaiNgay(lich: LichCaiDat, ngay: string): MocCaiDat | null {
-  let kq: MocCaiDat | null = null;
+export function mocTaiNgay<T extends { tuNgay: string }>(lich: readonly T[], ngay: string): T | null {
+  let kq: T | null = null;
   for (const m of lich) if (m.tuNgay <= ngay && (!kq || m.tuNgay > kq.tuNgay)) kq = m;
   return kq;
 }
@@ -79,6 +80,19 @@ export function caiDatTaiNgay(lich: LichCaiDat, ngay: string): CaiDatThuongVuot 
   return mocTaiNgay(lich, ngay)?.caiDat ?? MAC_DINH;
 }
 
+/** Giờ công mặc định áp cho ngày; chưa có mốc nào ≤ ngày → số gốc. */
+export function gioCongTaiNgay(lich: readonly MocGioCong[], ngay: string): GioCong {
+  return mocTaiNgay(lich, ngay)?.gio ?? GIO_CONG_GOC;
+}
+
+/** Dạng hàm của `gioCongTaiNgay` cho import / chép phiếu. */
+export const gioCongTheoNgay = (lich: readonly MocGioCong[]) => (ngay: string) => gioCongTaiNgay(lich, ngay);
+
+/** Cài đặt thưởng của ngày kèm giờ chuẩn 1 công của chính ngày đó (hai lịch mốc độc lập). */
+export function caiDatKemGioChuan(lich: LichCaiDat, lichGio: readonly MocGioCong[], ngay: string): CaiDatThuongVuot {
+  return { ...caiDatTaiNgay(lich, ngay), gioCongChuan: gioCongTaiNgay(lichGio, ngay).CA_NGAY };
+}
+
 /** Các mốc có hiệu lực trong khoảng [tu, den] (kể cả mốc bắt đầu trước `tu` còn áp tới `tu`). */
 export function mocTrongKhoang(lich: LichCaiDat, tu: string, den: string): MocCaiDat[] {
   const dau = mocTaiNgay(lich, tu);
@@ -86,7 +100,7 @@ export function mocTrongKhoang(lich: LichCaiDat, tu: string, den: string): MocCa
 }
 
 /** Mốc kế tiếp sau `tuNgay` (để nói «mốc này áp tới hết ngày …»); không có → null. */
-export function mocKeTiep(lich: LichCaiDat, tuNgay: string): MocCaiDat | null {
+export function mocKeTiep<T extends { tuNgay: string }>(lich: readonly T[], tuNgay: string): T | null {
   return lich.find((m) => m.tuNgay > tuNgay) ?? null;
 }
 

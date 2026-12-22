@@ -57,6 +57,7 @@ Quy tắc đã thể hiện trong code/git log (chưa có tài liệu nghiệp v
 - Mẫu buồng ở Đánh giá đầu vào (yêu cầu chị Hương 22/12/2026, theo file mẫu «Báo cáo nhanh đánh giá đầu vào chuyến»): mỗi chuyến nhập **từng buồng cân** — lô, màu dây, số ký, nải trên buồng, size nải đầu, size nải cuối — và ô **QLL** (quản lý lô). Có số ký từng buồng thì số buồng + tổng kg của phiếu tự cộng (vẫn đổ sang Dự báo SL đóng thùng); chỉ ghi nải / size thì hai số tổng gõ tay. Ghi chú cũ giữ nguyên, không tách.
 - **Mức thưởng KPI sơ chế** (22/12/2026): 7 mức thưởng/ngày và ngưỡng năng suất / lỗi chung mọi nhà, super admin cài theo mốc «áp dụng từ ngày»; mốc gốc giữ số cũ (90% / 85%).
 - **Số mặc định Dự báo SL đóng thùng** (22/12/2026): quản trị module đặt theo mốc ngày, chung hoặc riêng từng nhà (mốc riêng ưu tiên); chỉ áp cho phiếu mới.
+- **Giờ công chuẩn** (22/12/2026): đặt ở Cài đặt Báo cáo nhân công theo mốc ngày, chung mọi nhà; giờ đã lưu trên phiếu và tháng đã chốt không đổi.
 - **Chờ chị Hương trả lời** (rà soát 22/12/2026, số đang chạy giữ nguyên cho tới khi có câu trả lời):
   1. Đơn giá thùng vượt: NSC fp1 và Farm BP đang 10.000đ, nơi khác 1.000–1.500đ, yêu cầu ban đầu ghi 1.000đ — đúng hay gõ dư số 0? `(chưa rõ — hỏi khách)`
   2. Ngưỡng năng suất: thưởng QL / tỉa / CP ở Báo cáo sơ chế 90%, thưởng vượt của công nhân 85% — cố ý khác nhau? `(chưa rõ — hỏi khách)`

@@ -10,6 +10,9 @@ import { useBranches } from '../../../he-thong/chi-nhanh/hooks/use-chi-nhanh';
 import { CHAM_CONG_CODES, LOAI_CHUYEN_CODES } from '../core/types';
 import { COT_IMPORT_BCNC, planBaoCaoNhanCongImport } from '../utils/import-bao-cao-nhan-cong';
 import { getBaoCaoNhanCongTomTat, getNhanVienSoChe } from '../services/bao-cao-nhan-cong-service';
+import { fetchLichGioCong } from '../services/gio-cong.service';
+import { gioCongTheoNgay } from '../core/lich-cai-dat';
+import { useGioCongNgay } from './use-gio-cong';
 import { khoaTen } from '../../danh-gia-dau-vao/core/chuan-hoa-ten';
 import { matchKey } from '../../../../lib/import-common';
 import { createBaoCaoNhanCongDb } from '../services/bao-cao-nhan-cong-db.service';
@@ -26,6 +29,7 @@ export function useBaoCaoNhanCongImport() {
   const { canCreate } = useBaoCaoNhanCongPermissions();
   const scope = useBaoCaoNhanCongViewScope();
   const { data: branches = [] } = useBranches();
+  const { gio: gioHomNay } = useGioCongNgay(null);
   const [showImport, setShowImport] = useState(false);
   const [importErrors, setImportErrors] = useState<ImportErrorRow[]>([]);
   const tr = useCallback((key: string) => t(`baoCaoNhanCong.import.${key}`), [t]);
@@ -37,11 +41,11 @@ export function useBaoCaoNhanCongImport() {
     const ngay = formatYmdToDisplay(getTodayISO());
     const cn = chiNhanh[0]?.ma ?? '';
     return [
-      [ngay, cn, 'XAN_NAI', tr('tenMau1'), tr('viTriMau'), 1, 'CA_NGAY', '', 7.5, 2, '', ''],
-      [ngay, cn, 'XAN_NAI', tr('tenMau2'), '', 2, 'SANG', '', 3.75, '', '', ''],
-      [ngay, cn, 'TIA_DANH_GIA', '', '', '', 'CA_NGAY', 10, 7.5, 1.5, '', ''],
+      [ngay, cn, 'XAN_NAI', tr('tenMau1'), tr('viTriMau'), 1, 'CA_NGAY', '', gioHomNay.CA_NGAY, 2, '', ''],
+      [ngay, cn, 'XAN_NAI', tr('tenMau2'), '', 2, 'SANG', '', gioHomNay.SANG, '', '', ''],
+      [ngay, cn, 'TIA_DANH_GIA', '', '', '', 'CA_NGAY', 10, gioHomNay.CA_NGAY, 1.5, '', ''],
     ];
-  }, [chiNhanh, tr]);
+  }, [chiNhanh, tr, gioHomNay]);
   const referenceSheets = useMemo<ImportReferenceSheet[]>(() => [
     { name: tr('sheetChiNhanh'), headers: [tr('ma'), tr('ten')], data: chiNhanh.map((b) => [b.ma, b.ten]) },
     { name: tr('sheetChuyen'), headers: [tr('ma'), tr('ten')], data: LOAI_CHUYEN_CODES.map((c) => [c, t(`baoCaoNhanCong.chuyen.${c}`)]) },
@@ -53,7 +57,7 @@ export function useBaoCaoNhanCongImport() {
     setImportErrors([]);
     if (!canCreate || scope.isLoading || !user?.id) throw new Error(t('baoCaoNhanCong.toast.createNotAllowed'));
     // Đọc mới lúc nhập, không dùng danh sách phân trang hay cache để chặn trùng.
-    const existing = await getBaoCaoNhanCongTomTat(scope.viewAll, scope.allowedBranchIds);
+    const [existing, lichGio] = await Promise.all([getBaoCaoNhanCongTomTat(scope.viewAll, scope.allowedBranchIds), fetchLichGioCong()]);
     // Tên phải có trong Danh sách nhân viên của chi nhánh (migration 099) — chỉ tải chi nhánh có
     // trong file, và chỉ giữ người đang dùng làm gợi ý hợp lệ.
     const idCnTrongFile = new Set(
@@ -68,7 +72,7 @@ export function useBaoCaoNhanCongImport() {
         tenHopLeTheoChiNhanh.set(idCn, new Set(ds.filter((nv) => nv.dang_dung).map((nv) => khoaTen(nv.ho_ten))));
       })
     );
-    const plan = planBaoCaoNhanCongImport(rows, chiNhanh, existing, tenHopLeTheoChiNhanh);
+    const plan = planBaoCaoNhanCongImport(rows, chiNhanh, existing, gioCongTheoNgay(lichGio), tenHopLeTheoChiNhanh);
     if (plan.errors.length) {
       setImportErrors(plan.errors);
       return { created: 0, skipped: rows.length };

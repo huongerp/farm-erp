@@ -30,7 +30,9 @@ import {
 } from '../core/form-mappers';
 import BaoCaoNhanCongChuyenSubEditor from './BaoCaoNhanCongChuyenSubEditor';
 import BaoCaoNhanCongNhanVienEditor from './BaoCaoNhanCongNhanVienEditor';
-import { nvCoTen } from '../core/danh-sach-nv';
+import { capNhatGioTheoMoc, nvCoTen, type NvFormRow } from '../core/danh-sach-nv';
+import { ghiDanhSachNv } from '../utils/ghi-danh-sach-nv';
+import { useGioCongNgay } from '../hooks/use-gio-cong';
 import BaoCaoNhanCongChuyenCard from './BaoCaoNhanCongChuyenCard';
 import { useIsMobile } from '../../../../lib/hooks/use-is-mobile';
 import {
@@ -171,6 +173,8 @@ const BaoCaoNhanCongForm: React.FC<Props> = ({
   });
 
   const idChiNhanh = useWatch({ control, name: 'id_chi_nhanh' });
+  const ngayPhieu = useWatch({ control, name: 'ngay' });
+  const { gio, gioCacMoc, daTai: daTaiGioCong, refetch: taiLaiGioCong } = useGioCongNgay(ngayPhieu);
   const { data: danhMucNv = [] } = useNhanVienSoChe(idChiNhanh);
   const { data: viTriDanhMuc = [] } = useViTriSoChe();
 
@@ -195,6 +199,17 @@ const BaoCaoNhanCongForm: React.FC<Props> = ({
     const b = branches.find((x) => String(x.id) === String(idChiNhanh));
     if (b) setValue('ten_chi_nhanh', b.ten_chi_nhanh);
   }, [idChiNhanh, branches, setValue]);
+
+  // Đổi ngày sang mốc giờ công khác (hoặc giờ công vừa tải xong): chỉ điền lại dòng app tự điền chưa ai sửa.
+  useEffect(() => {
+    if (!daTaiGioCong || !ngayPhieu) return;
+    getValues('chi_tiet').forEach((ct, i) => {
+      if (ct.loai_chuyen === NGOAI_LE_CODE) return;
+      const cu = (ct.nhan_vien ?? []) as NvFormRow[];
+      const moi = capNhatGioTheoMoc(cu, gio);
+      if (moi !== cu) ghiDanhSachNv(setValue, i, [...moi], false);
+    });
+  }, [gio, daTaiGioCong, ngayPhieu, getValues, setValue]);
 
   const onInvalid = useCallback<SubmitErrorHandler<BaoCaoNhanCongFormValues>>(
     (formErrors) => {
@@ -238,6 +253,15 @@ const BaoCaoNhanCongForm: React.FC<Props> = ({
     );
     if (dup) {
       toast.error(t('baoCaoNhanCong.validation.duplicateNgayChiNhanh'));
+      return;
+    }
+    // Chưa tải được giờ công mà form có dòng app tự điền → giờ đó có thể sai mốc, không lưu.
+    const coGioTuDien = getValues('chi_tiet').some(
+      (ct) => ct.loai_chuyen !== NGOAI_LE_CODE && (ct.nhan_vien as NvFormRow[]).some((r) => r.so_gio_cong === r.gio_mac_dinh)
+    );
+    if (!daTaiGioCong && coGioTuDien) {
+      toast.error(t('baoCaoNhanCong.gioCong.chuaTaiDuoc'));
+      void taiLaiGioCong();
       return;
     }
     const payload = { ...data, chi_tiet: applySubTotalsToChiTietForm(data.chi_tiet) };
@@ -298,6 +322,8 @@ const BaoCaoNhanCongForm: React.FC<Props> = ({
       getValues={getValues}
       danhMuc={danhMucNv}
       viTriDanhMuc={viTriDanhMuc}
+      gio={gio}
+      gioCacMoc={gioCacMoc}
       nvErrors={errors.chi_tiet?.[index]?.nhan_vien as React.ComponentProps<typeof BaoCaoNhanCongNhanVienEditor>['nvErrors']}
       chuaChonChiNhanh={!idChiNhanh}
     />

@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import vi from '../locales/vi.json';
 import i18n from '../../../../lib/i18n';
 import { matchKey } from '../../../../lib/import-common';
+import { GIO_CONG_GOC } from '../core/gio-cong';
+import { gioCongTheoNgay } from '../core/lich-cai-dat';
 import { planBaoCaoNhanCongImport } from './import-bao-cao-nhan-cong';
 
 i18n.addResourceBundle('vi', 'translation', vi, true, true);
 const branches = [{ id: '1', ma: 'FP1', ten: 'Nhà sơ chế 1' }];
 const row = { ngay: '03/11/2026', chi_nhanh: 'FP1', loai_chuyen: 'XAN_NAI', ho_ten: 'Nguyễn Văn An', cham_cong: 'CA_NGAY' };
-const plan = (rows: Record<string, unknown>[]) => planBaoCaoNhanCongImport(rows, branches, []);
+const plan = (rows: Record<string, unknown>[]) => planBaoCaoNhanCongImport(rows, branches, [], () => GIO_CONG_GOC);
 
 describe('planBaoCaoNhanCongImport', () => {
   it('nhập Ngoại lệ chỉ với tên, khâu và buổi; chặn số lượng tổng hợp hoặc giờ', () => {
@@ -45,7 +47,7 @@ describe('planBaoCaoNhanCongImport', () => {
   });
 
   it('chặn phiếu đã tồn tại, không ghi đè kể cả khi chỉ nhập chuyền khác', () => {
-    const result = planBaoCaoNhanCongImport([row], branches, [{ id: '9', ngay: '2026-11-03', id_chi_nhanh: '1' }]);
+    const result = planBaoCaoNhanCongImport([row], branches, [{ id: '9', ngay: '2026-11-03', id_chi_nhanh: '1' }], () => GIO_CONG_GOC);
     expect(result.phieu).toEqual([]);
     expect(result.errors[0].msg).toContain('Đã có báo cáo');
   });
@@ -74,10 +76,10 @@ describe('planBaoCaoNhanCongImport', () => {
 
   it('có danh sách nhân viên của chi nhánh: tên có trong danh sách thì qua, tên lạ báo lỗi kèm tên', () => {
     const hopLe = new Map([['1', new Set([matchKey('Nguyễn Văn An')])]]);
-    const ok = planBaoCaoNhanCongImport([row], branches, [], hopLe);
+    const ok = planBaoCaoNhanCongImport([row], branches, [], () => GIO_CONG_GOC, hopLe);
     expect(ok.errors).toEqual([]);
     expect(ok.phieu).toHaveLength(1);
-    const la = planBaoCaoNhanCongImport([{ ...row, ho_ten: 'Người Lạ' }], branches, [], hopLe);
+    const la = planBaoCaoNhanCongImport([{ ...row, ho_ten: 'Người Lạ' }], branches, [], () => GIO_CONG_GOC, hopLe);
     expect(la.phieu).toEqual([]);
     expect(la.errors[0].msg).toContain('Người Lạ');
   });
@@ -87,5 +89,15 @@ describe('planBaoCaoNhanCongImport', () => {
     expect(plan([nghi]).phieu[0].values.chi_tiet[0]).toMatchObject({ sl_cong_ngay: 0, sl_cong_nua: 0, sl_tang_ca: 0 });
     expect(plan([{ ...nghi, so_gio_tc: 1 }]).phieu).toEqual([]);
     expect(plan([{ ...nghi, ho_ten: '', so_luong: 1 }]).phieu).toEqual([]);
+  });
+
+  it('ô giờ để trống lấy giờ theo mốc của ngày trên dòng; ô đã gõ thì giữ', () => {
+    const gioTaiNgay = gioCongTheoNgay([
+      { tuNgay: '2000-01-01', gio: GIO_CONG_GOC },
+      { tuNgay: '2026-11-04', gio: { ...GIO_CONG_GOC, CA_NGAY: 8 } },
+    ]);
+    const kq = planBaoCaoNhanCongImport([row, { ...row, ngay: '04/11/2026' }, { ...row, ngay: '05/11/2026', so_gio_cong: '7,5' }], branches, [], gioTaiNgay);
+    expect(kq.errors).toEqual([]);
+    expect(kq.phieu.map((p) => p.values.chi_tiet[0].nhan_vien[0].so_gio_cong)).toEqual([7.5, 8, 7.5]);
   });
 });

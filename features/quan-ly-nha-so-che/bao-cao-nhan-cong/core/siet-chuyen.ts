@@ -4,7 +4,6 @@ import type { LoaiChuyen } from './types';
 
 export const CHUYEN_SIET = ['XAN_NAI', 'TIA_DANH_GIA', 'CAN_TEM_DONG_THUNG'] as const;
 export type ChuyenSiet = (typeof CHUYEN_SIET)[number];
-export const GIO_CONG_CHUAN_NGAY = 7.5;
 
 export interface CauHinhChuyenThuong {
   tyLePct: number;
@@ -33,8 +32,8 @@ export function chuyenTinhThuong(
   return chuyenTheoViTri[khoaTen(viTri)] ?? null;
 }
 
-/** Một người tối đa một công/ngày; tăng ca không tính vào công thực tế để siết. */
-export const congQuyDoi = (gioCong: number) => Math.min(1, Math.max(0, so(gioCong)) / GIO_CONG_CHUAN_NGAY);
+/** Một người tối đa một công/ngày (`gioChuan` = giờ của 1 công); tăng ca không tính vào công thực tế để siết. */
+export const congQuyDoi = (gioCong: number, gioChuan: number) => Math.min(1, Math.max(0, so(gioCong)) / gioChuan);
 
 /** Hệ số nhân sự = định biên / công thực tế, có thể chặn trần. */
 export function heSoNhanSu(dinhBien: number | null, congThucTe: number, tran: number | null): number {
@@ -53,11 +52,12 @@ export function chiaSietChuyen<T>(
   nguoi: readonly NguoiSiet<T>[],
   quy: number,
   cauHinh: Partial<Record<ChuyenSiet, CauHinhChuyenThuong>>,
-  tran: number | null
+  tran: number | null,
+  gioChuan: number
 ): KetQuaChiaSiet<T> {
   const chuyen = CHUYEN_SIET.map((ma) => {
     const ds = nguoi.filter((n) => n.chuyen === ma && n.heSo > 0);
-    const congThucTe = ds.reduce((tong, n) => tong + congQuyDoi(n.gioCong), 0);
+    const congThucTe = ds.reduce((tong, n) => tong + congQuyDoi(n.gioCong, gioChuan), 0);
     const cfg = cauHinh[ma];
     const tyLePct = cfg?.tyLePct ?? 0;
     const dinhBien = cfg?.dinhBien ?? null;
