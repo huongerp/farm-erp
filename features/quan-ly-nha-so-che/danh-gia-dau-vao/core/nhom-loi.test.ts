@@ -17,6 +17,8 @@ const lyDo = (ten: string, loai: 'danh_gia' | 'loi', id_nhom_loi: string | null)
   loai,
   thu_tu: 0,
   la_loi: loai === 'danh_gia',
+  quy_doi_tu_ngay: null,
+  quy_doi_den_ngay: null,
   id_nhom_loi,
   tg_tao: '',
   tg_cap_nhat: '',

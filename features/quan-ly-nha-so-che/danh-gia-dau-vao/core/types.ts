@@ -67,6 +67,10 @@ export interface VarDgdvLyDo {
   thu_tu: number;
   /** Lý do đánh giá này là lỗi (vd «Chuột phá» = lỗi, «Căng trái» = không). */
   la_loi: boolean;
+  /** Tính là buồng nhỏ ở dòng 10.1 Dự báo SL đóng thùng từ ngày phiếu này; null = không (migration 151). */
+  quy_doi_tu_ngay: string | null;
+  /** Ngày cuối còn quy đổi; null = còn áp. */
+  quy_doi_den_ngay: string | null;
   tg_tao: string;
   tg_cap_nhat: string;
 }

@@ -9,6 +9,8 @@ import Input from '../../../../../components/ui/Input';
 import Select from '../../../../../components/ui/Select';
 import { useConfirmStore } from '../../../../../store/useConfirmStore';
 import { dgdvLyDoFormSchema, type DgdvLyDoFormValues } from '../../core/schema';
+import { dangQuyDoi, khoangQuyDoiMoi } from '../../core/quy-doi-buong-nho';
+import { formatYmdToDisplay, getTodayISO } from '../../../../../lib/utils';
 import { LOAI_LY_DO_DGDV, type LoaiLyDoDgdv, type VarDgdvLyDo } from '../../core/types';
 import { useGanNhomLyDo, useLuuLyDo, useLyDoDgdv, useNhomLoiDgdv, useXoaLyDo } from '../../hooks/use-danh-muc-dgdv';
 
@@ -31,10 +33,20 @@ const LyDoForm: React.FC<{ initial: VarDgdvLyDo | null; loaiMacDinh: LoaiLyDoDgd
       ? { ten: initial.ten, loai: initial.loai, thu_tu: initial.thu_tu, la_loi: initial.la_loi }
       : { ten: '', loai: loaiMacDinh, thu_tu: 0, la_loi: false },
   });
+  const homNay = getTodayISO();
+  const [quyDoi, setQuyDoi] = useState(() => dangQuyDoi(initial, homNay));
+  const [quyDoiTu, setQuyDoiTu] = useState(homNay);
   const loaiDangChon = useWatch({ control, name: 'loai' });
   const onSubmit: SubmitHandler<DgdvLyDoFormValues> = (data) =>
     // Nhóm «Lý do huỷ (KSC)» không có cờ «Lỗi» — ép false khi submit.
-    luu.mutate({ id: initial?.id ?? null, data: { ...data, la_loi: data.loai === 'loi' ? false : data.la_loi === true } });
+    luu.mutate({
+      id: initial?.id ?? null,
+      data: {
+        ...data,
+        la_loi: data.loai === 'loi' ? false : data.la_loi === true,
+        ...khoangQuyDoiMoi(initial, data.loai === 'danh_gia' && quyDoi, quyDoiTu || homNay, homNay),
+      },
+    });
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-3">
@@ -51,6 +63,8 @@ const LyDoForm: React.FC<{ initial: VarDgdvLyDo | null; loaiMacDinh: LoaiLyDoDgd
             <Select
               label={t('danhGiaDauVao.caiDat.loai')}
               value={field.value}
+              // Lý do đã từng quy đổi buồng nhỏ phải ở nhóm đánh giá (CHECK migration 151).
+              disabled={!!initial?.quy_doi_tu_ngay}
               onChange={(e) => field.onChange(e.target.value)}
               options={LOAI.map((v) => ({ value: v, label: t(`danhGiaDauVao.caiDat.loai_${v}`) }))}
             />
@@ -87,6 +101,37 @@ const LyDoForm: React.FC<{ initial: VarDgdvLyDo | null; loaiMacDinh: LoaiLyDoDgd
             </label>
           )}
         />
+      )}
+      {loaiDangChon === LOAI_LY_DO_DGDV.DANH_GIA && (
+        <div className="space-y-2">
+          <label className="flex items-start gap-2 text-sm cursor-pointer select-none">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+              checked={quyDoi}
+              onChange={(e) => setQuyDoi(e.target.checked)}
+            />
+            <span>
+              {t('danhGiaDauVao.caiDat.quyDoi')}
+              <span className="block text-xs text-muted-foreground">{t('danhGiaDauVao.caiDat.quyDoiHint')}</span>
+            </span>
+          </label>
+          {quyDoi && !initial?.quy_doi_tu_ngay && (
+            <div className="sm:max-w-[14rem]">
+              <Input
+                label={t('danhGiaDauVao.caiDat.quyDoiTu')}
+                type="date"
+                value={quyDoiTu}
+                onChange={(e) => setQuyDoiTu(e.target.value)}
+              />
+            </div>
+          )}
+          {quyDoi && !initial?.quy_doi_tu_ngay && quyDoiTu < homNay && (
+            <p className="m-0 text-xs text-amber-700 dark:text-amber-400">
+              {t('danhGiaDauVao.caiDat.quyDoiTinhLai', { ngay: formatYmdToDisplay(quyDoiTu) })}
+            </p>
+          )}
+        </div>
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onDone}>
@@ -186,6 +231,11 @@ const LyDoTab: React.FC = () => {
                         {loai === LOAI_LY_DO_DGDV.DANH_GIA && x.la_loi && (
                           <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-medium text-rose-600">
                             {t('danhGiaDauVao.caiDat.laLoiNhan')}
+                          </span>
+                        )}
+                        {dangQuyDoi(x, getTodayISO()) && (
+                          <span className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-xs font-medium text-sky-700">
+                            {t('danhGiaDauVao.caiDat.quyDoiNhan')}
                           </span>
                         )}
                         <span className="ml-2 text-xs text-muted-foreground tabular-nums">

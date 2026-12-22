@@ -107,7 +107,7 @@ export async function xoaLoThuHoachDb(id: string): Promise<void> {
 export async function getLyDoDb(): Promise<VarDgdvLyDo[]> {
   const { data, error } = await db
     .from(T_LY_DO)
-    .select('id,ten,loai,id_nhom_loi,thu_tu,la_loi,tg_tao,tg_cap_nhat')
+    .select('id,ten,loai,id_nhom_loi,thu_tu,la_loi,quy_doi_tu_ngay,quy_doi_den_ngay,tg_tao,tg_cap_nhat')
     .order('loai')
     .order('thu_tu')
     .order('ten');
@@ -169,7 +169,13 @@ export async function themLyDoNeuChuaCoDb(ten: string, loai: LoaiLyDoDgdv): Prom
 export async function luuLyDoDb(id: string | null, v: DgdvLyDoFormValues): Promise<void> {
   // Nhóm «Lý do huỷ (KSC)» không có cờ «Lỗi» — luôn ghi false.
   const laLoi = v.loai === 'loi' ? false : v.la_loi === true;
-  const body = { ten: v.ten.trim(), loai: v.loai, thu_tu: v.thu_tu, la_loi: laLoi };
+  const body = {
+    ten: v.ten.trim(),
+    loai: v.loai,
+    thu_tu: v.thu_tu,
+    la_loi: laLoi,
+    ...(v.quy_doi_tu_ngay !== undefined && { quy_doi_tu_ngay: v.quy_doi_tu_ngay, quy_doi_den_ngay: v.quy_doi_den_ngay ?? null }),
+  };
   const { error } = id
     ? await db.from(T_LY_DO).update(body).eq('id', toInt8(id) ?? -1)
     : await db.from(T_LY_DO).insert(body);

@@ -183,6 +183,9 @@ export const dgdvLyDoFormSchema = z.object({
   thu_tu: z.coerce.number().int().min(0).default(0),
   /** Checkbox «Lỗi» — chỉ nhóm đánh giá; optional để form cũ thiếu field không vỡ. */
   la_loi: z.boolean().optional().default(false),
+  /** Khoảng ngày quy đổi buồng nhỏ (migration 151); bỏ trống = không đổi khi lưu. */
+  quy_doi_tu_ngay: z.string().nullable().optional(),
+  quy_doi_den_ngay: z.string().nullable().optional(),
 });
 
 /** Nhóm nguyên nhân lỗi (migration 094) — tên + màu như màu dây. */

@@ -522,5 +522,10 @@
   "danhGiaDauVao.mauBuong.inNai": "nải {{so}}",
   "danhGiaDauVao.mauBuong.inSizeDau": "size đầu {{so}}",
   "danhGiaDauVao.mauBuong.inSizeCuoi": "size cuối {{so}}",
-  "danhGiaDauVao.validation.thieuSoKy": "Thiếu số ký"
+  "danhGiaDauVao.validation.thieuSoKy": "Thiếu số ký",
+  "danhGiaDauVao.caiDat.quyDoi": "Quy đổi buồng nhỏ",
+  "danhGiaDauVao.caiDat.quyDoiHint": "Buồng có đánh giá này tính vào dòng 10.1 của Dự báo SL đóng thùng. Bỏ dấu thì áp từ hôm nay, các ngày trước giữ nguyên.",
+  "danhGiaDauVao.caiDat.quyDoiTu": "Áp dụng từ ngày",
+  "danhGiaDauVao.caiDat.quyDoiTinhLai": "Dự báo từ {{ngay}} đến nay sẽ được tính lại.",
+  "danhGiaDauVao.caiDat.quyDoiNhan": "Quy đổi"
 }
