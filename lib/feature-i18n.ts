@@ -14,6 +14,11 @@
 import i18n from './i18n';
 
 export type FeatureI18nKey =
+  | 'bang-luong'
+  | 'cong-viec'
+  | 'diem-cong-tru'
+  | 'phieu-hanh-chinh'
+  | 'thiet-lap-cong-luong'
   | 'bao-tri-sua-chua'
   | 'cap-phat-thu-hoi'
   | 'danh-muc-tai-san'
@@ -65,6 +70,11 @@ export type FeatureI18nKey =
   | 'thong-ke-quy';
 
 const FEATURE_I18N_KEYS = new Set<FeatureI18nKey>([
+  'bang-luong',
+  'cong-viec',
+  'diem-cong-tru',
+  'phieu-hanh-chinh',
+  'thiet-lap-cong-luong',
   'bao-tri-sua-chua',
   'cap-phat-thu-hoi',
   'danh-muc-tai-san',
@@ -130,6 +140,11 @@ function resolveFeatureI18nKey(slug: string): FeatureI18nKey | null {
 }
 
 const FEATURE_I18N_LOADERS: Record<FeatureI18nKey, () => Promise<{ default: Record<string, string> }>> = {
+  'bang-luong': () => import('../features/hanh-chinh/bang-luong/locales/vi.json'),
+  'cong-viec': () => import('../features/hanh-chinh/cong-viec/locales/vi.json'),
+  'diem-cong-tru': () => import('../features/hanh-chinh/diem-cong-tru/locales/vi.json'),
+  'phieu-hanh-chinh': () => import('../features/hanh-chinh/phieu-hanh-chinh/locales/vi.json'),
+  'thiet-lap-cong-luong': () => import('../features/hanh-chinh/thiet-lap-cong-luong/locales/vi.json'),
   'bao-tri-sua-chua': () => import('../features/hanh-chinh/bao-tri-sua-chua/locales/vi.json'),
   'cap-phat-thu-hoi': () => import('../features/hanh-chinh/cap-phat-thu-hoi/locales/vi.json'),
   'danh-muc-tai-san': () => import('../features/hanh-chinh/danh-muc-tai-san/locales/vi.json'),
@@ -191,7 +206,9 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'bao-cao-nhan-cong': ['bao-cao-so-che', 'danh-gia-dau-vao'],
   'bao-cao-nhap-xuat-ton': ['danh-muc-hang-hoa', 'danh-sach-hang-hoa', 'phieu-kho'],
   'bao-cao-so-che': ['bao-cao-nhan-cong', 'danh-gia-dau-vao', 'du-bao-sl-dong-thung', 'giam-sat-chat-luong'],
-  'bao-tri-sua-chua': ['danh-muc-tai-san', 'phieu-kho', 'thiet-lap-tai-san', 'thu-chi-quy'],
+  'diem-cong-tru': ['bang-luong', 'thiet-lap-cong-luong'],
+  'phieu-hanh-chinh': ['thiet-lap-cong-luong'],
+  'bao-tri-sua-chua': ['danh-muc-tai-san', 'phieu-hanh-chinh', 'phieu-kho', 'thiet-lap-tai-san', 'thu-chi-quy'],
   'cap-phat-thu-hoi': ['danh-muc-tai-san', 'thiet-lap-tai-san'],
   'dang-ky-nhan-hang': ['giam-sat-chat-luong', 'ton-kho-phan-thuoc'],
   'dang-ky-tham-quan': ['dang-ky-nhan-hang'],

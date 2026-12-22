@@ -59,8 +59,7 @@ export const DANH_MUC_IN_HANG_LOAT: Record<string, () => Promise<BatKy>> = {
   'de-xuat-mua-hang-phan-thuoc': napMau('de-xuat-mua-hang', () => import('../../../features/quan-ly-nha-so-che/de-xuat-mua-hang/in-hang-loat-phan-thuoc')),
   'phieu-kho-pt': napMau('phieu-kho-phan-thuoc', () => import('../../../features/quan-ly-nha-so-che/phieu-kho-phan-thuoc/in-hang-loat')),
   'phieu-kho-pt-phan-thuoc': napMau('phieu-kho-phan-thuoc', () => import('../../../features/quan-ly-nha-so-che/phieu-kho-phan-thuoc/in-hang-loat-phan-thuoc')),
-  // Phiếu hành chính không có locale riêng theo feature (adminForm.* nằm ở locales/vi) → không qua napMau.
-  'phieu-hanh-chinh': async () => (await import('../../../features/hanh-chinh/phieu-hanh-chinh/in-hang-loat')).default,
+  'phieu-hanh-chinh': napMau('phieu-hanh-chinh', () => import('../../../features/hanh-chinh/phieu-hanh-chinh/in-hang-loat')),
   'phieu-bao-tri': napMau('bao-tri-sua-chua', () => import('../../../features/hanh-chinh/bao-tri-sua-chua/in-hang-loat')),
   'cap-phat-thu-hoi': napMau('cap-phat-thu-hoi', () => import('../../../features/hanh-chinh/cap-phat-thu-hoi/in-hang-loat')),
   'nhat-ky-pha-phen': napMau('nhat-ky-pha-phen', () => import('../../../features/quan-ly-nha-so-che/nhat-ky-pha-phen/in-hang-loat')),

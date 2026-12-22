@@ -48,11 +48,23 @@ const DepartmentPage = lazy(() => import('./features/he-thong/phong-ban/index'))
 const PositionPage = lazy(() => import('./features/he-thong/chuc-vu/index'));
 const JobLevelPage = lazy(() => import('./features/he-thong/cap-bac/index'));
 
-const PayslipPreviewPage = lazy(() => import('./features/hanh-chinh/bang-luong/PayslipPreviewPage'));
+const PayslipPreviewPage = lazyWithFeatureI18n(
+  'bang-luong',
+  () => import('./features/hanh-chinh/bang-luong/PayslipPreviewPage')
+);
 const EmployeeProfilePreviewPage = lazy(() => import('./features/he-thong/nhan-vien/EmployeeProfilePreviewPage'));
-const CongViecPreviewPage = lazy(() => import('./features/hanh-chinh/cong-viec/CongViecPreviewPage'));
-const PhieuHanhChinhPreviewPage = lazy(() => import('./features/hanh-chinh/phieu-hanh-chinh/PhieuHanhChinhPreviewPage'));
-const DiemCongTruPreviewPage = lazy(() => import('./features/hanh-chinh/diem-cong-tru/DiemCongTruPreviewPage'));
+const CongViecPreviewPage = lazyWithFeatureI18n(
+  'cong-viec',
+  () => import('./features/hanh-chinh/cong-viec/CongViecPreviewPage')
+);
+const PhieuHanhChinhPreviewPage = lazyWithFeatureI18n(
+  'phieu-hanh-chinh',
+  () => import('./features/hanh-chinh/phieu-hanh-chinh/PhieuHanhChinhPreviewPage')
+);
+const DiemCongTruPreviewPage = lazyWithFeatureI18n(
+  'diem-cong-tru',
+  () => import('./features/hanh-chinh/diem-cong-tru/DiemCongTruPreviewPage')
+);
 const HoSoTaiSanPreviewPage = lazyWithFeatureI18n(
   'danh-muc-tai-san',
   () => import('./features/hanh-chinh/danh-muc-tai-san/HoSoTaiSanPreviewPage')

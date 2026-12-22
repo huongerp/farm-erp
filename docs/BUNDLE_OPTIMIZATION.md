@@ -51,6 +51,14 @@ Ngưỡng CI: `npm run check:bundle` — main fail nếu vượt baseline +5% (x
 3. **LazyImportDialog thống nhất** — mọi entry import dùng `LazyImportDialog`.
 4. **Bundle baseline** — [scripts/bundle-baseline.json](../scripts/bundle-baseline.json) + `check:bundle` so sánh +5% main.
 
+### 22/12/2026 (main 488 → 439 KB)
+
+1. Locale 5 module Hành chính (bảng lương, công việc, điểm cộng trừ, phiếu hành chính, thiết lập công lương) chuyển từ
+   `locales/vi/` về `features/hanh-chinh/<module>/locales/vi.json`, nạp lười như các module khác.
+2. Bỏ 169 khoá `page.*` của nhóm menu không còn trong app (điều hành, nhân sự, kinh doanh, marketing).
+
+Main lại vượt ngưỡng thì soi chuỗi trong `locales/vi/` trước; đừng nâng `bundle-baseline.json` cho qua.
+
 ## Đo lường
 
 ```bash
