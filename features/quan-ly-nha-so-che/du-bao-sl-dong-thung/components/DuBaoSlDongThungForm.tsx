@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useCallback } from 'react';
+import React, { useEffect, useMemo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm, useWatch, Controller, type SubmitHandler, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,6 +19,8 @@ import {
   farmDuBaoSlDongThungToForm,
   computeKpiFromForm,
 } from '../core/form-mappers';
+import { apCaiDatVaoDuBaoForm, caiDatDuBaoTheoNgay, type OTheoCaiDat } from '../core/cai-dat';
+import { useDuBaoCaiDat } from '../hooks/use-du-bao-cai-dat';
 import { DGDV_BANG_DANH_GIA_URL, useDgdvBuong45NaiNgay, useDgdvCanMauNgay } from '../../danh-gia-dau-vao/hooks/use-dgdv-tong-ngay';
 import {
   useCreateDuBaoSlDongThung,
@@ -100,7 +102,19 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
 
   const idChiNhanh = useWatch({ control, name: 'id_chi_nhanh' });
   const ngay = useWatch({ control, name: 'ngay' });
-  const watched = useWatch({ control }) as DuBaoSlDongThungFormValues;
+  const giaTriForm = useWatch({ control }) as DuBaoSlDongThungFormValues;
+  // Phiếu MỚI: thu hồi / quy cách / quy đổi theo Cài đặt của ngày + nhà đang chọn, trừ ô người dùng đã sửa.
+  // Tính lúc render (như số ĐGĐV bên dưới) nên đổi ngày / nhà là đổi theo. Sửa phiếu cũ: giữ số đã lưu.
+  const { data: mocCaiDat, isPending: dangTaiCaiDat, isError: caiDatLoi } = useDuBaoCaiDat(!isEdit);
+  const [oDaSua, setODaSua] = useState<ReadonlySet<OTheoCaiDat>>(() => new Set());
+  const caiDat = !isEdit && mocCaiDat ? caiDatDuBaoTheoNgay(mocCaiDat, ngay ?? '', idChiNhanh) : null;
+  const watched = apCaiDatVaoDuBaoForm(giaTriForm, caiDat, oDaSua);
+  const suaOTheoCaiDat = (o: OTheoCaiDat, n: number) => {
+    // NumberInput gọi onChange cả khi rời ô mà không gõ gì → số không đổi thì không tính là đã sửa.
+    if (n === watched[o]) return;
+    setODaSua((cu) => new Set(cu).add(o));
+    setValue(o, n, { shouldDirty: true });
+  };
   // Dòng 10 khoá: tồn đầu + Tổng thu ĐGĐV + KSC − tồn cuối (tồn theo Báo cáo sơ chế cùng ngày), live;
   // dòng 11, 13, 15 tính lại theo số này.
   // Thu / KSC: theo ĐGĐV, ngày chưa có ĐGĐV thì theo Báo cáo sơ chế (migration 102).
@@ -140,7 +154,7 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
   const onSubmit: SubmitHandler<DuBaoSlDongThungFormValues> = (raw) => {
     // Gửi đúng số đang hiện ở dòng 10 (DB trigger vẫn ghi đè theo ĐGĐV + Báo cáo sơ chế dù gửi gì);
     // dòng 1–2 từ mốc áp dụng cũng theo ĐGĐV (trigger ghi đè).
-    const data = apSoLieuDgdv(raw);
+    const data = apSoLieuDgdv(apCaiDatVaoDuBaoForm(raw, caiDat, oDaSua));
     if (isEdit && initialData) {
       updateMutation.mutate({ id: initialData.id, data });
       return;
@@ -173,7 +187,7 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
         <FormDrawerFooter
           onCancel={onClose}
           formId="dbdt-form"
-          isLoading={isSubmitting || createMutation.isPending || updateMutation.isPending}
+          isLoading={isSubmitting || (!isEdit && dangTaiCaiDat) || createMutation.isPending || updateMutation.isPending}
           saveLabel={t('common.save')}
           createLabel={t('common.create')}
           cancelLabel={t('common.cancel')}
@@ -229,6 +243,9 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
         </FormSection>
 
         <FormSection title={t('duBaoSlDongThung.form.sectionBangTinh')} icon={<Boxes size={14} />} variant="primary">
+          {caiDatLoi && !mocCaiDat && (
+            <p className="mb-2 text-xs text-destructive">{t('duBaoSlDongThung.form.caiDatLoi')}</p>
+          )}
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-sm md:min-w-[42rem] max-md:block">
               <thead className="max-md:hidden">
@@ -359,19 +376,13 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                   <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">6</td>
                   <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row6')}</td>
                   <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
-                    <Controller
-                      name="ty_le_thu_hoi_ke_hoach_pct"
-                      control={control}
-                      render={({ field }) => (
-                        <NumberInput
-                          compact
-                          value={field.value}
-                          onChange={(n) => field.onChange(Math.min(100, Math.max(0, n)))}
-                          max={100}
-                          maxFractionDigits={2}
-                          className="border-0 bg-transparent shadow-none"
-                        />
-                      )}
+                    <NumberInput
+                      compact
+                      value={watched.ty_le_thu_hoi_ke_hoach_pct}
+                      onChange={(n) => suaOTheoCaiDat('ty_le_thu_hoi_ke_hoach_pct', Math.min(100, Math.max(0, n)))}
+                      max={100}
+                      maxFractionDigits={2}
+                      className="border-0 bg-transparent shadow-none"
                     />
                   </td>
                   <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitPercent')}</td>
@@ -388,18 +399,12 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                   <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">8</td>
                   <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row8')}</td>
                   <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
-                    <Controller
-                      name="quy_cach_dong_thung_ke_hoach"
-                      control={control}
-                      render={({ field }) => (
-                        <NumberInput
-                          compact
-                          value={field.value}
-                          onChange={field.onChange}
-                          maxFractionDigits={4}
-                          className="border-0 bg-transparent shadow-none"
-                        />
-                      )}
+                    <NumberInput
+                      compact
+                      value={watched.quy_cach_dong_thung_ke_hoach}
+                      onChange={(n) => suaOTheoCaiDat('quy_cach_dong_thung_ke_hoach', n)}
+                      maxFractionDigits={4}
+                      className="border-0 bg-transparent shadow-none"
                     />
                   </td>
                   <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKgPerThung')}</td>
@@ -473,19 +478,13 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                     <div className="flex items-center gap-2">
                       <span className="min-w-0 flex-1">{t('duBaoSlDongThung.form.row10_2Note')}</span>
                       <div className={cn('w-24 shrink-0 rounded-md border border-border', inputCell)} title={t('duBaoSlDongThung.form.tyLeQuyDoi')}>
-                        <Controller
-                          name="ty_le_quy_doi_4_5_nai_pct"
-                          control={control}
-                          render={({ field }) => (
-                            <NumberInput
-                              compact
-                              value={field.value}
-                              onChange={(n) => field.onChange(Math.min(100, Math.max(0, n)))}
-                              max={100}
-                              maxFractionDigits={2}
-                              className="border-0 bg-transparent shadow-none"
-                            />
-                          )}
+                        <NumberInput
+                          compact
+                          value={watched.ty_le_quy_doi_4_5_nai_pct}
+                          onChange={(n) => suaOTheoCaiDat('ty_le_quy_doi_4_5_nai_pct', Math.min(100, Math.max(0, n)))}
+                          max={100}
+                          maxFractionDigits={2}
+                          className="border-0 bg-transparent shadow-none"
                         />
                       </div>
                       <span className="shrink-0">{t('duBaoSlDongThung.form.unitPercent')}</span>
@@ -504,19 +503,13 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                   <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row12')}</td>
                   {/* Người sửa được phiếu tự chỉnh % (chuối không đạt → giảm để mục tiêu thu hồi sát thực tế). */}
                   <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
-                    <Controller
-                      name="ty_le_thu_hoi_thuc_te_pct"
-                      control={control}
-                      render={({ field }) => (
-                        <NumberInput
-                          compact
-                          value={field.value}
-                          onChange={(n) => field.onChange(Math.min(100, Math.max(0, n)))}
-                          max={100}
-                          maxFractionDigits={2}
-                          className="border-0 bg-transparent shadow-none"
-                        />
-                      )}
+                    <NumberInput
+                      compact
+                      value={watched.ty_le_thu_hoi_thuc_te_pct}
+                      onChange={(n) => suaOTheoCaiDat('ty_le_thu_hoi_thuc_te_pct', Math.min(100, Math.max(0, n)))}
+                      max={100}
+                      maxFractionDigits={2}
+                      className="border-0 bg-transparent shadow-none"
                     />
                   </td>
                   <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitPercent')}</td>
@@ -533,18 +526,12 @@ const DuBaoSlDongThungForm: React.FC<Props> = ({ branches, initialData, preferre
                   <td className="px-2 py-2 text-center tabular-nums text-muted-foreground max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:pt-0.5">14</td>
                   <td className="px-3 py-2 text-muted-foreground max-md:col-span-2 max-md:p-0 max-md:text-sm">{t('duBaoSlDongThung.form.row14')}</td>
                   <td className={cn('px-1 py-1 max-md:col-start-2 max-md:p-0 max-md:[&_input]:h-10', inputCell)}>
-                    <Controller
-                      name="quy_cach_dong_thung_thuc_te"
-                      control={control}
-                      render={({ field }) => (
-                        <NumberInput
-                          compact
-                          value={field.value}
-                          onChange={field.onChange}
-                          maxFractionDigits={4}
-                          className="border-0 bg-transparent shadow-none"
-                        />
-                      )}
+                    <NumberInput
+                      compact
+                      value={watched.quy_cach_dong_thung_thuc_te}
+                      onChange={(n) => suaOTheoCaiDat('quy_cach_dong_thung_thuc_te', n)}
+                      maxFractionDigits={4}
+                      className="border-0 bg-transparent shadow-none"
                     />
                   </td>
                   <td className="px-2 py-2 text-muted-foreground max-md:col-start-3 max-md:p-0 max-md:self-center max-md:text-xs">{t('duBaoSlDongThung.form.unitKgPerThung')}</td>

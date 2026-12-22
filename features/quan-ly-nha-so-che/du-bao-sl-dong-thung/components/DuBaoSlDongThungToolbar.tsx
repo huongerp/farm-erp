@@ -2,7 +2,7 @@ import { useStoreSavedViews } from '@/hooks/use-saved-views-controller';
 import React, { useMemo } from 'react';
 import type { DuBaoSlDongThungTomTat } from '../services/du-bao-sl-dong-thung-service';
 import { useTranslation } from 'react-i18next';
-import { Plus, Building2, Calendar, Hash, ToggleLeft, Download } from 'lucide-react';
+import { Plus, Building2, Calendar, Hash, ToggleLeft, Download, Settings } from 'lucide-react';
 import Button from '../../../../components/ui/Button';
 import Tooltip from '../../../../components/ui/Tooltip';
 import GenericToolbar from '../../../../components/shared/GenericToolbar';
@@ -23,6 +23,8 @@ interface Props {
   onAdd: () => void;
   onDeleteMany?: () => void;
   onExport: () => void;
+  /** Mở màn Cài đặt số mặc định — chỉ truyền khi người dùng quản trị module. */
+  onCaiDat?: () => void;
   canCreate?: boolean;
   canDelete?: boolean;
   /** Nút bulk riêng của module (khóa/mở khóa hàng loạt), hiện cạnh nút Xóa khi có dòng được chọn. */
@@ -44,6 +46,7 @@ const DuBaoSlDongThungToolbar: React.FC<Props> = ({
   onAdd,
   onDeleteMany,
   onExport,
+  onCaiDat,
   canCreate = true,
   canDelete = true,
   bulkActions,
@@ -193,8 +196,11 @@ const DuBaoSlDongThungToolbar: React.FC<Props> = ({
         onClick: onExport,
         description: '',
       },
+      ...(onCaiDat
+        ? [{ key: 'caiDat', label: t('duBaoSlDongThung.caiDat.nut'), icon: Settings, onClick: onCaiDat, description: '' }]
+        : []),
     ],
-    [onExport, t]
+    [onExport, onCaiDat, t]
   );
 
   const renderActions = (
@@ -210,6 +216,19 @@ const DuBaoSlDongThungToolbar: React.FC<Props> = ({
             <Download className="w-4 h-4" />
           </Button>
         </Tooltip>
+        {onCaiDat && (
+          <Tooltip content={t('duBaoSlDongThung.caiDat.nut')} placement="bottom">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onCaiDat}
+              aria-label={t('duBaoSlDongThung.caiDat.nut')}
+              className="inline-flex min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 h-9 w-9 p-0 items-center justify-center border-border text-muted-foreground hover:bg-muted/50"
+            >
+              <Settings className="w-4 h-4" />
+            </Button>
+          </Tooltip>
+        )}
       </div>
       {canCreate ? (
         <Button

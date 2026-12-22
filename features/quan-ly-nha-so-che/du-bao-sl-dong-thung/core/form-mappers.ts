@@ -2,15 +2,10 @@ import type { DuBaoTonNgay, FarmDuBaoSlDongThung } from './types';
 import type { DuBaoSlDongThungFormValues } from './schema';
 import type { DgdvCanMauNgay } from '../../danh-gia-dau-vao/services/danh-gia-dau-vao-tong-ngay.service';
 import { computeDuBaoSlDongThungKpi, type DuBaoSlDongThungKpiInput } from './kpi';
+import { DU_BAO_CAI_DAT_DU_PHONG } from './cai-dat';
 import { getTodayISO } from '../../../../lib/utils';
 
-/** Mặc định phiếu mới (khách chốt 29/11/2026): tỷ lệ thu hồi 95%, quy cách 13 kg/thùng — cả KH và TT.
- *  TT chỉ quản trị sửa được; DB trigger `fn_du_bao_trg_mac_dinh_tt` (migration 109) cũng điền khi gửi 0. */
-export const TY_LE_THU_HOI_MAC_DINH_PCT = 95;
-export const QUY_CACH_DONG_THUNG_MAC_DINH = 13;
-/** % quy đổi buồng 4-5 nải về buồng chuẩn (dòng 10.2); khớp DEFAULT 0.65 của cột DB (migration 128). */
-export const TY_LE_QUY_DOI_4_5_NAI_MAC_DINH_PCT = 65;
-
+/** Giá trị mở form. Ba số thu hồi / quy cách / quy đổi được `apCaiDatVaoDuBaoForm` đè theo Cài đặt của ngày + nhà. */
 export function defaultFormValues(): DuBaoSlDongThungFormValues {
   const today = getTodayISO();
   return {
@@ -20,13 +15,13 @@ export function defaultFormValues(): DuBaoSlDongThungFormValues {
     so_buong_can_mau: 0,
     tong_can_nang_mau: 0,
     tong_buong_nhap_ke_hoach: 0,
-    ty_le_thu_hoi_ke_hoach_pct: TY_LE_THU_HOI_MAC_DINH_PCT,
-    quy_cach_dong_thung_ke_hoach: QUY_CACH_DONG_THUNG_MAC_DINH,
+    ty_le_thu_hoi_ke_hoach_pct: DU_BAO_CAI_DAT_DU_PHONG.ty_le_thu_hoi_pct,
+    quy_cach_dong_thung_ke_hoach: DU_BAO_CAI_DAT_DU_PHONG.quy_cach_dong_thung,
     tong_buong_nhap_thuc_te: 0,
     so_buong_4_5_nai: 0,
-    ty_le_quy_doi_4_5_nai_pct: TY_LE_QUY_DOI_4_5_NAI_MAC_DINH_PCT,
-    ty_le_thu_hoi_thuc_te_pct: TY_LE_THU_HOI_MAC_DINH_PCT,
-    quy_cach_dong_thung_thuc_te: QUY_CACH_DONG_THUNG_MAC_DINH,
+    ty_le_quy_doi_4_5_nai_pct: DU_BAO_CAI_DAT_DU_PHONG.ty_le_quy_doi_4_5_nai_pct,
+    ty_le_thu_hoi_thuc_te_pct: DU_BAO_CAI_DAT_DU_PHONG.ty_le_thu_hoi_pct,
+    quy_cach_dong_thung_thuc_te: DU_BAO_CAI_DAT_DU_PHONG.quy_cach_dong_thung,
     ghi_chu: null,
   };
 }
@@ -44,7 +39,7 @@ export function farmDuBaoSlDongThungToForm(row: FarmDuBaoSlDongThung): DuBaoSlDo
     quy_cach_dong_thung_ke_hoach: Number(row.quy_cach_dong_thung_ke_hoach) || 0,
     tong_buong_nhap_thuc_te: Number(row.tong_buong_nhap_thuc_te) || 0,
     so_buong_4_5_nai: Number(row.so_buong_4_5_nai) || 0,
-    ty_le_quy_doi_4_5_nai_pct: pct(row.ty_le_quy_doi_4_5_nai ?? TY_LE_QUY_DOI_4_5_NAI_MAC_DINH_PCT / 100),
+    ty_le_quy_doi_4_5_nai_pct: pct(row.ty_le_quy_doi_4_5_nai ?? DU_BAO_CAI_DAT_DU_PHONG.ty_le_quy_doi_4_5_nai_pct / 100),
     ty_le_thu_hoi_thuc_te_pct: pct(row.ty_le_thu_hoi_thuc_te),
     quy_cach_dong_thung_thuc_te: Number(row.quy_cach_dong_thung_thuc_te) || 0,
     ghi_chu: row.ghi_chu,

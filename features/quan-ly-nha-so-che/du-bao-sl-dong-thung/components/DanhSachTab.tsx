@@ -30,6 +30,7 @@ import DuBaoSlDongThungToolbar from './DuBaoSlDongThungToolbar';
 import DuBaoSlDongThungList from './DuBaoSlDongThungList';
 import DuBaoSlDongThungForm from './DuBaoSlDongThungForm';
 import DuBaoSlDongThungDetail from './DuBaoSlDongThungDetail';
+import CaiDatDuBaoDialog from './CaiDatDuBaoDialog';
 
 import {
   mapFarmDuBaoSlDongThungListRow,
@@ -45,6 +46,7 @@ const DanhSachTab: React.FC = () => {
     canEditRow,
     canDeleteRow,
     canToggleTrangThai,
+    canAdmin,
   } = useDuBaoSlDongThungPermissions();
   const confirm = useConfirmStore((s) => s.confirm);
   const {
@@ -68,6 +70,7 @@ const DanhSachTab: React.FC = () => {
   const [editingItem, setEditingItem] = useState<FarmDuBaoSlDongThung | null>(null);
   const [viewingItem, setViewingItem] = useState<FarmDuBaoSlDongThung | null>(null);
   const [showExport, setShowExport] = useState(false);
+  const [showCaiDat, setShowCaiDat] = useState(false);
 
   const viewScope = useDuBaoSlDongThungViewScope();
 
@@ -334,6 +337,7 @@ const DanhSachTab: React.FC = () => {
         onDeleteMany={canBulkDeleteSelection ? handleDeleteMany : undefined}
         bulkActions={bulkActions}
         onExport={handleExport}
+        onCaiDat={canAdmin ? () => setShowCaiDat(true) : undefined}
         canCreate={canCreate}
         canDelete={canDelete}
       />
@@ -374,6 +378,10 @@ const DanhSachTab: React.FC = () => {
             fileName={exportFileNameDuBaoSlDongThungDanhSach()}
           />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showCaiDat && canAdmin && <CaiDatDuBaoDialog branches={branches} onClose={() => setShowCaiDat(false)} />}
       </AnimatePresence>
 
       <AnimatePresence>
