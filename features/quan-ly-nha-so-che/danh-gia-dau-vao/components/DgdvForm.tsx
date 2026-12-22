@@ -29,6 +29,7 @@ import { dgdvFormSchema, type DgdvFormValues } from '../core/schema';
 import type { DgdvPhieuDayDu, TuanFarm } from '../core/types';
 import { khoaTen, tenKhongTrung } from '../core/chuan-hoa-ten';
 import { dungPhieuSaoChep } from '../core/bang-tinh';
+import { khoaMauBuong, tongTuMauBuong } from '../core/mau-buong';
 import { nhanTuanFarm, tuanFarmCuaNgay } from '../core/tuan';
 import { useDgdvChuyenKeTiep, useLayPhieuChuyenTruoc, useLuuDgdv } from '../hooks/use-danh-gia-dau-vao';
 import { useLoThuHoach, useMauDay, useNhanVienRef } from '../hooks/use-danh-muc-dgdv';
@@ -36,6 +37,7 @@ import CotDaySection from './form/CotDaySection';
 import LoSection from './form/LoSection';
 import CotDayDrawer from './form/CotDayDrawer';
 import LoDrawer from './form/LoDrawer';
+import MauBuongSection from './form/MauBuongSection';
 
 interface Props {
   branches: Branch[];
@@ -58,6 +60,17 @@ function phieuSangForm(p: DgdvPhieuDayDu): DgdvFormValues {
     gio_can_mau: p.gio_can_mau ?? null,
     so_buong_can_mau: p.so_buong_can_mau ?? 0,
     tong_can_nang_mau: p.tong_can_nang_mau ?? 0,
+    qll: p.qll,
+    mau_buong: p.mau_buong.map(({ id, ten_lo, id_mau_1, id_mau_2, so_ky, so_nai, size_dau, size_cuoi }) => ({
+      id,
+      ten_lo,
+      id_mau_1,
+      id_mau_2,
+      so_ky,
+      so_nai,
+      size_dau,
+      size_cuoi,
+    })),
     cot: theoStt(p.cot).map((c) => ({
       id: c.id,
       th_nam: c.th_nam,
@@ -110,6 +123,8 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
       gio_can_mau: null,
       so_buong_can_mau: 0,
       tong_can_nang_mau: 0,
+      qll: null,
+      mau_buong: [],
       cot: [],
       lo: [],
       ...giaTriMacDinh,
@@ -136,12 +151,15 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
   const loWatch = useWatch({ control, name: 'lo' });
   const soBuongCanMau = useWatch({ control, name: 'so_buong_can_mau' });
   const tongCanNangMau = useWatch({ control, name: 'tong_can_nang_mau' });
+  const mauBuongWatch = useWatch({ control, name: 'mau_buong' });
+  /** Có số ký từng buồng → số buồng + tổng kg cộng từ các dòng, khoá hai ô (schema ghi đè lúc lưu). */
+  const tongMau = useMemo(() => tongTuMauBuong(mauBuongWatch ?? []), [mauBuongWatch]);
   /** Bình quân/buồng = kg ÷ buồng (chỉ đọc); chưa có buồng → null (ô trống, không hiện 0). */
   const binhQuanBuong = useMemo(() => {
-    const soBuong = Number(soBuongCanMau) || 0;
-    const kg = Number(tongCanNangMau) || 0;
+    const soBuong = tongMau?.soBuong ?? (Number(soBuongCanMau) || 0);
+    const kg = tongMau?.tongKg ?? (Number(tongCanNangMau) || 0);
     return soBuong > 0 ? kg / soBuong : null;
-  }, [soBuongCanMau, tongCanNangMau]);
+  }, [tongMau, soBuongCanMau, tongCanNangMau]);
   const tuanCuaNgay = useMemo(() => tuanFarmCuaNgay(YMD_RE.test(ngay ?? '') ? ngay : getTodayISO()), [ngay]);
 
   // Tạo mới: gợi ý chuyến kế tiếp của (ngày, chi nhánh) — không đè số người dùng đã gõ.
@@ -215,6 +233,30 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
     () => loCuaChiNhanh.map((l) => ({ value: l.ten_lo, label: l.ten_lo, subLabel: l.to_truong ?? '' })),
     [loCuaChiNhanh]
   );
+  /** Lô chọn được ở mẫu buồng: lô của phiếu, chưa khai lô nào thì lô của chi nhánh. */
+  const tenLoMau = useMemo(() => {
+    const cuaPhieu = (loWatch ?? []).map((l) => l?.ten_lo?.trim() ?? '').filter(Boolean);
+    return cuaPhieu.length > 0 ? cuaPhieu : loCuaChiNhanh.map((l) => l.ten_lo);
+  }, [loWatch, loCuaChiNhanh]);
+
+  /** Sửa tên lô / màu dây đã khai → dòng mẫu buồng đang trỏ tới đổi theo. */
+  const doiTheoMauBuong = (khop: (r: DgdvFormValues['mau_buong'][number]) => boolean, moi: Partial<DgdvFormValues['mau_buong'][number]>) => {
+    const ds = getValues('mau_buong') ?? [];
+    if (ds.some(khop)) setValue('mau_buong', ds.map((r) => (khop(r) ? { ...r, ...moi } : r)), { shouldDirty: true });
+  };
+  const suaCot = (i: number, v: DgdvFormValues['cot'][number]) => {
+    const cu = khoaMauBuong(getValues(`cot.${i}`));
+    cotArr.update(i, v);
+    // Còn dây khác cùng màu (khác tuần thu hoạch) thì không biết buồng thuộc dây nào — giữ nguyên.
+    const conDayCungMau = getValues('cot').some((c, j) => j !== i && khoaMauBuong(c) === cu);
+    if (!conDayCungMau) doiTheoMauBuong((r) => khoaMauBuong(r) === cu, { id_mau_1: v.id_mau_1, id_mau_2: v.id_mau_2 });
+  };
+  const suaLo = (i: number, v: DgdvFormValues['lo'][number]) => {
+    const cu = khoaTen(getValues(`lo.${i}.ten_lo`));
+    loArr.update(i, v);
+    doiTheoMauBuong((r) => khoaTen(r.ten_lo) === cu, { ten_lo: v.ten_lo });
+  };
+
   /** Gợi ý tổ trưởng: tên đã gõ ở danh mục lô / phiếu này + họ tên nhân viên. */
   const toTruongOptions = useMemo(
     () =>
@@ -316,7 +358,25 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
               <div className="sm:col-span-3">
                 <Input label={t('danhGiaDauVao.form.tuan')} value={nhanTuanFarm(tuanCuaNgay)} readOnly disabled />
               </div>
-              <div className="col-span-2 sm:col-span-12">
+              <div className="col-span-2 sm:col-span-4">
+                <Controller
+                  name="qll"
+                  control={control}
+                  render={({ field }) => (
+                    <Combobox
+                      label={t('danhGiaDauVao.form.qll')}
+                      options={toTruongOptions}
+                      value={field.value ?? ''}
+                      onChange={(x) => field.onChange(x ? String(x).trim() : null)}
+                      placeholder={t('danhGiaDauVao.form.chonQll')}
+                      creatable
+                      creatableLabel={t('danhGiaDauVao.form.dungTen')}
+                      dropdownInPortal
+                    />
+                  )}
+                />
+              </div>
+              <div className="col-span-2 sm:col-span-8">
                 <Controller
                   name="ghi_chu"
                   control={control}
@@ -350,8 +410,9 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
                     render={({ field }) => (
                       <NumberInput
                         label={t('danhGiaDauVao.form.soBuongCanMau')}
-                        value={field.value ?? 0}
+                        value={tongMau?.soBuong ?? field.value ?? 0}
                         onChange={(n) => field.onChange(Math.max(0, Math.floor(n)))}
+                        disabled={!!tongMau}
                         maxFractionDigits={0}
                         error={errors.so_buong_can_mau?.message}
                       />
@@ -365,8 +426,9 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
                     render={({ field }) => (
                       <NumberInput
                         label={t('danhGiaDauVao.form.tongCanNangMau')}
-                        value={field.value ?? 0}
+                        value={tongMau?.tongKg ?? field.value ?? 0}
                         onChange={field.onChange}
+                        disabled={!!tongMau}
                         maxFractionDigits={4}
                         error={errors.tong_can_nang_mau?.message}
                       />
@@ -382,6 +444,8 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
                   />
                 </div>
               </div>
+              {tongMau && <p className="m-0 mt-1.5 text-caption text-muted-foreground">{t('danhGiaDauVao.mauBuong.tuCong')}</p>}
+              <MauBuongSection control={control} tenLo={tenLoMau} mauTheoId={mauTheoId} />
             </div>
           </FormSection>
         </form>
@@ -437,7 +501,7 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
             tuanCuaNgay={tuanCuaNgay}
             mauOptions={mauOptions}
             mauTheoId={mauTheoId}
-            onLuu={(v) => (iCon != null ? cotArr.update(iCon, v) : cotArr.append(v))}
+            onLuu={(v) => (iCon != null ? suaCot(iCon, v) : cotArr.append(v))}
             onClose={() => setDrawerCon(null)}
           />
         )}
@@ -448,7 +512,7 @@ const DgdvForm: React.FC<Props> = ({ branches, initial, giaTriMacDinh, onClose, 
             loTheoTen={loTheoTen}
             toTruongOptions={toTruongOptions}
             tenDaCo={new Set((loWatch ?? []).filter((_, j) => j !== iCon).map((l) => khoaTen(l?.ten_lo)))}
-            onLuu={(v) => (iCon != null ? loArr.update(iCon, v) : loArr.append(v))}
+            onLuu={(v) => (iCon != null ? suaLo(iCon, v) : loArr.append(v))}
             onClose={() => setDrawerCon(null)}
           />
         )}

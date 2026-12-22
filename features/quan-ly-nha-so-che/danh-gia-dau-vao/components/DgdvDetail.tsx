@@ -8,7 +8,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence } from 'framer-motion';
-import { ClipboardPen, Copy, FileSpreadsheet, Grid3x3, Lock, Printer, Unlock } from 'lucide-react';
+import { ClipboardPen, Copy, FileSpreadsheet, Grid3x3, Lock, Printer, Scale, Unlock } from 'lucide-react';
 import GenericDrawer from '../../../../components/shared/GenericDrawer';
 import { DRAWER_WIDTH_BAO_CAO_SO_CHE, DRAWER_WIDTH_WIDE } from '../../../../lib/dialog-sizes';
 import DetailSection from '../../../../components/shared/DetailSection';
@@ -33,6 +33,9 @@ import { useDgdvChiTietDrawers } from './chi-tiet/useDgdvChiTietDrawers';
 import LazyImportDialog from '../../../../components/shared/LazyImportDialog';
 import { useDgdvImport } from '../hooks/use-dgdv-import';
 import { TrangThaiDgdvBadge } from './DgdvList';
+import { MauBuongTable, TomTatMauBuongTable } from './MauBuongView';
+import GenericSubTableSection from '../../../../components/shared/GenericSubTableSection';
+import { useMauDay } from '../hooks/use-danh-muc-dgdv';
 
 interface Props {
   data: DgdvPhieuDayDu;
@@ -71,6 +74,7 @@ const DgdvDetail: React.FC<Props> = ({
   const importer = useDgdvImport(phieuCoDinh);
   const { mo, drawers } = useDgdvChiTietDrawers(data, canNhapLuoi, stackLevel);
   const [xemLuoi, setXemLuoi] = useState(false);
+  const { mauTheoId } = useMauDay();
 
   const ngay = data.ngay;
   const dsPhieu = useMemo(() => [data], [data]);
@@ -165,6 +169,7 @@ const DgdvDetail: React.FC<Props> = ({
                 </span>
               }
             />
+            {data.qll && <DetailField label={t('danhGiaDauVao.form.qll')} value={data.qll} />}
             {data.gio_can_mau && (
               <DetailField label={t('danhGiaDauVao.form.gioCanMau')} value={<span className="tabular-nums">{data.gio_can_mau}</span>} />
             )}
@@ -203,6 +208,20 @@ const DgdvDetail: React.FC<Props> = ({
             </p>
           )}
         </DetailSection>
+
+        {data.mau_buong.length > 0 && (
+          <GenericSubTableSection
+            title={t('danhGiaDauVao.mauBuong.title')}
+            icon={<Scale size={14} className="text-primary" />}
+            count={data.mau_buong.length}
+            contentMode="raw"
+          >
+            <div className="space-y-3">
+              <TomTatMauBuongTable ds={data.mau_buong} mauTheoId={mauTheoId} />
+              <MauBuongTable ds={data.mau_buong} mauTheoId={mauTheoId} />
+            </div>
+          </GenericSubTableSection>
+        )}
 
         <DgdvTheoLoSection phieu={data} canNhap={canNhapLuoi} onXemLo={mo.xemLo} onNhapTheoLo={mo.nhapTheoLo} />
 

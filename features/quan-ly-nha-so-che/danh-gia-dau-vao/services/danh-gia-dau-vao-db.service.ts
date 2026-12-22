@@ -17,6 +17,7 @@ import type {
   FarmDgdvCot,
   FarmDgdvDong,
   FarmDgdvLoNgay,
+  FarmDgdvMauBuong,
   TrangThaiDgdvPhieu,
 } from '../core/types';
 import type { DgdvFormValues } from '../core/schema';
@@ -31,22 +32,25 @@ const TABLE_COT = 'fp_farm_dgdv_cot';
 const TABLE_LO = 'fp_farm_dgdv_lo';
 const TABLE_LO_NGAY = 'fp_farm_dgdv_lo_ngay';
 const TABLE_DONG = 'fp_farm_dgdv_dong';
+const TABLE_MAU_BUONG = 'fp_farm_dgdv_mau_buong';
 const T_DM_LO = 'fp_var_lo_thu_hoach';
 
 const PHIEU_COLUMNS =
-  'id,ngay,chuyen,nam,tuan,id_chi_nhanh,ghi_chu,gio_can_mau,so_buong_can_mau,tong_can_nang_mau,trang_thai,id_nguoi_tao,tg_tao,tg_cap_nhat';
+  'id,ngay,chuyen,nam,tuan,id_chi_nhanh,ghi_chu,gio_can_mau,so_buong_can_mau,tong_can_nang_mau,qll,trang_thai,id_nguoi_tao,tg_tao,tg_cap_nhat';
 const COT_COLUMNS =
   'id,id_phieu,stt,th_nam,th_tuan,chich_bap_tu,chich_bap_den,thu_hoach_tu,thu_hoach_den,id_mau_1,id_mau_2,xe_doi,ghi_chu';
 const DONG_COLUMNS = 'id,id_phieu_lo,id_cot,ngay,stt_dong,so_luong,danh_gia,so_luong_huy,ly_do_huy';
+const MAU_BUONG_COLUMNS = 'id,id_phieu,stt,id_lo,id_mau_1,id_mau_2,so_ky,so_nai,size_dau,size_cuoi';
 const LO_NGAY_COLUMNS = 'id,id_phieu_lo,ngay,dut_day';
 
 /** Danh sách: view đã có tên chi nhánh + tổng SL / đứt dây / tổng thu / KSC của chuyến. */
 const LIST_SELECT = `${PHIEU_COLUMNS},ten_chi_nhanh,tong_so_luong,tong_dut_day,tong_thu,ksc`;
 
-/** Phiếu đầy đủ: cột dây + lô (tên lô) + đứt dây + ô lưới của chuyến — MỘT request. */
+/** Phiếu đầy đủ: cột dây + mẫu buồng cân + lô (tên lô) + đứt dây + ô lưới của chuyến — MỘT request. */
 const FULL_SELECT =
   `${PHIEU_COLUMNS},chi_nhanh:fp_var_chi_nhanh(ten_chi_nhanh),` +
   `${TABLE_COT}(${COT_COLUMNS}),` +
+  `${TABLE_MAU_BUONG}(${MAU_BUONG_COLUMNS},lo:fp_var_lo_thu_hoach(ten_lo)),` +
   `${TABLE_LO}(id,id_phieu,id_lo,to_truong,ghi_chu,stt,lo:fp_var_lo_thu_hoach(ten_lo),` +
   `${TABLE_LO_NGAY}(${LO_NGAY_COLUMNS}),${TABLE_DONG}(${DONG_COLUMNS}))`;
 
@@ -64,6 +68,7 @@ interface DbPhieuRow {
   gio_can_mau: string | null;
   so_buong_can_mau: number | string | null;
   tong_can_nang_mau: number | string | null;
+  qll: string | null;
   trang_thai: string | null;
   id_nguoi_tao: Id | null;
   tg_tao: string;
@@ -128,7 +133,22 @@ interface DbLoRow {
   fp_farm_dgdv_dong?: DbDongRow[];
 }
 
+interface DbMauBuongRow {
+  id: Id;
+  id_phieu: Id;
+  stt: number;
+  id_lo: Id | null;
+  id_mau_1: Id | null;
+  id_mau_2: Id | null;
+  so_ky: number | string | null;
+  so_nai: number | string | null;
+  size_dau: number | string | null;
+  size_cuoi: number | string | null;
+  lo?: { ten_lo: string | null } | null;
+}
+
 interface DbFullRow extends DbPhieuRow {
+  fp_farm_dgdv_mau_buong?: DbMauBuongRow[];
   fp_farm_dgdv_cot?: DbCotRow[];
   fp_farm_dgdv_lo?: DbLoRow[];
 }
@@ -179,6 +199,7 @@ function mapPhieu(r: DbPhieuRow): FarmDgdv {
     gio_can_mau: hhmm(r.gio_can_mau),
     so_buong_can_mau: so(r.so_buong_can_mau),
     tong_can_nang_mau: so(r.tong_can_nang_mau),
+    qll: r.qll ?? null,
     trang_thai: trangThai(r.trang_thai),
     id_nguoi_tao: str(r.id_nguoi_tao),
     ten_nguoi_tao: null,
@@ -247,11 +268,31 @@ function mapLo(r: DbLoRow): DgdvLoDayDu {
   };
 }
 
+/** Số đo chưa nhập giữ null (không thành 0). */
+const soHoacNull = (v: number | string | null): number | null => (v == null ? null : so(v));
+
+function mapMauBuong(r: DbMauBuongRow): FarmDgdvMauBuong {
+  return {
+    id: String(r.id),
+    id_phieu: String(r.id_phieu),
+    stt: so(r.stt),
+    id_lo: str(r.id_lo),
+    ten_lo: r.lo?.ten_lo ?? null,
+    id_mau_1: str(r.id_mau_1),
+    id_mau_2: str(r.id_mau_2),
+    so_ky: soHoacNull(r.so_ky),
+    so_nai: soHoacNull(r.so_nai),
+    size_dau: soHoacNull(r.size_dau),
+    size_cuoi: soHoacNull(r.size_cuoi),
+  };
+}
+
 function mapFull(r: DbFullRow): DgdvPhieuDayDu {
   return {
     ...mapPhieu(r),
     cot: (r.fp_farm_dgdv_cot ?? []).map(mapCot),
     lo: (r.fp_farm_dgdv_lo ?? []).map(mapLo),
+    mau_buong: (r.fp_farm_dgdv_mau_buong ?? []).map(mapMauBuong).sort((a, b) => a.stt - b.stt),
   };
 }
 
@@ -259,7 +300,7 @@ function mapFull(r: DbFullRow): DgdvPhieuDayDu {
 
 /** Cột tham gia ô tìm kiếm ở server (view có sẵn tên chi nhánh). */
 const DGDV_SEARCH_SPEC = {
-  text: ['ghi_chu', 'trang_thai', 'ten_chi_nhanh'],
+  text: ['ghi_chu', 'qll', 'trang_thai', 'ten_chi_nhanh'],
   numeric: ['id', 'nam', 'tuan', 'chuyen'],
   dates: ['ngay'],
 } as const;
@@ -561,7 +602,31 @@ async function khopBangCon<T extends { id?: string }>(
   }
 }
 
-/** Tạo phiếu + cột dây + lô. Bảng con lỗi thì xoá phiếu vừa tạo (cascade) để không để phiếu dở. */
+function mauBuongBody(r: DgdvFormValues['mau_buong'][number] & { id_lo: number | null }, idPhieu: number, stt: number) {
+  return {
+    id_phieu: idPhieu,
+    stt,
+    id_lo: r.id_lo,
+    id_mau_1: toInt8(r.id_mau_1),
+    id_mau_2: toInt8(r.id_mau_2),
+    so_ky: r.so_ky,
+    so_nai: r.so_nai,
+    size_dau: r.size_dau,
+    size_cuoi: r.size_cuoi,
+  };
+}
+
+/** Ghi cột dây + lô + mẫu buồng của phiếu. Lô của mẫu tra tên → id như lô của phiếu. */
+async function luuBangCon(idPhieu: number, idChiNhanh: number, values: DgdvFormValues): Promise<void> {
+  await khopBangCon(TABLE_COT, idPhieu, values.cot, cotBody);
+  await khopBangCon(TABLE_LO, idPhieu, await ganIdLo(idChiNhanh, values.lo), loBody);
+  const tenLoMau = values.mau_buong.flatMap((r) => (r.ten_lo ? [{ ten_lo: r.ten_lo, to_truong: null }] : []));
+  const idLoTheoTen = new Map((await ganIdLo(idChiNhanh, tenLoMau)).map((l) => [khoaTen(l.ten_lo), l.id_lo]));
+  const mau = values.mau_buong.map((r) => ({ ...r, id_lo: idLoTheoTen.get(khoaTen(r.ten_lo)) ?? null }));
+  await khopBangCon(TABLE_MAU_BUONG, idPhieu, mau, mauBuongBody);
+}
+
+/** Tạo phiếu + cột dây + lô + mẫu buồng. Bảng con lỗi thì xoá phiếu vừa tạo (cascade) để không để phiếu dở. */
 export async function createDgdvDb(values: DgdvFormValues): Promise<string> {
   const idChiNhanh = toInt8(values.id_chi_nhanh);
   if (idChiNhanh == null) throw new Error(i18n.t('danhGiaDauVao.validation.branchRequired'));
@@ -577,6 +642,7 @@ export async function createDgdvDb(values: DgdvFormValues): Promise<string> {
       gio_can_mau: values.gio_can_mau || null,
       so_buong_can_mau: values.so_buong_can_mau ?? 0,
       tong_can_nang_mau: values.tong_can_nang_mau ?? 0,
+      qll: gonTen(values.qll),
       trang_thai: TRANG_THAI_DGDV.MO,
     })
     .select('id')
@@ -585,8 +651,7 @@ export async function createDgdvDb(values: DgdvFormValues): Promise<string> {
   const idPhieu = Number((data as { id: Id }).id);
 
   try {
-    await khopBangCon(TABLE_COT, idPhieu, values.cot, cotBody);
-    await khopBangCon(TABLE_LO, idPhieu, await ganIdLo(idChiNhanh, values.lo), loBody);
+    await luuBangCon(idPhieu, idChiNhanh, values);
   } catch (err) {
     await db.from(TABLE).delete().eq('id', idPhieu);
     throw err;
@@ -611,12 +676,12 @@ export async function updateDgdvDb(id: string, values: DgdvFormValues): Promise<
       gio_can_mau: values.gio_can_mau || null,
       so_buong_can_mau: values.so_buong_can_mau ?? 0,
       tong_can_nang_mau: values.tong_can_nang_mau ?? 0,
+      qll: gonTen(values.qll),
     })
     .eq('id', idPhieu);
   if (error) throw loiGhiPhieu(error, values);
 
-  await khopBangCon(TABLE_COT, idPhieu, values.cot, cotBody);
-  await khopBangCon(TABLE_LO, idPhieu, await ganIdLo(idChiNhanh, values.lo), loBody);
+  await luuBangCon(idPhieu, idChiNhanh, values);
 }
 
 export async function deleteDgdvManyDb(ids: string[]): Promise<void> {

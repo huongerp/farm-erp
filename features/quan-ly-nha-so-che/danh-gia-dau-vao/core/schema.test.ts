@@ -46,3 +46,25 @@ describe('dgdvFormSchema — cân mẫu buồng', () => {
     expect(dgdvFormSchema.safeParse(phieu({ so_buong_can_mau: -1 })).success).toBe(false);
   });
 });
+
+describe('dgdvFormSchema — mẫu từng buồng', () => {
+  const buong = (them: Record<string, unknown> = {}) => ({ ten_lo: 'A1', id_mau_1: '6', id_mau_2: null, ...them });
+
+  it('có số ký: tổng của phiếu cộng từ các dòng (đè số cũ), bỏ dòng trống, 0 → null', () => {
+    const r = dgdvFormSchema.safeParse(
+      phieu({ so_buong_can_mau: 99, tong_can_nang_mau: 1, mau_buong: [buong({ so_ky: 20.5, so_nai: 9 }), buong({ so_ky: 19.5, size_dau: 0 }), buong()] })
+    );
+    expect(r.success && [r.data.so_buong_can_mau, r.data.tong_can_nang_mau, r.data.mau_buong.length]).toEqual([2, 40, 2]);
+    expect(r.success && r.data.mau_buong[1].size_dau).toBeNull();
+  });
+
+  it('chỉ ghi nải / size → giữ tổng gõ tay', () => {
+    const r = dgdvFormSchema.safeParse(phieu({ so_buong_can_mau: 12, tong_can_nang_mau: 250, mau_buong: [buong({ so_nai: 9, size_dau: 46 })] }));
+    expect(r.success && [r.data.so_buong_can_mau, r.data.tong_can_nang_mau]).toEqual([12, 250]);
+  });
+
+  it('có buồng đã cân mà buồng khác thiếu số ký → báo đúng dòng', () => {
+    const r = dgdvFormSchema.safeParse(phieu({ mau_buong: [buong({ so_ky: 20 }), buong({ so_nai: 9 })] }));
+    expect(r.success === false && r.error.issues[0]?.path).toEqual(['mau_buong', 1, 'so_ky']);
+  });
+});

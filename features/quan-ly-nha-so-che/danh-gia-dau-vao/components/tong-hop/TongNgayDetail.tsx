@@ -22,8 +22,9 @@ import type { DgdvPhieuDayDu } from '../../core/types';
 import { tenKyThuatChuyen, tongPhieu } from '../../core/bang-tinh';
 import { nhanTuanFarm } from '../../core/tuan';
 import { dongLoiTuPhieu, tongHopTheoLyDo } from '../../core/nhom-loi';
-import { useLyDoDgdv, useNhomLoiDgdv } from '../../hooks/use-danh-muc-dgdv';
+import { useLyDoDgdv, useMauDay, useNhomLoiDgdv } from '../../hooks/use-danh-muc-dgdv';
 import BangTheoLyDo from './BangTheoLyDo';
+import { TomTatMauBuongTable } from '../MauBuongView';
 import type { DgdvNgayChiNhanh } from '../../core/tong-hop';
 import { useDungLuoi } from '../../hooks/use-dung-luoi';
 import { useDgdvPermissions } from '../../hooks/use-danh-gia-dau-vao-permissions';
@@ -97,6 +98,10 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
     const tongKg = ds.reduce((s, p) => s + p.tong_can_nang_mau, 0);
     return { ds, tongBuong, tongKg, binhQuan: tongBuong > 0 ? tongKg / tongBuong : null };
   }, [dsPhieuGoc]);
+
+  /** Mẫu từng buồng mọi chuyến trong ngày (phiếu gốc, như cân mẫu). */
+  const mauBuong = useMemo(() => dsPhieuGoc.flatMap((p) => p.mau_buong), [dsPhieuGoc]);
+  const { mauTheoId } = useMauDay();
 
   const xuatExcel = async () => {
     setDangXuat(true);
@@ -230,6 +235,7 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
                   </div>
                   <p className="m-0 mt-0.5 text-caption text-muted-foreground break-words">
                     {t('danhGiaDauVao.tongHop.colKyThuat')}: <TenKyThuat p={p} />
+                    {p.qll && <> · {t('danhGiaDauVao.form.qllNgan', { ten: p.qll })}</>}
                   </p>
                   <div className="mt-1.5 grid grid-cols-3 gap-2 text-center">
                     <OSoCanMau nhan={t('danhGiaDauVao.tongHop.soBuongNgan')} so={formatNumberVN(p.so_buong_can_mau)} />
@@ -265,7 +271,9 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
                 <tbody>
                   {canMau.ds.map((p) => (
                     <tr key={p.id} className="border-b border-border/80 last:border-0">
-                      <td className="px-3 py-2 text-sm font-medium">{t('danhGiaDauVao.detail.tieuDeChuyen', { chuyen: p.chuyen })}</td>
+                      <td className="px-3 py-2 text-sm font-medium">{t('danhGiaDauVao.detail.tieuDeChuyen', { chuyen: p.chuyen })}
+                        {p.qll && <span className="block text-caption font-normal text-muted-foreground">{t('danhGiaDauVao.form.qllNgan', { ten: p.qll })}</span>}
+                      </td>
                       <td className="px-3 py-2 text-sm tabular-nums text-muted-foreground">{p.gio_can_mau ?? '—'}</td>
                       <td className="px-3 py-2 text-sm">
                         <TenKyThuat p={p} />
@@ -294,6 +302,17 @@ const TongNgayDetail: React.FC<Props> = ({ dong, dsPhieu, dsPhieuGoc, tenToTruon
                 </tbody>
               </table>
             </div>
+          </GenericSubTableSection>
+        )}
+
+        {mauBuong.length > 0 && (
+          <GenericSubTableSection
+            title={t('danhGiaDauVao.mauBuong.titleTheoMau')}
+            icon={<Scale size={14} className="text-primary" />}
+            count={mauBuong.length}
+            contentMode="raw"
+          >
+            <TomTatMauBuongTable ds={mauBuong} mauTheoId={mauTheoId} />
           </GenericSubTableSection>
         )}
 

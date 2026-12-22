@@ -76,6 +76,36 @@ export function dungSheetXuatChiTiet(input: {
   });
 }
 
+/**
+ * Sheet «Mẫu buồng»: mỗi buồng cân một dòng, cột theo mẫu «Báo cáo nhanh đánh giá đầu vào chuyến» của NSC. Chỉ để
+ * xem — Nhập Excel chỉ đọc sheet «Nhập liệu». Không phiếu nào có mẫu → null (không thêm sheet).
+ */
+export function dungSheetMauBuong(
+  dsPhieu: readonly DgdvPhieuDayDu[],
+  ref: RefXuatChiTiet,
+  tenSheet: string,
+  tieuDe: string[]
+): TemplateSheet | null {
+  const tenMau = (id: string | null) => (id ? (ref.mauTheoId.get(id)?.ten ?? '') : '');
+  const rows: TemplateCell[][] = sapXepPhieu(dsPhieu).flatMap((p) =>
+    p.mau_buong.map((r, i) => [
+      formatYmdToDisplay(p.ngay),
+      p.chuyen,
+      ref.chiNhanh(p.id_chi_nhanh, p.ten_chi_nhanh),
+      p.qll ?? '',
+      i + 1,
+      r.ten_lo ?? '',
+      [tenMau(r.id_mau_1), tenMau(r.id_mau_2)].filter(Boolean).join(' - '),
+      r.so_ky ?? '',
+      r.so_nai ?? '',
+      r.size_dau ?? '',
+      r.size_cuoi ?? '',
+    ])
+  );
+  if (rows.length === 0) return null;
+  return { name: tenSheet, rows: [tieuDe, ...rows], widths: tieuDe.map((c) => Math.max(12, c.length + 2)) };
+}
+
 /** `danh-gia-dau-vao-chi-tiet-2026-10-26` / `…-2026-10-01_2026-10-31`. */
 export function tenFileXuatChiTiet(dsPhieu: readonly Pick<DgdvPhieuDayDu, 'ngay'>[]): string {
   const ngay = dsPhieu.map((p) => p.ngay).sort();

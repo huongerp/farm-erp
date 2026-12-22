@@ -94,6 +94,8 @@ export interface FarmDgdv {
   so_buong_can_mau: number;
   /** Tổng trọng lượng cân mẫu của chuyến (kg). */
   tong_can_nang_mau: number;
+  /** Quản lý lô của chuyến — gõ tay (migration 150). */
+  qll: string | null;
   trang_thai: TrangThaiDgdvPhieu;
   id_nguoi_tao: string | null;
   ten_nguoi_tao?: string | null;
@@ -156,6 +158,22 @@ export interface FarmDgdvDong {
   ly_do_huy: string | null;
 }
 
+/** fp_farm_dgdv_mau_buong — một buồng cân mẫu của chuyến (migration 150); số chưa đo = null. */
+export interface FarmDgdvMauBuong {
+  id: string;
+  id_phieu: string;
+  stt: number;
+  id_lo: string | null;
+  ten_lo: string | null;
+  id_mau_1: string | null;
+  id_mau_2: string | null;
+  so_ky: number | null;
+  /** số nải trên buồng */
+  so_nai: number | null;
+  size_dau: number | null;
+  size_cuoi: number | null;
+}
+
 // ---- Phiếu đầy đủ đã ghép (cho UI) ----------------------------------------------
 
 /** Lô của phiếu kèm tên (join danh mục) + đứt dây + ô lưới (cùng ngày của phiếu). */
@@ -165,10 +183,11 @@ export interface DgdvLoDayDu extends FarmDgdvLo {
   dong: FarmDgdvDong[];
 }
 
-/** Phiếu + cột dây + lô (+ ô). */
+/** Phiếu + cột dây + lô (+ ô) + mẫu buồng cân. */
 export interface DgdvPhieuDayDu extends FarmDgdv {
   cot: FarmDgdvCot[];
   lo: DgdvLoDayDu[];
+  mau_buong: FarmDgdvMauBuong[];
 }
 
 /** Tuần farm: `nam` là năm của Chủ nhật cuối tuần (xem core/tuan.ts). */

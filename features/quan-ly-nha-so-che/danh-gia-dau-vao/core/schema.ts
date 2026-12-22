@@ -2,6 +2,7 @@ import { z } from 'zod';
 import i18n from '../../../../lib/i18n';
 import { soTuanTrongNamFarm } from './tuan';
 import { khoaTen } from './chuan-hoa-ten';
+import { coSoMauBuong, dongThieuSoKy, tongTuMauBuong } from './mau-buong';
 
 const reqMsg = (key: string) => i18n.t(key);
 
@@ -66,6 +67,24 @@ export const dgdvLoFormSchema = z.object({
   ghi_chu: ghiChuTuyChon(2000),
 });
 
+/** Số đo của một buồng; '' / null / 0 (ô NumberInput trống) → null. Trần khớp CHECK migration 150. */
+const soDoTuyChon = (max: number, nguyen = false) => {
+  const so = z.coerce.number({ message: reqMsg('danhGiaDauVao.validation.soKhongAm') }).min(0, reqMsg('danhGiaDauVao.validation.soKhongAm')).max(max);
+  return z.preprocess((v) => (v == null || v === '' || Number(v) === 0 ? null : v), (nguyen ? so.int() : so).nullable());
+};
+
+/** Một buồng cân mẫu; lô là TÊN như bảng lô của phiếu (tra id lúc lưu). */
+export const dgdvMauBuongFormSchema = z.object({
+  id: z.string().optional(),
+  ten_lo: chuTuyChon(200),
+  id_mau_1: idTuyChon,
+  id_mau_2: idTuyChon,
+  so_ky: soDoTuyChon(200),
+  so_nai: soDoTuyChon(30, true),
+  size_dau: soDoTuyChon(99.9),
+  size_cuoi: soDoTuyChon(99.9),
+});
+
 /** Phiếu = 1 chuyến: ngày + chuyến + chi nhánh (năm / tuần farm do DB tự tính từ ngày). */
 export const dgdvFormSchema = z
   .object({
@@ -77,6 +96,8 @@ export const dgdvFormSchema = z
       .max(99, reqMsg('danhGiaDauVao.validation.chuyenKhongHopLe')),
     id_chi_nhanh: idBatBuoc('danhGiaDauVao.validation.branchRequired'),
     ghi_chu: ghiChuTuyChon(8000),
+    /** Quản lý lô — gõ tay. */
+    qll: chuTuyChon(200),
     /** Giờ cân mẫu buồng của chuyến; '' → null. Base là pipe → không gọi `.max()` sau. */
     gio_can_mau: z.preprocess(
       rongThanhNull,
@@ -98,6 +119,7 @@ export const dgdvFormSchema = z
     /** Thứ tự mảng = stt khi lưu. */
     cot: z.array(dgdvCotFormSchema).default([]),
     lo: z.array(dgdvLoFormSchema).default([]),
+    mau_buong: z.array(dgdvMauBuongFormSchema).default([]),
   })
   .superRefine((f, ctx) => {
     const daGap = new Set<string>();
@@ -109,18 +131,31 @@ export const dgdvFormSchema = z
       }
       daGap.add(k);
     });
+    for (const i of dongThieuSoKy(f.mau_buong)) {
+      ctx.addIssue({ code: 'custom', path: ['mau_buong', i, 'so_ky'], message: reqMsg('danhGiaDauVao.validation.thieuSoKy') });
+    }
     // Có kg cân mẫu mà không có buồng → không tính được bình quân; báo ở ô số buồng.
-    if (f.tong_can_nang_mau > 0 && f.so_buong_can_mau === 0) {
+    if (!tongTuMauBuong(f.mau_buong) && f.tong_can_nang_mau > 0 && f.so_buong_can_mau === 0) {
       ctx.addIssue({
         code: 'custom',
         path: ['so_buong_can_mau'],
         message: reqMsg('danhGiaDauVao.validation.buongCanMauRequired'),
       });
     }
+  })
+  // Bỏ dòng mẫu chưa có số; có số ký từng buồng thì tổng của phiếu lấy từ các dòng.
+  .transform((f) => {
+    const tong = tongTuMauBuong(f.mau_buong);
+    return {
+      ...f,
+      mau_buong: f.mau_buong.filter(coSoMauBuong),
+      ...(tong && { so_buong_can_mau: tong.soBuong, tong_can_nang_mau: tong.tongKg }),
+    };
   });
 
 export type DgdvCotFormValues = z.infer<typeof dgdvCotFormSchema>;
 export type DgdvLoFormValues = z.infer<typeof dgdvLoFormSchema>;
+export type DgdvMauBuongFormValues = z.infer<typeof dgdvMauBuongFormSchema>;
 export type DgdvFormValues = z.infer<typeof dgdvFormSchema>;
 
 // ---- Danh mục (dialog Cài đặt) --------------------------------------------------

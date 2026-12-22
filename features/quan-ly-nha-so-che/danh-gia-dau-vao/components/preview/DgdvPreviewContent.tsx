@@ -14,7 +14,9 @@ import { styleTieuDeCot } from '../../utils/mau-day';
 import { tomTatChuyenLuoi } from '../../utils/export-luoi';
 import { nhanTiLeKsc } from '../../utils/export-danh-sach';
 import { dongLoiTuPhieu, tongHopTheoLyDo } from '../../core/nhom-loi';
-import { useLyDoDgdv } from '../../hooks/use-danh-muc-dgdv';
+import { useLyDoDgdv, useMauDay } from '../../hooks/use-danh-muc-dgdv';
+import { nhanCotDay } from '../../core/bang-tinh';
+import { nhanKhoang, tomTatMauBuong } from '../../core/mau-buong';
 
 // ~47 cột (11 màu × 4) trên A4 ngang: tiêu đề phụ nhãn ngắn, ô chữ được ngắt giữa từ (`anywhere` hạ bề rộng tối
 // thiểu) để bảng luôn vừa khổ thay vì tràn mất cột cuối; ô số giữ bề rộng (`break-words` chỉ ngắt khi bị ép).
@@ -182,6 +184,41 @@ const CanMauIn: React.FC<{ luoi: DgdvLuoiNgay }> = ({ luoi }) => {
 };
 
 /**
+ * QLL + mẫu buồng cân của từng chuyến, gom theo màu dây: «Xanh lá: 5 buồng · nải 8–10 (TB 9,2) · size đầu 46–47 …».
+ * Từng buồng xem ở Detail phiếu / sheet «Mẫu buồng» — in hết sẽ tràn khổ giấy.
+ */
+const MauBuongIn: React.FC<{ luoi: DgdvLuoiNgay }> = ({ luoi }) => {
+  const { t } = useTranslation();
+  const { mauTheoId } = useMauDay();
+  if (luoi.mauBuongChuyen.length === 0) return null;
+  const tb = t('danhGiaDauVao.mauBuong.tb');
+  return (
+    <div className="mb-2 text-center text-[0.9em]">
+      {luoi.mauBuongChuyen.map((c) => {
+        const phan = [
+          ...(c.qll ? [t('danhGiaDauVao.form.qllNgan', { ten: c.qll })] : []),
+          ...tomTatMauBuong(c.mau_buong).map((m) => {
+            const mau = m.id_mau_1 ? nhanCotDay({ id_mau_1: m.id_mau_1, id_mau_2: m.id_mau_2, xe_doi: false }, mauTheoId, '') : t('danhGiaDauVao.mauBuong.khongMau');
+            const so = [
+              ...(m.soNai ? [t('danhGiaDauVao.mauBuong.inNai', { so: nhanKhoang(m.soNai, formatNumberVN, tb) })] : []),
+              ...(m.sizeDau ? [t('danhGiaDauVao.mauBuong.inSizeDau', { so: nhanKhoang(m.sizeDau, formatNumberVN, tb) })] : []),
+              ...(m.sizeCuoi ? [t('danhGiaDauVao.mauBuong.inSizeCuoi', { so: nhanKhoang(m.sizeCuoi, formatNumberVN, tb) })] : []),
+            ];
+            return `${mau}: ${[t('danhGiaDauVao.mauBuong.inSoBuong', { so: m.soBuong }), ...so].join(' · ')}`;
+          }),
+        ];
+        return (
+          <p key={c.chuyen} className="m-0">
+            {luoi.chuyen === 0 && <span className="font-semibold">{t('danhGiaDauVao.detail.tieuDeChuyen', { chuyen: c.chuyen })} — </span>}
+            {phan.join(' | ')}
+          </p>
+        );
+      })}
+    </div>
+  );
+};
+
+/**
  * Tổng số buồng theo từng lý do dưới lưới: «Đánh giá: Rệp sáp 7 · 6 nải 4» và «Lý do huỷ: Thiếu size 1».
  * Cùng luật đếm tab «Tỷ lệ lỗi» (ô ghép nhiều lỗi tính đủ cho mỗi lỗi; ô Đánh giá đếm cả buồng huỷ của dòng).
  */
@@ -283,6 +320,7 @@ const DgdvPreviewContent: React.FC<{ dsKhoi: DgdvKhoiNgay[]; chuyen?: number }> 
               </p>
               {tomTat && <p className="text-center m-0 mb-2">{tomTat}</p>}
               <CanMauIn luoi={luoi} />
+              <MauBuongIn luoi={luoi} />
               <LuoiIn luoi={luoi} />
               <TongLyDoIn luoi={luoi} />
               <GhiChuIn luoi={luoi} />

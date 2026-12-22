@@ -21,13 +21,14 @@ import type {
   FarmDgdvCot,
   FarmDgdvDong,
   FarmDgdvLoNgay,
+  FarmDgdvMauBuong,
   TrangThaiDgdvPhieu,
   TuanFarm,
   VarMauDay,
 } from './types';
 import { TRANG_THAI_DGDV } from './types';
 import { cacNgayTrongKhoang, soSanhTuan } from './tuan';
-import { gonTen, khoaTen } from './chuan-hoa-ten';
+import { gonTen, khoaTen, tenKhongTrung } from './chuan-hoa-ten';
 import { sangSlDat } from './chi-tiet-dong';
 
 // ---- Tổng theo ô / lô / phiếu / ngày ---------------------------------------------
@@ -228,6 +229,22 @@ export interface DgdvPhieuTongNgay extends DgdvPhieuDayDu {
   ghi_chu_chuyen: DgdvGhiChuChuyen[];
   /** cân mẫu buồng từng chuyến (bỏ chuyến chưa cân), theo số chuyến */
   can_mau_chuyen: DgdvCanMauChuyen[];
+  /** QLL + mẫu từng buồng của mỗi chuyến (bỏ chuyến không có gì), theo số chuyến */
+  mau_buong_chuyen: DgdvMauBuongChuyen[];
+}
+
+/** QLL + mẫu từng buồng của một chuyến (in trên phiếu). */
+export interface DgdvMauBuongChuyen {
+  chuyen: number;
+  qll: string | null;
+  mau_buong: FarmDgdvMauBuong[];
+}
+
+function mauBuongTheoChuyen(ds: Pick<DgdvPhieuDayDu, 'chuyen' | 'qll' | 'mau_buong'>[]): DgdvMauBuongChuyen[] {
+  return ds.flatMap((p) => {
+    const qll = gonTen(p.qll);
+    return qll || p.mau_buong.length > 0 ? [{ chuyen: p.chuyen, qll, mau_buong: p.mau_buong }] : [];
+  });
 }
 
 /** Cân mẫu buồng của một chuyến (in trên phiếu). */
@@ -353,6 +370,7 @@ function congMotNgay(dsGoc: DgdvPhieuDayDu[]): DgdvPhieuTongNgay {
     gio_can_mau: null,
     so_buong_can_mau: ds.reduce((s, p) => s + (p.so_buong_can_mau || 0), 0),
     tong_can_nang_mau: ds.reduce((s, p) => s + (p.tong_can_nang_mau || 0), 0),
+    qll: tenKhongTrung(ds.map((p) => p.qll)).join(', ') || null,
     trang_thai: tatCaKhoa ? TRANG_THAI_DGDV.KHOA : TRANG_THAI_DGDV.MO,
     id_nguoi_tao: null,
     ten_nguoi_tao: null,
@@ -360,11 +378,13 @@ function congMotNgay(dsGoc: DgdvPhieuDayDu[]): DgdvPhieuTongNgay {
     tg_cap_nhat: ds.reduce((m, p) => (p.tg_cap_nhat > m ? p.tg_cap_nhat : m), dau.tg_cap_nhat),
     cot: [...cotTheoKhoa.values()],
     lo: [...loTheoIdLo.values()],
+    mau_buong: ds.flatMap((p) => p.mau_buong),
     ids_phieu: ds.map((p) => p.id),
     so_chuyen: ds.length,
     ds_chuyen: ds.map((p) => ({ id_phieu: p.id, chuyen: p.chuyen, ...tongPhieu(p) })),
     ghi_chu_chuyen: ghiChuTheoChuyen(ds),
     can_mau_chuyen: canMauTheoChuyen(ds),
+    mau_buong_chuyen: mauBuongTheoChuyen(ds),
   };
 }
 
@@ -415,6 +435,8 @@ export interface DgdvLuoiNgay extends DgdvTongNgay, DgdvSoTheoCot {
   ghiChuChuyen: DgdvGhiChuChuyen[];
   /** cân mẫu buồng từng chuyến (bỏ chuyến chưa cân), theo số chuyến — in đầu phiếu */
   canMauChuyen: DgdvCanMauChuyen[];
+  /** QLL + mẫu từng buồng của mỗi chuyến — in đầu phiếu */
+  mauBuongChuyen: DgdvMauBuongChuyen[];
   id_chi_nhanh: string;
   ten_chi_nhanh: string | null;
   nam: number;
@@ -520,6 +542,7 @@ export function dungLuoiNgay(
     dsChuyen: 'ds_chuyen' in phieu ? phieu.ds_chuyen : [{ id_phieu: phieu.id, chuyen: phieu.chuyen, ...tong }],
     ghiChuChuyen: 'ghi_chu_chuyen' in phieu ? phieu.ghi_chu_chuyen : ghiChuTheoChuyen([phieu]),
     canMauChuyen: 'can_mau_chuyen' in phieu ? phieu.can_mau_chuyen : canMauTheoChuyen([phieu]),
+    mauBuongChuyen: 'mau_buong_chuyen' in phieu ? phieu.mau_buong_chuyen : mauBuongTheoChuyen([phieu]),
     id_chi_nhanh: phieu.id_chi_nhanh,
     ten_chi_nhanh: phieu.ten_chi_nhanh ?? null,
     nam: phieu.nam,
@@ -584,7 +607,9 @@ export function dungPhieuSaoChep(
     chuyen: dich.chuyen,
     id_chi_nhanh: phieu.id_chi_nhanh,
     ghi_chu: null,
-    // Cân mẫu buồng là số của đúng chuyến đó — không chép sang chuyến mới (migration 091).
+    // Cân mẫu buồng, QLL là của đúng chuyến đó — không chép sang chuyến mới (migration 091, 150).
+    qll: null,
+    mau_buong: [],
     gio_can_mau: null,
     so_buong_can_mau: 0,
     tong_can_nang_mau: 0,

@@ -43,6 +43,8 @@ const phieu = (p: Partial<DgdvPhieuDayDu>): DgdvPhieuDayDu => ({
   gio_can_mau: null,
   so_buong_can_mau: 0,
   tong_can_nang_mau: 0,
+  qll: null,
+  mau_buong: [],
   trang_thai: 'mo',
   id_nguoi_tao: null,
   tg_tao: '',

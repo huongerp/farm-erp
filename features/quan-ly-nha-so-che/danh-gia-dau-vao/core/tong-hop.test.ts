@@ -232,6 +232,8 @@ function phieu(id: string, ngay: string, cn: string, chuyen: number, lo: [string
     gio_can_mau: null,
     so_buong_can_mau: 0,
     tong_can_nang_mau: 0,
+    qll: null,
+    mau_buong: [],
     trang_thai: khoa ? 'khoa' : 'mo',
     id_nguoi_tao: null,
     tg_tao: '',

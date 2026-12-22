@@ -7,7 +7,7 @@ import type { DgdvPhieuDayDu } from '../core/types';
 import { DGDV_XUAT_CHI_TIET_TOI_DA, type DgdvListServerQuery } from '../services/danh-gia-dau-vao-list-query';
 import { fetchAllDgdvForListQueryDb } from '../services/danh-gia-dau-vao-db.service';
 import { getDgdvDayDuTheoIds } from '../services/danh-gia-dau-vao-service';
-import { dungDongXuatChiTiet, dungSheetXuatChiTiet, taiXlsxChiTiet, tenFileXuatChiTiet } from '../utils/export-chi-tiet';
+import { dungDongXuatChiTiet, dungSheetMauBuong, dungSheetXuatChiTiet, taiXlsxChiTiet, tenFileXuatChiTiet } from '../utils/export-chi-tiet';
 import { useDgdvMauImport } from './use-dgdv-import';
 import { useMauDay } from './use-danh-muc-dgdv';
 
@@ -26,11 +26,22 @@ export function useDgdvXuatChiTiet() {
 
   const ghiFile = useCallback(
     async (dsPhieu: DgdvPhieuDayDu[]) => {
-      const dong = dungDongXuatChiTiet(dsPhieu, {
-        chiNhanh: (id, ten) => maTheoId.get(id) ?? ten ?? id,
-        mauTheoId,
-      });
-      if (dong.length === 0) {
+      const ref = { chiNhanh: (id: string, ten: string | null | undefined) => maTheoId.get(id) ?? ten ?? id, mauTheoId };
+      const dong = dungDongXuatChiTiet(dsPhieu, ref);
+      const sheetMau = dungSheetMauBuong(dsPhieu, ref, t('danhGiaDauVao.mauBuong.sheet'), [
+        t('danhGiaDauVao.form.ngay'),
+        t('danhGiaDauVao.form.chuyen'),
+        t('danhGiaDauVao.form.branch'),
+        t('danhGiaDauVao.form.qll'),
+        t('danhGiaDauVao.mauBuong.buong'),
+        t('danhGiaDauVao.form.lo'),
+        t('danhGiaDauVao.mauBuong.mauDay'),
+        t('danhGiaDauVao.mauBuong.soKy'),
+        t('danhGiaDauVao.mauBuong.soNai'),
+        t('danhGiaDauVao.mauBuong.sizeDau'),
+        t('danhGiaDauVao.mauBuong.sizeCuoi'),
+      ]);
+      if (dong.length === 0 && !sheetMau) {
         toast.warning(t('danhGiaDauVao.xuat.khongCoDong'));
         return;
       }
@@ -51,6 +62,7 @@ export function useDgdvXuatChiTiet() {
           notes: [t('danhGiaDauVao.xuat.ghiChuNhapLai'), ...guideNotes],
         },
       });
+      if (sheetMau) sheets.push(sheetMau);
       await taiXlsxChiTiet(sheets, tenFileXuatChiTiet(dsPhieu));
       toast.success(t('danhGiaDauVao.xuat.daXuat', { dong: dong.length, phieu: dsPhieu.length }));
     },
