@@ -1,6 +1,6 @@
 /**
  * Kế hoạch nhân sự sơ chế theo ngày — DB fp_farm_ke_hoach_nhan_su_so_che (phần nhập tay)
- * + đọc nguồn tự động: kế hoạch ngày của Thu hoạch tuần, Báo cáo sơ chế cùng ngày.
+ * + đọc nguồn tự động: kế hoạch ngày của Thu hoạch tuần, Báo cáo sơ chế và Báo cáo nhân công cùng ngày.
  */
 import { db, fetchAllRows, throwDbError } from '../../../../lib/db';
 import i18n from '../../../../lib/i18n';
@@ -8,12 +8,15 @@ import {
   chuanHoaGhiChuNhap,
   chuanHoaSoNhanSu,
   gopDuThuNgay,
+  gopNsThucTeNgay,
   tachSoLieuBcscTheoChiNhanh,
   tuanIsoCuaNgay,
   type BcscNgayNguon,
   type DongDuThuNgay,
   type DongKeHoachTuan,
   type KeHoachNhanSuNhap,
+  type NsThucTeNgay,
+  type PhieuCongNgay,
   type SoLieuBcscTheoChiNhanh,
 } from '../core/ke-hoach-nhan-su';
 import { parseIdToInt8 } from '../core/utils';
@@ -21,6 +24,7 @@ import { parseIdToInt8 } from '../core/utils';
 const TABLE_NHAP = 'fp_farm_ke_hoach_nhan_su_so_che';
 const TABLE_THU_HOACH = 'fp_farm_thu_hoach';
 const TABLE_BCSC = 'fp_farm_bao_cao_so_che';
+const TABLE_BCNC = 'fp_farm_bao_cao_nhan_cong';
 
 const COT_NHAP =
   'id,id_chi_nhanh,ten_chi_nhanh,tong_nhan_su,ns_dk_lam_viec,ns_dam_bao_so_che,ns_kho,ns_can_bo_sung,ns_du,tang_cuong_nsc,tang_cuong_lo,ghi_chu,' +
@@ -111,6 +115,19 @@ export async function getBcscSoLieuNgayDb(ngay: string): Promise<SoLieuBcscTheoC
       .range(from, to)
   );
   return tachSoLieuBcscTheoChiNhanh(rows);
+}
+
+/** Nhân sự thực tế đi làm (Công QĐ) theo chi nhánh từ Báo cáo nhân công cùng ngày. */
+export async function getNsThucTeNgayDb(ngay: string): Promise<NsThucTeNgay[]> {
+  const rows = await fetchAllRows<PhieuCongNgay>((from, to) =>
+    db
+      .from(TABLE_BCNC)
+      .select('id_chi_nhanh,chi_tiet:fp_farm_bao_cao_nhan_cong_ct(loai_chuyen,sl_cong_ngay,sl_cong_nua)')
+      .eq('ngay', ngay)
+      .order('id', { ascending: true })
+      .range(from, to)
+  );
+  return gopNsThucTeNgay(rows);
 }
 
 /** Ghi (thêm hoặc đè) các dòng nhập tay đã thay đổi theo khoá (ngày, chi nhánh). */

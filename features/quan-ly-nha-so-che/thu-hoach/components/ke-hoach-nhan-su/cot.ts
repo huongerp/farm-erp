@@ -2,7 +2,7 @@ import type { KeHoachNhanSuTruongSo } from '../../core/ke-hoach-nhan-su';
 
 export const WIDTHS_TABLE_KEY = 'thu-hoach.ke-hoach-nhan-su.v2';
 
-type CotNguon = 'ton_dau_ngay' | 'du_thu' | 'sl_thu_thuc_te' | 'chenh_lech_th' | 'nang_suat_sc';
+type CotNguon = 'ton_dau_ngay' | 'du_thu' | 'sl_thu_thuc_te' | 'chenh_lech_th' | 'ns_thuc_te' | 'nang_suat_sc';
 
 export type CotKeHoach = { labelKey: string; rong: number; min: number; max: number } & (
   | { id: 'nha_so_che' | 'trang_thai' | 'ghi_chu'; loai: 'rieng' }
@@ -21,6 +21,7 @@ export const COT_KE_HOACH: CotKeHoach[] = [
   { id: 'du_thu', loai: 'nguon', labelKey: `${L}duThu`, rong: 84, min: 72, max: 160 },
   { id: 'sl_thu_thuc_te', loai: 'nguon', labelKey: `${L}slThuThucTe`, rong: 92, min: 76, max: 160 },
   { id: 'chenh_lech_th', loai: 'nguon', labelKey: `${L}chenhLechTh`, rong: 92, min: 76, max: 160 },
+  { id: 'ns_thuc_te', loai: 'nguon', labelKey: `${L}nsThucTe`, rong: 96, min: 76, max: 180 },
   { id: 'ns_dk_lam_viec', loai: 'nhap', labelKey: `${L}nsDkLamViec`, rong: 96, min: 76, max: 180 },
   { id: 'ns_dam_bao_so_che', loai: 'nhap', labelKey: `${L}nsDamBaoSoChe`, rong: 108, min: 84, max: 220 },
   { id: 'ns_kho', loai: 'nhap', labelKey: `${L}nsKho`, rong: 84, min: 72, max: 180 },

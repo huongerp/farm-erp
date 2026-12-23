@@ -1,6 +1,7 @@
 import type { KeHoachDayKey, ThuHoachDaySuffix } from './types';
 import { THU_HOACH_DAY_SUFFIXES } from './types';
 import { TRANG_THAI } from '../../../../lib/constants';
+import { sumTongCongQuyDoiPhieu, type FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
 
 const MOT_NGAY = 86_400_000;
 
@@ -144,6 +145,15 @@ export interface SoLieuBcscTheoChiNhanh {
   nang_suat_sc: number | null;
 }
 
+/** Phiếu Báo cáo nhân công rút gọn, đủ để tính Công QĐ. */
+export type PhieuCongNgay = Pick<FarmBaoCaoNhanCong, 'id_chi_nhanh' | 'chi_tiet'>;
+
+/** Nhân sự thực tế đi làm của một nhà sơ chế trong ngày = Công QĐ trên Báo cáo nhân công. */
+export interface NsThucTeNgay {
+  id_chi_nhanh: string;
+  ns_thuc_te: number;
+}
+
 export interface KeHoachNhanSuDong extends DauVetNhap {
   id_chi_nhanh: string;
   ten_nha_so_che: string;
@@ -155,6 +165,8 @@ export interface KeHoachNhanSuDong extends DauVetNhap {
   sl_thu_thuc_te: number | null;
   /** Chênh lệch TH = SL thu thực tế − Dự thu. */
   chenh_lech_th: number | null;
+  /** NS thực tế đi làm — Công QĐ trên Báo cáo nhân công cùng ngày; chưa có phiếu → null. */
+  ns_thuc_te: number | null;
   /** Năng suất sơ chế thực tế trên Báo cáo sơ chế (thùng / giờ công). */
   nang_suat_sc: number | null;
   tong_nhan_su: number;
@@ -173,6 +185,7 @@ export interface KeHoachNhanSuTong {
   du_thu: number | null;
   sl_thu_thuc_te: number | null;
   chenh_lech_th: number | null;
+  ns_thuc_te: number | null;
   tong_nhan_su: number;
   ns_dk_lam_viec: number;
   ns_dam_bao_so_che: number;
@@ -260,6 +273,17 @@ export function tachSoLieuBcscTheoChiNhanh(rows: readonly BcscNgayNguon[]): SoLi
   return [...map.values()];
 }
 
+/** Công QĐ theo chi nhánh, đúng số in trên phiếu Báo cáo nhân công (nửa ngày = 0,5; bỏ ngoại lệ). */
+export function gopNsThucTeNgay(phieu: readonly PhieuCongNgay[]): NsThucTeNgay[] {
+  const map = new Map<string, number>();
+  for (const p of phieu) {
+    if (p.id_chi_nhanh == null || p.id_chi_nhanh === '') continue;
+    const id = String(p.id_chi_nhanh);
+    map.set(id, (map.get(id) ?? 0) + sumTongCongQuyDoiPhieu(p as FarmBaoCaoNhanCong));
+  }
+  return [...map].map(([id_chi_nhanh, ns_thuc_te]) => ({ id_chi_nhanh, ns_thuc_te }));
+}
+
 export function chuanHoaSoNhanSu(v: unknown): number {
   const n = Number(v);
   return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
@@ -274,10 +298,12 @@ export function dungBangKeHoachNhanSu(
   nhaSoChe: readonly NhaSoCheNguon[],
   duThu: readonly DongDuThuNgay[],
   bcsc: readonly SoLieuBcscTheoChiNhanh[],
-  nhap: readonly KeHoachNhanSuNhap[]
+  nhap: readonly KeHoachNhanSuNhap[],
+  nsThucTe: readonly NsThucTeNgay[]
 ): KeHoachNhanSuDong[] {
   const duThuMap = new Map(duThu.map((r) => [r.id_chi_nhanh, r.du_thu]));
   const bcscMap = new Map(bcsc.map((r) => [r.id_chi_nhanh, r]));
+  const nsThucTeMap = new Map(nsThucTe.map((r) => [r.id_chi_nhanh, r.ns_thuc_te]));
   const nhapMap = new Map(nhap.map((r) => [r.id_chi_nhanh, r]));
 
   return nhaSoChe.map((nsc) => {
@@ -293,6 +319,7 @@ export function dungBangKeHoachNhanSu(
       du_thu: dt,
       sl_thu_thuc_te: tt,
       chenh_lech_th: dt != null && tt != null ? tt - dt : null,
+      ns_thuc_te: nsThucTeMap.get(id) ?? null,
       nang_suat_sc: bc?.nang_suat_sc ?? null,
       tong_nhan_su: chuanHoaSoNhanSu(n?.tong_nhan_su),
       ns_dk_lam_viec: chuanHoaSoNhanSu(n?.ns_dk_lam_viec),
@@ -323,6 +350,7 @@ export function tinhTongKeHoachNhanSu(rows: readonly KeHoachNhanSuDong[]): KeHoa
     du_thu: congCoTheGiaTri(rows.map((r) => r.du_thu)),
     sl_thu_thuc_te: congCoTheGiaTri(rows.map((r) => r.sl_thu_thuc_te)),
     chenh_lech_th: congCoTheGiaTri(rows.map((r) => r.chenh_lech_th)),
+    ns_thuc_te: congCoTheGiaTri(rows.map((r) => r.ns_thuc_te)),
     tong_nhan_su: cong('tong_nhan_su'),
     ns_dk_lam_viec: cong('ns_dk_lam_viec'),
     ns_dam_bao_so_che: cong('ns_dam_bao_so_che'),

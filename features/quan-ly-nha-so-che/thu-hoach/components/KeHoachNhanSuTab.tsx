@@ -85,7 +85,7 @@ const KeHoachNhanSuTab: React.FC = () => {
   const [nhap, setNhap] = useState<{ ngay: string; ban: BanNhap }>({ ngay, ban: NHAP_RONG });
   const ban = nhap.ngay === ngay ? nhap.ban : NHAP_RONG;
   const daLuu = useMemo(
-    () => (data ? dungBangKeHoachNhanSu(nhaSoChe, data.duThu, data.bcsc, data.nhap) : []),
+    () => (data ? dungBangKeHoachNhanSu(nhaSoChe, data.duThu, data.bcsc, data.nhap, data.nsThucTe) : []),
     [data, nhaSoChe]
   );
   const tatCaDong = useMemo(() => ghepBanNhap(daLuu, ban), [daLuu, ban]);

@@ -8,6 +8,7 @@ import {
   getBcscSoLieuNgayDb,
   getDuThuNgayDb,
   getKeHoachNhanSuNhapNgayDb,
+  getNsThucTeNgayDb,
   luuKeHoachNhanSuNhapDb,
   moChotKeHoachNhanSuDb,
 } from '../services/ke-hoach-nhan-su-db.service';
@@ -38,17 +39,18 @@ export function useKeHoachNhanSuViewScope() {
 
 export const QUERY_KEY_KE_HOACH_NHAN_SU = [...QUERY_KEY_THU_HOACH, 'keHoachNhanSu'] as const;
 
-/** Một ngày: phần nhập tay + nguồn tự động (Thu hoạch tuần, Báo cáo sơ chế). */
+/** Một ngày: phần nhập tay + nguồn tự động (Thu hoạch tuần, Báo cáo sơ chế, Báo cáo nhân công). */
 export function useKeHoachNhanSuNgay(ngay: string, enabled = true) {
   return useQuery({
     queryKey: [...QUERY_KEY_KE_HOACH_NHAN_SU, 'ngay', ngay],
     queryFn: async () => {
-      const [nhap, duThu, bcsc] = await Promise.all([
+      const [nhap, duThu, bcsc, nsThucTe] = await Promise.all([
         getKeHoachNhanSuNhapNgayDb(ngay),
         getDuThuNgayDb(ngay),
         getBcscSoLieuNgayDb(ngay),
+        getNsThucTeNgayDb(ngay),
       ]);
-      return { nhap, duThu, bcsc };
+      return { nhap, duThu, bcsc, nsThucTe };
     },
     enabled: enabled && !!ngay,
     staleTime: 1000 * 30,

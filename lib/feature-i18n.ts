@@ -240,7 +240,7 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'tang-ca': ['bao-cao-nhan-cong', 'bao-cao-so-che', 'danh-gia-dau-vao'],
   'ton-kho': ['bao-cao-nhap-xuat-ton', 'phieu-kho'],
   'thong-ke-quy': ['thu-chi-quy'],
-  'thu-hoach': ['danh-gia-dau-vao'],
+  'thu-hoach': ['bao-cao-nhan-cong', 'danh-gia-dau-vao'],
   'thu-chi-quy': ['thiet-lap-quy'],
   'kiem-ke-kho-phan-thuoc': ['hang-hoa-phan-thuoc', 'phieu-kho-phan-thuoc', 'ton-kho-phan-thuoc'],
   'ton-kho-phan-thuoc': ['hang-hoa-phan-thuoc', 'phieu-kho', 'phieu-kho-phan-thuoc', 'ton-kho'],

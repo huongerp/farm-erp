@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 22/12/2026
+Cập nhật lần cuối: 23/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -48,6 +48,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Thu hoạch 07/12/2026: ô «Tháng» + «Dự thu tháng» trong form kế hoạch tuần (dùng chung cho mọi tuần của tháng/farm); thống kê «Theo tháng» KH = dự thu tháng, CL = KH − TT. 14/12/2026: thêm ô «Huỷ ngoài đồng tháng», CL tháng = DT − Huỷ − TT, dòng % lệch (tháng ÷ DT, thứ/tuần ÷ KH) trên màn / bản in / Excel | ✅ migration 129 đã chạy 07/12/2026, migration 142 đã chạy 14/12/2026; chưa soát giao diện |
 | Thu hoạch 19/12/2026: tab «Kế hoạch nhân sự» — bảng nhu cầu nhân sự sơ chế theo ngày (tồn đầu ngày, dự thu, SL thu thực tế, chênh lệch, năng suất SC tự lấy/tính từ Thu hoạch + Báo cáo sơ chế; 6 cột nhân sự + ghi chú nhập tay lưu theo ngày × nhà sơ chế, tổng cộng, phạm vi chi nhánh); chọn farm hiển thị + CRUD farm kèm cờ «Có sơ chế» (migration 145) | 🔨 code xong, migration 144–145 đã chạy 19/12/2026; chờ deploy + khách thử |
 | Kế hoạch nhân sự 22/12/2026: farm tự nhập theo chi nhánh, chốt / mở chốt từng farm, quyền riêng khỏi Thu hoạch; toolbar chuẩn hệ thống, thẻ trên điện thoại, nhãn «NS đảm bảo sơ chế» | 🔨 code xong; migration 158 đã chạy 22/12/2026; chờ deploy + khách thử |
+| Kế hoạch nhân sự 23/12/2026: cột «NS thực tế đi làm» tự lấy Công QĐ của Báo cáo nhân công cùng ngày | 🔨 code xong; chờ deploy |
 | Báo cáo sơ chế: hệ số quy đổi cho từng phẩm cấp / loại thùng (Tổng quy đổi = số thùng × hệ số, hệ số gõ một lần rồi bấm chọn, phiếu mới tự điền theo phẩm cấp) | ✅ xong (migration 086 đã chạy 20/11/2026) |
 | Báo cáo nhân công: dòng II đổi tên «QL, nhóm trưởng» (vẫn cộng vào IV), dòng V thành «Công định biên không sản xuất, chuyền kho» | ✅ xong 22/11/2026 (chỉ đổi nhãn) |
 | Báo cáo nhân công dùng chung Danh sách nhân viên: tên / trạng thái lấy từ `fp_var_nhan_vien`, bảng `fp_var_nhan_vien_so_che` còn là thiết lập vị trí / nhóm / chuyền theo chi nhánh; nhân viên có thể không có email / SĐT (không tài khoản đăng nhập); nhập Excel chỉ nhận tên có trong danh sách | ✅ xong 23/11/2026 (migration 099 đã chạy: +172 nhân viên, 301 thiết lập đã gắn) |

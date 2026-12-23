@@ -6,6 +6,7 @@ import {
   dungBangKeHoachNhanSu,
   ghepBanNhap,
   gopDuThuNgay,
+  gopNsThucTeNgay,
   locDongNhapThayDoi,
   locNhaSoChe,
   docFarmAn,
@@ -17,6 +18,7 @@ import {
   type DongKeHoachTuan,
   type KeHoachNhanSuDong,
   type KeHoachNhanSuNhap,
+  type PhieuCongNgay,
 } from './ke-hoach-nhan-su';
 
 describe('tuanIsoCuaNgay', () => {
@@ -129,6 +131,27 @@ const nhapGoc = (over: Partial<KeHoachNhanSuNhap> = {}): KeHoachNhanSuNhap => ({
   ...over,
 });
 
+describe('gopNsThucTeNgay', () => {
+  it('lấy Công QĐ: nửa ngày = 0,5, bỏ ngoại lệ; phiếu trống ra 0, thiếu chi nhánh thì bỏ', () => {
+    const phieu = [
+      {
+        id_chi_nhanh: '10',
+        chi_tiet: [
+          { loai_chuyen: 'XAN_NAI', sl_cong_ngay: 5, sl_cong_nua: 3 },
+          { loai_chuyen: 'CONG_TANG_CUONG', sl_cong_ngay: 4, sl_cong_nua: 0 },
+          { loai_chuyen: 'NGOAI_LE', sl_cong_ngay: 9, sl_cong_nua: 0 },
+        ],
+      },
+      { id_chi_nhanh: '11', chi_tiet: [] },
+      { id_chi_nhanh: null, chi_tiet: [{ loai_chuyen: 'XAN_NAI', sl_cong_ngay: 3 }] },
+    ] as unknown as PhieuCongNgay[];
+    expect(gopNsThucTeNgay(phieu)).toEqual([
+      { id_chi_nhanh: '10', ns_thuc_te: 10.5 },
+      { id_chi_nhanh: '11', ns_thuc_te: 0 },
+    ]);
+  });
+});
+
 describe('dựng bảng + tổng cộng', () => {
   it('chép đúng cột nguồn, tự tính chênh lệch và để trống khi thiếu một nguồn', () => {
     const rows = dungBangKeHoachNhanSu(
@@ -155,7 +178,11 @@ describe('dựng bảng + tổng cộng', () => {
           nang_suat_sc: 3,
         },
       ],
-      [nhapGoc()]
+      [nhapGoc()],
+      [
+        { id_chi_nhanh: '1', ns_thuc_te: 21 },
+        { id_chi_nhanh: '2', ns_thuc_te: 15 },
+      ]
     );
     expect(rows[0]).toMatchObject({
       ten_nha_so_che: 'NSC FP1',
@@ -163,6 +190,7 @@ describe('dựng bảng + tổng cộng', () => {
       sl_thu_thuc_te: 343,
       chenh_lech_th: -57,
       nang_suat_sc: 3.2,
+      ns_thuc_te: 21,
       tong_nhan_su: 25,
       ns_dk_lam_viec: 21,
       ns_kho: 3,
@@ -176,13 +204,14 @@ describe('dựng bảng + tổng cộng', () => {
       ns_dk_lam_viec: 0,
       ns_kho: 0,
     });
-    expect(rows[2]).toMatchObject({ du_thu: null, ton_dau_ngay: null, chenh_lech_th: null });
+    expect(rows[2]).toMatchObject({ du_thu: null, ton_dau_ngay: null, chenh_lech_th: null, ns_thuc_te: null });
 
     expect(tinhTongKeHoachNhanSu(rows)).toEqual({
       ton_dau_ngay: 0,
       du_thu: 550,
       sl_thu_thuc_te: 343,
       chenh_lech_th: -57,
+      ns_thuc_te: 36,
       tong_nhan_su: 25,
       ns_dk_lam_viec: 21,
       ns_dam_bao_so_che: 22,
@@ -195,7 +224,7 @@ describe('dựng bảng + tổng cộng', () => {
   });
 
   it('tổng cột nguồn là null khi mọi dòng đều chưa có số', () => {
-    const rows = dungBangKeHoachNhanSu([{ id: '7', ten: 'NSC FP7' }], [], [], []);
+    const rows = dungBangKeHoachNhanSu([{ id: '7', ten: 'NSC FP7' }], [], [], [], []);
     const tong = tinhTongKeHoachNhanSu(rows);
     expect(tong.du_thu).toBeNull();
     expect(tong.ton_dau_ngay).toBeNull();
@@ -211,6 +240,7 @@ describe('locDongNhapThayDoi', () => {
     du_thu: 400,
     sl_thu_thuc_te: 343,
     chenh_lech_th: -57,
+    ns_thuc_te: 21,
     nang_suat_sc: 3.2,
     tong_nhan_su: 25,
     ns_dk_lam_viec: 21,
@@ -289,7 +319,7 @@ describe('locDongNhapThayDoi', () => {
 
 describe('bản nháp + chốt', () => {
   const bang = (over: Partial<KeHoachNhanSuNhap> = {}) =>
-    dungBangKeHoachNhanSu([{ id: '1', ten: 'NSC FP1' }], [], [], [{ ...nhapGoc(), tg_nhap: 't1', ...over }]);
+    dungBangKeHoachNhanSu([{ id: '1', ten: 'NSC FP1' }], [], [], [{ ...nhapGoc(), tg_nhap: 't1', ...over }], []);
 
   it('giữ ô đang sửa, ô khác lấy số mới farm vừa nhập', () => {
     const ban = suaBanNhap({}, bang()[0], { ns_du: 4 });

@@ -7,7 +7,7 @@ import { NhanTrangThai, NutChotDong, OGhiChu, OSo, mauChenhLech, soTuDong, type 
 
 const nhan = 'text-caption text-muted-foreground';
 
-/** Điện thoại: mỗi nhà sơ chế một thẻ, ô nhập hai cột — khỏi vuốt ngang bảng 16 cột. */
+/** Điện thoại: mỗi nhà sơ chế một thẻ, ô nhập hai cột — khỏi vuốt ngang bảng 17 cột. */
 const TheKeHoachMobile: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...chot }) => {
   const { t } = useTranslation();
   const tong = useMemo(() => tinhTongKeHoachNhanSu(dong), [dong]);
