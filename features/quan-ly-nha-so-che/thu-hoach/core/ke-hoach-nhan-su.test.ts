@@ -121,6 +121,7 @@ const nhapGoc = (over: Partial<KeHoachNhanSuNhap> = {}): KeHoachNhanSuNhap => ({
   ten_chi_nhanh: 'NSC FP1',
   tong_nhan_su: 25,
   ns_dk_lam_viec: 21,
+  ns_ky_vong_sc: 18,
   ns_dam_bao_so_che: 22,
   ns_kho: 3,
   ns_can_bo_sung: 1,
@@ -193,6 +194,7 @@ describe('dựng bảng + tổng cộng', () => {
       ns_thuc_te: 21,
       tong_nhan_su: 25,
       ns_dk_lam_viec: 21,
+      ns_ky_vong_sc: 18,
       ns_kho: 3,
       ghi_chu: '1 ns fp5',
     });
@@ -202,6 +204,7 @@ describe('dựng bảng + tổng cộng', () => {
       chenh_lech_th: null,
       nang_suat_sc: 3,
       ns_dk_lam_viec: 0,
+      ns_ky_vong_sc: 0,
       ns_kho: 0,
     });
     expect(rows[2]).toMatchObject({ du_thu: null, ton_dau_ngay: null, chenh_lech_th: null, ns_thuc_te: null });
@@ -214,6 +217,7 @@ describe('dựng bảng + tổng cộng', () => {
       ns_thuc_te: 36,
       tong_nhan_su: 25,
       ns_dk_lam_viec: 21,
+      ns_ky_vong_sc: 18,
       ns_dam_bao_so_che: 22,
       ns_kho: 3,
       ns_can_bo_sung: 1,
@@ -244,6 +248,7 @@ describe('locDongNhapThayDoi', () => {
     nang_suat_sc: 3.2,
     tong_nhan_su: 25,
     ns_dk_lam_viec: 21,
+    ns_ky_vong_sc: 18,
     ns_dam_bao_so_che: 22,
     ns_kho: 3,
     ns_can_bo_sung: 1,
@@ -265,6 +270,7 @@ describe('locDongNhapThayDoi', () => {
         ten_nha_so_che: 'NSC FP2',
         tong_nhan_su: 0,
         ns_dk_lam_viec: 0,
+        ns_ky_vong_sc: 0,
         ns_dam_bao_so_che: 0,
         ns_kho: 0,
         ns_can_bo_sung: 0,
@@ -286,6 +292,10 @@ describe('locDongNhapThayDoi', () => {
     expect(locDongNhapThayDoi([dong({ tong_nhan_su: 30 })], [nhapGoc()])).toEqual([
       { ...nhapGoc(), tong_nhan_su: 30 },
     ]);
+
+    expect(locDongNhapThayDoi([dong({ ns_ky_vong_sc: 20 })], [nhapGoc()])).toEqual([
+      { ...nhapGoc(), ns_ky_vong_sc: 20 },
+    ]);
   });
 
   it('ngày mới không sinh dòng 0 nếu người dùng chưa nhập gì', () => {
@@ -293,6 +303,7 @@ describe('locDongNhapThayDoi', () => {
       dong({
         tong_nhan_su: 0,
         ns_dk_lam_viec: 0,
+        ns_ky_vong_sc: 0,
         ns_dam_bao_so_che: 0,
         ns_kho: 0,
         ns_can_bo_sung: 0,
@@ -305,6 +316,7 @@ describe('locDongNhapThayDoi', () => {
       dong({
         tong_nhan_su: 0,
         ns_dk_lam_viec: 5,
+        ns_ky_vong_sc: 0,
         ns_dam_bao_so_che: 0,
         ns_kho: 0,
         ns_can_bo_sung: 0,

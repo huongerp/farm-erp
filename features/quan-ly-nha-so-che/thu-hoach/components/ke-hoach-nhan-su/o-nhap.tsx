@@ -42,7 +42,9 @@ export const OSo: React.FC<{
   truong: KeHoachNhanSuTruongSo;
   suaDuoc: boolean;
   onSua: HienThiKeHoachProps['onSua'];
-}> = ({ d, truong, suaDuoc, onSua }) => {
+  /** Cột tô nền riêng (NS kỳ vọng SC): nền xanh thay vì vàng. */
+  toMau?: boolean;
+}> = ({ d, truong, suaDuoc, onSua, toMau = false }) => {
   const canhBao = truong === 'ns_du' && d[truong] > 0;
   if (!suaDuoc) {
     return (
@@ -64,7 +66,9 @@ export const OSo: React.FC<{
         'h-10 sm:h-9 text-right',
         canhBao
           ? 'bg-red-50 dark:bg-red-950/30 text-destructive font-semibold'
-          : 'bg-amber-50/60 dark:bg-amber-950/20'
+          : toMau
+            ? 'bg-sky-50 dark:bg-sky-950/30'
+            : 'bg-amber-50/60 dark:bg-amber-950/20'
       )}
     />
   );

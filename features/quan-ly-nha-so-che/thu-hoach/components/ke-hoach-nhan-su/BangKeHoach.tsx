@@ -54,8 +54,11 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
     }
     if (c.loai === 'nhap') {
       return (
-        <td key={c.id} className={cn(vien, suaDuoc ? 'p-1.5' : oSo)}>
-          <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} />
+        <td
+          key={c.id}
+          className={cn(vien, suaDuoc ? 'p-1.5' : oSo, c.toMau && 'bg-sky-50 dark:bg-sky-950/30')}
+        >
+          <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} toMau={c.toMau} />
         </td>
       );
     }
@@ -98,7 +101,7 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
         className={cn(
           vien,
           oSo,
-          'bg-muted',
+          c.toMau ? 'bg-sky-100 dark:bg-sky-900/40' : 'bg-muted',
           c.id === 'chenh_lech_th' && mauChenhLech(v),
           c.id === 'ns_du' && (v ?? 0) > 0 && 'text-destructive'
         )}
@@ -130,6 +133,7 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
                   'relative bg-muted border-b border-r border-border px-2.5 py-2 text-xs leading-4 font-semibold text-muted-foreground align-middle',
                   c.loai === 'rieng' ? 'text-left' : 'text-right',
                   c.id === 'nha_so_che' && 'sticky left-0 z-[1]',
+                  c.toMau && 'bg-sky-100 dark:bg-sky-900/50 text-sky-900 dark:text-sky-100',
                   c.id === 'ns_dam_bao_so_che' && 'text-destructive'
                 )}
               >

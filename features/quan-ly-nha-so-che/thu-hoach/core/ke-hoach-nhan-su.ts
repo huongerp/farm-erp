@@ -34,6 +34,7 @@ export function addCalendarDaysIso(isoDate: string, deltaDays: number): string {
 export const KE_HOACH_NHAN_SU_TRUONG_SO = [
   'tong_nhan_su',
   'ns_dk_lam_viec',
+  'ns_ky_vong_sc',
   'ns_dam_bao_so_che',
   'ns_kho',
   'ns_can_bo_sung',
@@ -58,6 +59,7 @@ export interface KeHoachNhanSuNhap extends DauVetNhap {
   ten_chi_nhanh: string | null;
   tong_nhan_su: number;
   ns_dk_lam_viec: number;
+  ns_ky_vong_sc: number;
   ns_dam_bao_so_che: number;
   ns_kho: number;
   ns_can_bo_sung: number;
@@ -171,6 +173,7 @@ export interface KeHoachNhanSuDong extends DauVetNhap {
   nang_suat_sc: number | null;
   tong_nhan_su: number;
   ns_dk_lam_viec: number;
+  ns_ky_vong_sc: number;
   ns_dam_bao_so_che: number;
   ns_kho: number;
   ns_can_bo_sung: number;
@@ -188,6 +191,7 @@ export interface KeHoachNhanSuTong {
   ns_thuc_te: number | null;
   tong_nhan_su: number;
   ns_dk_lam_viec: number;
+  ns_ky_vong_sc: number;
   ns_dam_bao_so_che: number;
   ns_kho: number;
   ns_can_bo_sung: number;
@@ -323,6 +327,7 @@ export function dungBangKeHoachNhanSu(
       nang_suat_sc: bc?.nang_suat_sc ?? null,
       tong_nhan_su: chuanHoaSoNhanSu(n?.tong_nhan_su),
       ns_dk_lam_viec: chuanHoaSoNhanSu(n?.ns_dk_lam_viec),
+      ns_ky_vong_sc: chuanHoaSoNhanSu(n?.ns_ky_vong_sc),
       ns_dam_bao_so_che: chuanHoaSoNhanSu(n?.ns_dam_bao_so_che),
       ns_kho: chuanHoaSoNhanSu(n?.ns_kho),
       ns_can_bo_sung: chuanHoaSoNhanSu(n?.ns_can_bo_sung),
@@ -353,6 +358,7 @@ export function tinhTongKeHoachNhanSu(rows: readonly KeHoachNhanSuDong[]): KeHoa
     ns_thuc_te: congCoTheGiaTri(rows.map((r) => r.ns_thuc_te)),
     tong_nhan_su: cong('tong_nhan_su'),
     ns_dk_lam_viec: cong('ns_dk_lam_viec'),
+    ns_ky_vong_sc: cong('ns_ky_vong_sc'),
     ns_dam_bao_so_che: cong('ns_dam_bao_so_che'),
     ns_kho: cong('ns_kho'),
     ns_can_bo_sung: cong('ns_can_bo_sung'),
@@ -369,6 +375,7 @@ export function dongNhapTuBang(dong: KeHoachNhanSuDong): KeHoachNhanSuNhap {
     ten_chi_nhanh: dong.ten_nha_so_che,
     tong_nhan_su: chuanHoaSoNhanSu(dong.tong_nhan_su),
     ns_dk_lam_viec: chuanHoaSoNhanSu(dong.ns_dk_lam_viec),
+    ns_ky_vong_sc: chuanHoaSoNhanSu(dong.ns_ky_vong_sc),
     ns_dam_bao_so_che: chuanHoaSoNhanSu(dong.ns_dam_bao_so_che),
     ns_kho: chuanHoaSoNhanSu(dong.ns_kho),
     ns_can_bo_sung: chuanHoaSoNhanSu(dong.ns_can_bo_sung),

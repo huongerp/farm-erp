@@ -27,7 +27,7 @@ const TABLE_BCSC = 'fp_farm_bao_cao_so_che';
 const TABLE_BCNC = 'fp_farm_bao_cao_nhan_cong';
 
 const COT_NHAP =
-  'id,id_chi_nhanh,ten_chi_nhanh,tong_nhan_su,ns_dk_lam_viec,ns_dam_bao_so_che,ns_kho,ns_can_bo_sung,ns_du,tang_cuong_nsc,tang_cuong_lo,ghi_chu,' +
+  'id,id_chi_nhanh,ten_chi_nhanh,tong_nhan_su,ns_dk_lam_viec,ns_ky_vong_sc,ns_dam_bao_so_che,ns_kho,ns_can_bo_sung,ns_du,tang_cuong_nsc,tang_cuong_lo,ghi_chu,' +
   'tg_nhap,tg_chot,nguoi_nhap:fp_var_nhan_vien!fp_farm_khnssc_nguoi_nhap_fkey(ho_va_ten),' +
   'nguoi_chot:fp_var_nhan_vien!fp_farm_khnssc_nguoi_chot_fkey(ho_va_ten)';
 
@@ -37,6 +37,7 @@ interface DbRowNhap {
   ten_chi_nhanh: string | null;
   tong_nhan_su: number | string | null;
   ns_dk_lam_viec: number | string | null;
+  ns_ky_vong_sc: number | string | null;
   ns_dam_bao_so_che: number | string | null;
   ns_kho: number | string | null;
   ns_can_bo_sung: number | string | null;
@@ -56,6 +57,7 @@ function rowNhapToModel(row: DbRowNhap): KeHoachNhanSuNhap {
     ten_chi_nhanh: row.ten_chi_nhanh ?? null,
     tong_nhan_su: chuanHoaSoNhanSu(row.tong_nhan_su),
     ns_dk_lam_viec: chuanHoaSoNhanSu(row.ns_dk_lam_viec),
+    ns_ky_vong_sc: chuanHoaSoNhanSu(row.ns_ky_vong_sc),
     ns_dam_bao_so_che: chuanHoaSoNhanSu(row.ns_dam_bao_so_che),
     ns_kho: chuanHoaSoNhanSu(row.ns_kho),
     ns_can_bo_sung: chuanHoaSoNhanSu(row.ns_can_bo_sung),
@@ -146,6 +148,7 @@ export async function luuKeHoachNhanSuNhapDb(
       ten_chi_nhanh: r.ten_chi_nhanh ?? null,
       tong_nhan_su: chuanHoaSoNhanSu(r.tong_nhan_su),
       ns_dk_lam_viec: chuanHoaSoNhanSu(r.ns_dk_lam_viec),
+      ns_ky_vong_sc: chuanHoaSoNhanSu(r.ns_ky_vong_sc),
       ns_dam_bao_so_che: chuanHoaSoNhanSu(r.ns_dam_bao_so_che),
       ns_kho: chuanHoaSoNhanSu(r.ns_kho),
       ns_can_bo_sung: chuanHoaSoNhanSu(r.ns_can_bo_sung),

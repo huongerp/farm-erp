@@ -40,9 +40,17 @@ const TheKeHoachMobile: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua,
             <div className="grid grid-cols-2 gap-x-2.5 gap-y-2">
               {COT_KE_HOACH.map((c) =>
                 c.loai === 'nhap' ? (
-                  <label key={c.id} className="flex flex-col gap-1">
-                    <span className={cn(nhan, c.id === 'ns_dam_bao_so_che' && 'text-destructive')}>{t(c.labelKey)}</span>
-                    <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} />
+                  <label key={c.id} className={cn('flex flex-col gap-1', c.toMau && 'rounded-md bg-sky-50 p-1 dark:bg-sky-950/30')}>
+                    <span
+                      className={cn(
+                        nhan,
+                        c.toMau && 'text-sky-800 dark:text-sky-200',
+                        c.id === 'ns_dam_bao_so_che' && 'text-destructive'
+                      )}
+                    >
+                      {t(c.labelKey)}
+                    </span>
+                    <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} toMau={c.toMau} />
                   </label>
                 ) : null
               )}
