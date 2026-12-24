@@ -22,6 +22,8 @@ interface ColumnManagerProps {
 }
 
 const SEARCH_THRESHOLD = 12;
+/** Hằng dùng chung: selector zustand trả `[]` mới mỗi lần sẽ lặp render vô hạn. */
+const CHUA_GOP_NHOM: string[] = [];
 
 function MiniSwitch({
   checked,
@@ -73,7 +75,7 @@ const ColumnManager: React.FC<ColumnManagerProps> = ({
   const tableKey = tableKeyOf(columns);
   const density = useListPrefsStore((s) => s.density);
   const setDensity = useListPrefsStore((s) => s.setDensity);
-  const groupBy = useListPrefsStore((s) => s.groupByByTable[tableKey] ?? []);
+  const groupBy = useListPrefsStore((s) => s.groupByByTable[tableKey]) ?? CHUA_GOP_NHOM;
   const setGroupBy = useListPrefsStore((s) => s.setGroupBy);
   const summary = useListPrefsStore((s) => s.summaryByTable[tableKey]);
   const setSummary = useListPrefsStore((s) => s.setSummary);
