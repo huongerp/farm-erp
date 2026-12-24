@@ -2,12 +2,12 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../../../../lib/utils';
 import { tinhTongKeHoachNhanSu } from '../../core/ke-hoach-nhan-su';
-import { COT_KE_HOACH } from './cot';
+import { COT_KE_HOACH, MAU_COT } from './cot';
 import { NhanTrangThai, NutChotDong, OGhiChu, OSo, mauChenhLech, soTuDong, type HienThiKeHoachProps } from './o-nhap';
 
 const nhan = 'text-caption text-muted-foreground';
 
-/** Điện thoại: mỗi nhà sơ chế một thẻ, ô nhập hai cột — khỏi vuốt ngang bảng 17 cột. */
+/** Điện thoại: mỗi nhà sơ chế một thẻ, ô nhập hai cột — khỏi vuốt ngang bảng nhiều cột. */
 const TheKeHoachMobile: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...chot }) => {
   const { t } = useTranslation();
   const tong = useMemo(() => tinhTongKeHoachNhanSu(dong), [dong]);
@@ -28,8 +28,8 @@ const TheKeHoachMobile: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua,
             <dl className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 px-2.5 py-2">
               {COT_KE_HOACH.map((c) =>
                 c.loai === 'nguon' ? (
-                  <div key={c.id}>
-                    <dt className={nhan}>{t(c.labelKey)}</dt>
+                  <div key={c.id} className={cn(c.mau && ['rounded-md px-1', MAU_COT[c.mau].o])}>
+                    <dt className={cn(nhan, c.mau && MAU_COT[c.mau].nhan)}>{t(c.labelKey)}</dt>
                     <dd className={cn('text-sm font-medium tabular-nums', c.id === 'chenh_lech_th' && mauChenhLech(d[c.id]))}>
                       {soTuDong(d[c.id])}
                     </dd>
@@ -40,17 +40,17 @@ const TheKeHoachMobile: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua,
             <div className="grid grid-cols-2 gap-x-2.5 gap-y-2">
               {COT_KE_HOACH.map((c) =>
                 c.loai === 'nhap' ? (
-                  <label key={c.id} className={cn('flex flex-col gap-1', c.toMau && 'rounded-md bg-sky-50 p-1 dark:bg-sky-950/30')}>
+                  <label key={c.id} className={cn('flex flex-col gap-1', c.mau && ['rounded-md p-1', MAU_COT[c.mau].o])}>
                     <span
                       className={cn(
                         nhan,
-                        c.toMau && 'text-sky-800 dark:text-sky-200',
+                        c.mau && MAU_COT[c.mau].nhan,
                         c.id === 'ns_dam_bao_so_che' && 'text-destructive'
                       )}
                     >
                       {t(c.labelKey)}
                     </span>
-                    <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} toMau={c.toMau} />
+                    <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} mau={c.mau} />
                   </label>
                 ) : null
               )}

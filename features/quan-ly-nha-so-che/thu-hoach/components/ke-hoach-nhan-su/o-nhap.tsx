@@ -14,6 +14,7 @@ import {
   type ONhap,
   type TrangThaiDong,
 } from '../../core/ke-hoach-nhan-su';
+import { MAU_COT, type MauCot } from './cot';
 
 /** Prop chung của bảng (desktop) và thẻ (điện thoại). */
 export interface HienThiKeHoachProps {
@@ -42,9 +43,9 @@ export const OSo: React.FC<{
   truong: KeHoachNhanSuTruongSo;
   suaDuoc: boolean;
   onSua: HienThiKeHoachProps['onSua'];
-  /** Cột tô nền riêng (NS kỳ vọng SC): nền xanh thay vì vàng. */
-  toMau?: boolean;
-}> = ({ d, truong, suaDuoc, onSua, toMau = false }) => {
+  /** Cột tô nền riêng (NS kỳ vọng SC): ô nhập theo màu cột thay vì vàng. */
+  mau?: MauCot;
+}> = ({ d, truong, suaDuoc, onSua, mau }) => {
   const canhBao = truong === 'ns_du' && d[truong] > 0;
   if (!suaDuoc) {
     return (
@@ -66,8 +67,8 @@ export const OSo: React.FC<{
         'h-10 sm:h-9 text-right',
         canhBao
           ? 'bg-red-50 dark:bg-red-950/30 text-destructive font-semibold'
-          : toMau
-            ? 'bg-sky-50 dark:bg-sky-950/30'
+          : mau
+            ? MAU_COT[mau].o
             : 'bg-amber-50/60 dark:bg-amber-950/20'
       )}
     />

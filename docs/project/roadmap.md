@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 23/12/2026
+Cập nhật lần cuối: 24/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -50,6 +50,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Kế hoạch nhân sự 22/12/2026: farm tự nhập theo chi nhánh, chốt / mở chốt từng farm, quyền riêng khỏi Thu hoạch; toolbar chuẩn hệ thống, thẻ trên điện thoại, nhãn «NS đảm bảo sơ chế» | 🔨 code xong; migration 158 đã chạy 22/12/2026; chờ deploy + khách thử |
 | Kế hoạch nhân sự 23/12/2026: cột «NS thực tế đi làm» tự lấy Công QĐ của Báo cáo nhân công cùng ngày | 🔨 code xong; chờ deploy |
 | Kế hoạch nhân sự 23/12/2026: đổi nhãn «Tổng nhân sự» → «Nhân sự cơ hữu», thêm cột nhập tay «NS kỳ vọng SC» nền xanh nguyên cột | 🔨 code xong; migration 159 đã chạy 23/12/2026; chờ deploy |
+| Kế hoạch nhân sự 24/12/2026: bỏ cột «Tăng cường NSC» / «Tăng cường lô» khỏi màn hình, nhãn «NS đảm bảo SC», cột Năng suất SC nền cam; sửa lỗi sập trang khi bấm Tuỳ chọn cột ở mọi danh sách | 🔨 code xong, không có migration; chờ deploy + khách thử |
 | Báo cáo sơ chế: hệ số quy đổi cho từng phẩm cấp / loại thùng (Tổng quy đổi = số thùng × hệ số, hệ số gõ một lần rồi bấm chọn, phiếu mới tự điền theo phẩm cấp) | ✅ xong (migration 086 đã chạy 20/11/2026) |
 | Báo cáo nhân công: dòng II đổi tên «QL, nhóm trưởng» (vẫn cộng vào IV), dòng V thành «Công định biên không sản xuất, chuyền kho» | ✅ xong 22/11/2026 (chỉ đổi nhãn) |
 | Báo cáo nhân công dùng chung Danh sách nhân viên: tên / trạng thái lấy từ `fp_var_nhan_vien`, bảng `fp_var_nhan_vien_so_che` còn là thiết lập vị trí / nhóm / chuyền theo chi nhánh; nhân viên có thể không có email / SĐT (không tài khoản đăng nhập); nhập Excel chỉ nhận tên có trong danh sách | ✅ xong 23/11/2026 (migration 099 đã chạy: +172 nhân viên, 301 thiết lập đã gắn) |

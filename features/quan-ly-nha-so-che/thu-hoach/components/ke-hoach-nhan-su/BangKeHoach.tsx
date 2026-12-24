@@ -6,7 +6,7 @@ import { useSubTableWidths } from '../../../../../components/shared/sub-table/us
 import { saoChepVanBan } from '../../../../../lib/clipboard';
 import { cn } from '../../../../../lib/utils';
 import { tinhTongKeHoachNhanSu, type KeHoachNhanSuDong } from '../../core/ke-hoach-nhan-su';
-import { COT_KE_HOACH, WIDTHS_TABLE_KEY, type CotKeHoach } from './cot';
+import { COT_KE_HOACH, MAU_COT, WIDTHS_TABLE_KEY, type CotKeHoach } from './cot';
 import { NhanTrangThai, NutChotDong, OGhiChu, OSo, mauChenhLech, soTuDong, type HienThiKeHoachProps } from './o-nhap';
 
 const vien = 'border-b border-r border-border/60';
@@ -43,7 +43,7 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
           className={cn(
             vien,
             oSo,
-            'bg-muted/20',
+            c.mau ? MAU_COT[c.mau].o : 'bg-muted/20',
             v == null && 'text-muted-foreground/60',
             c.id === 'chenh_lech_th' && cn('font-medium', mauChenhLech(v))
           )}
@@ -56,9 +56,9 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
       return (
         <td
           key={c.id}
-          className={cn(vien, suaDuoc ? 'p-1.5' : oSo, c.toMau && 'bg-sky-50 dark:bg-sky-950/30')}
+          className={cn(vien, suaDuoc ? 'p-1.5' : oSo, c.mau && MAU_COT[c.mau].o)}
         >
-          <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} toMau={c.toMau} />
+          <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} mau={c.mau} />
         </td>
       );
     }
@@ -101,7 +101,7 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
         className={cn(
           vien,
           oSo,
-          c.toMau ? 'bg-sky-100 dark:bg-sky-900/40' : 'bg-muted',
+          c.mau ? MAU_COT[c.mau].dam : 'bg-muted',
           c.id === 'chenh_lech_th' && mauChenhLech(v),
           c.id === 'ns_du' && (v ?? 0) > 0 && 'text-destructive'
         )}
@@ -133,7 +133,7 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
                   'relative bg-muted border-b border-r border-border px-2.5 py-2 text-xs leading-4 font-semibold text-muted-foreground align-middle',
                   c.loai === 'rieng' ? 'text-left' : 'text-right',
                   c.id === 'nha_so_che' && 'sticky left-0 z-[1]',
-                  c.toMau && 'bg-sky-100 dark:bg-sky-900/50 text-sky-900 dark:text-sky-100',
+                  c.mau && MAU_COT[c.mau].dau,
                   c.id === 'ns_dam_bao_so_che' && 'text-destructive'
                 )}
               >
