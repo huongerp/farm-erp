@@ -29,6 +29,7 @@
   "thuHoach.keHoachNhanSu.farm.deleteSuccess": "Đã xóa farm.",
   "thuHoach.keHoachNhanSu.farm.deleteTitle": "Xóa farm?",
   "thuHoach.keHoachNhanSu.farm.deleteMessage": "Xóa farm «{{ten}}»? Farm đã có dữ liệu liên quan sẽ không xóa được.",
+  "thuHoach.keHoachNhanSu.gioKyVong": "Số giờ kỳ vọng không tăng ca: 7,5h",
   "thuHoach.keHoachNhanSu.hint": "Cột xám và cột Năng suất SC nền cam tự lấy từ Thu hoạch, Báo cáo sơ chế và Báo cáo nhân công (NS thực tế đi làm = Công QĐ), ô vàng nhập tay; cột NS kỳ vọng SC nền xanh nhập tay. Chênh lệch TH = SL thu thực tế − Dự thu.",
   "thuHoach.keHoachNhanSu.col.trangThai": "Trạng thái",
   "thuHoach.keHoachNhanSu.tomTat": "Đã nhập {{nhap}}/{{tong}} · Đã chốt {{chot}}/{{tong}}",

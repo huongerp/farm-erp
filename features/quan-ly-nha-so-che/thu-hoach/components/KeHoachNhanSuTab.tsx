@@ -226,6 +226,7 @@ const KeHoachNhanSuTab: React.FC = () => {
             <span className="font-medium text-amber-600 dark:text-amber-400">{t('thuHoach.keHoachNhanSu.coThayDoi')}</span>
           )}
           <span className="hidden sm:inline text-muted-foreground">{t('thuHoach.keHoachNhanSu.hint')}</span>
+          <span className="w-full font-medium text-foreground">{t('thuHoach.keHoachNhanSu.gioKyVong')}</span>
         </div>
         <HienThi
           dong={dong}
