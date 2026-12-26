@@ -1,7 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ClipboardCheck } from 'lucide-react';
+import { ClipboardCheck, Edit, Trash2 } from 'lucide-react';
 import GenericTable from '../../../../components/shared/GenericTable';
+import Tooltip from '../../../../components/ui/Tooltip';
 import { cn, formatYmdToDisplay } from '../../../../lib/utils';
 import type { LichBaoDuong } from '../core/lich-bao-duong';
 import { useLichBaoDuongStore } from '../store/useLichBaoDuongStore';
@@ -18,6 +19,9 @@ interface Props {
   /** false = ẩn nút Ghi nhận (thiếu quyền / lịch đã ngừng). */
   coTheGhiNhan: (item: LichBaoDuong) => boolean;
   onGhiNhan: (item: LichBaoDuong) => void;
+  /** undefined = thiếu quyền, ẩn nút. */
+  onEdit?: (item: LichBaoDuong) => void;
+  onDelete?: (item: LichBaoDuong) => void;
 }
 
 const LichBaoDuongList: React.FC<Props> = ({
@@ -30,6 +34,8 @@ const LichBaoDuongList: React.FC<Props> = ({
   onView,
   coTheGhiNhan,
   onGhiNhan,
+  onEdit,
+  onDelete,
 }) => {
   const { t } = useTranslation();
   const { columns, resizeColumn, selectedIds, toggleSelection, toggleAllSelection, pagination, setPage, setPageSize } =
@@ -68,6 +74,35 @@ const LichBaoDuongList: React.FC<Props> = ({
     </button>
   );
 
+  /** Sửa / Xoá ngay trên dòng — chỉ để trong màn chi tiết thì người dùng điện thoại không tìm ra. */
+  const nutSuaXoa = (item: LichBaoDuong, className: string) =>
+    [
+      { nhan: t('common.edit'), Icon: Edit, onClick: onEdit, mau: 'text-primary hover:bg-primary/10' },
+      {
+        nhan: t('common.delete'),
+        Icon: Trash2,
+        onClick: onDelete,
+        mau: 'text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30',
+      },
+    ].map(
+      ({ nhan, Icon, onClick, mau }) =>
+        onClick && (
+          <Tooltip key={nhan} content={nhan} placement="left">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClick(item);
+              }}
+              className={cn('inline-flex items-center justify-center shrink-0 rounded-lg transition-all', mau, className)}
+              aria-label={nhan}
+            >
+              <Icon size={16} />
+            </button>
+          </Tooltip>
+        )
+    );
+
   const renderCell = (colId: string, item: LichBaoDuong) => {
     switch (colId) {
       case 'tai_san':
@@ -97,9 +132,12 @@ const LichBaoDuongList: React.FC<Props> = ({
       case 'nguoi_nhac':
         return <span className="block truncate text-sm">{item.ten_nguoi_nhac ?? '—'}</span>;
       case 'actions':
-        return coTheGhiNhan(item) ? (
-          <div className="flex justify-end">{nutGhiNhan(item, 'h-8 px-2.5', t('baoTriSuaChua.lich.ghiNhanNgan'))}</div>
-        ) : null;
+        return (
+          <div className="flex items-center justify-end gap-1">
+            {coTheGhiNhan(item) && nutGhiNhan(item, 'h-8 px-2.5', t('baoTriSuaChua.lich.ghiNhanNgan'))}
+            {nutSuaXoa(item, 'h-8 w-8')}
+          </div>
+        );
       default:
         return null;
     }
@@ -133,8 +171,11 @@ const LichBaoDuongList: React.FC<Props> = ({
         {item.ten_nguoi_nhac ? ` · ${item.ten_nguoi_nhac}` : ''}
       </p>
       {phieuDangLam(item)}
-      {coTheGhiNhan(item) && (
-        <div className="mt-2.5">{nutGhiNhan(item, 'h-9 w-full', t('baoTriSuaChua.lich.ghiNhan'))}</div>
+      {(coTheGhiNhan(item) || onEdit || onDelete) && (
+        <div className="mt-2.5 flex items-center justify-end gap-2">
+          {coTheGhiNhan(item) && nutGhiNhan(item, 'h-10 flex-1 min-w-0', t('baoTriSuaChua.lich.ghiNhan'))}
+          {nutSuaXoa(item, 'h-10 w-10 border border-border')}
+        </div>
       )}
     </div>
   );
@@ -160,7 +201,7 @@ const LichBaoDuongList: React.FC<Props> = ({
       renderMobileCard={renderMobileCard}
       onRowClick={onView}
       keyExtractor={(item) => item.id}
-      actionsColumnWidth={116}
+      actionsColumnWidth={116 + (onEdit ? 36 : 0) + (onDelete ? 36 : 0)}
       loadingText={t('baoTriSuaChua.loading')}
       emptyTitle={t('baoTriSuaChua.lich.empty')}
       emptyDescription={t('baoTriSuaChua.lich.emptyHint')}

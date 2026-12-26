@@ -191,6 +191,8 @@ const LichBaoDuongTab: React.FC<Props> = ({ lichId, onLichIdChange }) => {
             onView={(l) => onLichIdChange(l.id)}
             coTheGhiNhan={coTheGhiNhan}
             onGhiNhan={setGhiNhan}
+            onEdit={canUpdate ? (l) => setForm({ lich: l }) : undefined}
+            onDelete={canDelete ? handleXoa : undefined}
           />
         </div>
       </div>
