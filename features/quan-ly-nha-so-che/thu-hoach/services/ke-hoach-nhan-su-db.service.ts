@@ -166,14 +166,25 @@ export async function luuKeHoachNhanSuNhapDb(
   return ((data ?? []) as unknown as DbRowNhap[]).map(rowNhapToModel);
 }
 
+export interface DongChot {
+  id_chi_nhanh: string;
+  tg_nhap?: string | null;
+  /** Chỉ gửi khi số này tự tính: DB ghi cùng lúc chốt. */
+  ns_ky_vong_sc?: number;
+}
+
 /** Chốt các dòng; `tg_nhap` là mốc đang thấy trên màn — farm sửa sau đó thì DB từ chối. */
 export async function chotKeHoachNhanSuDb(
   ngay: string,
-  rows: readonly { id_chi_nhanh: string; tg_nhap?: string | null }[]
+  rows: readonly DongChot[]
 ): Promise<void> {
   const { error } = await db.rpc('rpc_khns_chot', {
     p_ngay: ngay,
-    p_dong: rows.map((r) => ({ id_chi_nhanh: Number(r.id_chi_nhanh), tg_nhap: r.tg_nhap ?? null })),
+    p_dong: rows.map((r) => ({
+      id_chi_nhanh: Number(r.id_chi_nhanh),
+      tg_nhap: r.tg_nhap ?? null,
+      ...(r.ns_ky_vong_sc == null ? null : { ns_ky_vong_sc: r.ns_ky_vong_sc }),
+    })),
   });
   if (error) throwDbError(error);
 }

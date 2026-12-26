@@ -37,7 +37,11 @@ export function mauChenhLech(n: number | null): string {
   return n > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive';
 }
 
-/** Ô số nhân sự: nhập được thì là input, không thì chữ thường (ô input mờ khó đọc). */
+const NEN_NHAP = 'bg-amber-50/60 dark:bg-amber-950/20';
+/** Ô chỉ đọc (đã chốt, không có quyền nhập) giữ khung, nền, chiều cao như ô nhập: chốt xong bảng không mất màu. */
+const KHUNG_DOC = 'w-full rounded-lg border border-border text-body-sm text-foreground';
+
+/** Ô số nhân sự; NS kỳ vọng SC có công thức thì chỉ hiện số tự tính, rê chuột xem phép tính. */
 export const OSo: React.FC<{
   d: KeHoachNhanSuDong;
   truong: KeHoachNhanSuTruongSo;
@@ -46,11 +50,41 @@ export const OSo: React.FC<{
   /** Cột tô nền riêng (NS kỳ vọng SC): ô nhập theo màu cột thay vì vàng. */
   mau?: MauCot;
 }> = ({ d, truong, suaDuoc, onSua, mau }) => {
+  const { t } = useTranslation();
   const canhBao = truong === 'ns_du' && d[truong] > 0;
+  const nen = canhBao
+    ? 'bg-red-50 dark:bg-red-950/30 text-destructive font-semibold'
+    : mau
+      ? MAU_COT[mau].o
+      : NEN_NHAP;
+  const chu = d[truong] ? formatNumberVN(d[truong], { maxFractionDigits: 0 }) : '—';
+  const h = truong === 'ns_ky_vong_sc' ? d.he_so_ky_vong : null;
+  if (h) {
+    return (
+      <span className="flex h-10 sm:h-9 items-center justify-end px-2 text-body-sm font-medium tabular-nums">
+        <Tooltip
+          content={t('thuHoach.keHoachNhanSu.congThuc.cachTinh', {
+            duThu: soTuDong(d.du_thu),
+            buong: soTuDong(h.kg_moi_buong),
+            nguoi: soTuDong(h.kg_moi_nguoi),
+          })}
+        >
+          <span>{chu}</span>
+        </Tooltip>
+      </span>
+    );
+  }
   if (!suaDuoc) {
     return (
-      <span className={cn('tabular-nums', canhBao && 'text-destructive font-semibold', !d[truong] && 'text-muted-foreground/60')}>
-        {d[truong] ? formatNumberVN(d[truong], { maxFractionDigits: 0 }) : '—'}
+      <span
+        className={cn(
+          KHUNG_DOC,
+          'flex h-10 sm:h-9 items-center justify-end px-2 tabular-nums',
+          nen,
+          !d[truong] && 'text-muted-foreground'
+        )}
+      >
+        {chu}
       </span>
     );
   }
@@ -63,14 +97,7 @@ export const OSo: React.FC<{
       maxFractionDigits={0}
       compact
       placeholder="—"
-      className={cn(
-        'h-10 sm:h-9 text-right',
-        canhBao
-          ? 'bg-red-50 dark:bg-red-950/30 text-destructive font-semibold'
-          : mau
-            ? MAU_COT[mau].o
-            : 'bg-amber-50/60 dark:bg-amber-950/20'
-      )}
+      className={cn('h-10 sm:h-9 text-right', nen)}
     />
   );
 };
@@ -83,7 +110,16 @@ export const OGhiChu: React.FC<{ d: KeHoachNhanSuDong; suaDuoc: boolean; onSua: 
   const { t } = useTranslation();
   if (!suaDuoc) {
     return (
-      <span className={cn('whitespace-pre-wrap break-words', !d.ghi_chu && 'text-muted-foreground/60')}>{d.ghi_chu || '—'}</span>
+      <div
+        className={cn(
+          KHUNG_DOC,
+          'min-h-9 px-3 py-1.5 leading-5 whitespace-pre-wrap break-words',
+          NEN_NHAP,
+          !d.ghi_chu && 'text-muted-foreground'
+        )}
+      >
+        {d.ghi_chu || '—'}
+      </div>
     );
   }
   return (
@@ -94,7 +130,7 @@ export const OGhiChu: React.FC<{ d: KeHoachNhanSuDong; suaDuoc: boolean; onSua: 
       rows={1}
       autoResize
       aria-label={`${t('thuHoach.keHoachNhanSu.col.ghiChu')} ${d.ten_nha_so_che}`}
-      className="min-h-9 w-full min-w-0 py-1.5 leading-5 text-body-sm bg-amber-50/60 dark:bg-amber-950/20"
+      className={cn('min-h-9 w-full min-w-0 py-1.5 leading-5 text-body-sm', NEN_NHAP)}
     />
   );
 };

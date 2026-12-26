@@ -329,6 +329,53 @@ describe('locDongNhapThayDoi', () => {
   });
 });
 
+describe('NS kỳ vọng SC tự tính', () => {
+  const mocs = [{ id: '1', id_chi_nhanh: '1', tu_ngay: '2026-12-26', kg_moi_buong: 15, kg_moi_nguoi: 300 }];
+  const bang = (nhap: KeHoachNhanSuNhap[], ngay = '2026-12-26') =>
+    dungBangKeHoachNhanSu(
+      [
+        { id: '1', ten: 'NSC FP1' },
+        { id: '2', ten: 'NSC FP2' },
+      ],
+      [
+        { id_chi_nhanh: '1', du_thu: 400 },
+        { id_chi_nhanh: '2', du_thu: 400 },
+      ],
+      [],
+      nhap,
+      [],
+      { ngay, mocs }
+    );
+
+  it('nhà đã cài thì tính theo dự thu; nhà chưa cài và ngày trước mốc giữ số gõ tay', () => {
+    const nhap = [nhapGoc(), nhapGoc({ id_chi_nhanh: '2' })];
+    expect(bang(nhap).map((d) => d.ns_ky_vong_sc)).toEqual([20, 18]);
+    expect(bang(nhap, '2026-12-25').map((d) => d.ns_ky_vong_sc)).toEqual([18, 18]);
+  });
+
+  it('đã chốt thì giữ số lúc chốt', () => {
+    const d = bang([nhapGoc({ tg_nhap: 't1', tg_chot: 't2' })])[0];
+    expect(d.ns_ky_vong_sc).toBe(18);
+    expect(d.he_so_ky_vong).toBeNull();
+  });
+
+  it('riêng số tự tính đổi thì không có gì để lưu; sửa ô khác thì lưu kèm số vừa tính', () => {
+    expect(locDongNhapThayDoi(bang([]), [])).toEqual([]);
+    const dong = bang([nhapGoc()]);
+    expect(locDongNhapThayDoi(dong.slice(0, 1), [nhapGoc()])).toEqual([]);
+    expect(locDongNhapThayDoi([{ ...dong[0], ns_kho: 5 }], [nhapGoc()])).toEqual([
+      { ...nhapGoc(), ten_chi_nhanh: 'NSC FP1', ns_ky_vong_sc: 20, ns_kho: 5 },
+    ]);
+  });
+
+  it('số đang gõ dở không đè số tự tính', () => {
+    expect(ghepBanNhap(bang([nhapGoc()]), { '1': { ns_ky_vong_sc: 9, ns_du: 4 } })[0]).toMatchObject({
+      ns_ky_vong_sc: 20,
+      ns_du: 4,
+    });
+  });
+});
+
 describe('bản nháp + chốt', () => {
   const bang = (over: Partial<KeHoachNhanSuNhap> = {}) =>
     dungBangKeHoachNhanSu([{ id: '1', ten: 'NSC FP1' }], [], [], [{ ...nhapGoc(), tg_nhap: 't1', ...over }], []);

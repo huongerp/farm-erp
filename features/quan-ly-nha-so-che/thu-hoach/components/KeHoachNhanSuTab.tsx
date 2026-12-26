@@ -33,6 +33,7 @@ import {
 } from '../hooks/use-ke-hoach-nhan-su';
 import QuanLyFarmDrawer from './QuanLyFarmDrawer';
 import BangKeHoach from './ke-hoach-nhan-su/BangKeHoach';
+import CaiDatKyVongDialog from './ke-hoach-nhan-su/CaiDatKyVongDialog';
 import TheKeHoachMobile from './ke-hoach-nhan-su/TheKeHoachMobile';
 import ToolbarKeHoach, { NutLuuChot, type NutLuuChotProps } from './ke-hoach-nhan-su/ToolbarKeHoach';
 
@@ -55,6 +56,7 @@ const KeHoachNhanSuTab: React.FC = () => {
   const isMobile = useIsMobile(640);
   const [farmAn, setFarmAn] = useState<string[]>(docFarmAnDaLuu);
   const [moQuanLyFarm, setMoQuanLyFarm] = useState(false);
+  const [moCongThuc, setMoCongThuc] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const ngayParam = searchParams.get('ngay');
@@ -85,8 +87,11 @@ const KeHoachNhanSuTab: React.FC = () => {
   const [nhap, setNhap] = useState<{ ngay: string; ban: BanNhap }>({ ngay, ban: NHAP_RONG });
   const ban = nhap.ngay === ngay ? nhap.ban : NHAP_RONG;
   const daLuu = useMemo(
-    () => (data ? dungBangKeHoachNhanSu(nhaSoChe, data.duThu, data.bcsc, data.nhap, data.nsThucTe) : []),
-    [data, nhaSoChe]
+    () =>
+      data
+        ? dungBangKeHoachNhanSu(nhaSoChe, data.duThu, data.bcsc, data.nhap, data.nsThucTe, { ngay, mocs: data.mocKyVong })
+        : [],
+    [data, nhaSoChe, ngay]
   );
   const tatCaDong = useMemo(() => ghepBanNhap(daLuu, ban), [daLuu, ban]);
   const dong = useMemo(() => {
@@ -181,7 +186,14 @@ const KeHoachNhanSuTab: React.FC = () => {
       cancelText: t('common.cancel'),
       onConfirm: () =>
         chot
-          .mutateAsync({ ngay, rows: rows.map((d) => ({ id_chi_nhanh: d.id_chi_nhanh, tg_nhap: d.tg_nhap })) })
+          .mutateAsync({
+            ngay,
+            rows: rows.map((d) => ({
+              id_chi_nhanh: d.id_chi_nhanh,
+              tg_nhap: d.tg_nhap,
+              ns_ky_vong_sc: d.he_so_ky_vong ? d.ns_ky_vong_sc : undefined,
+            })),
+          })
           .catch(() => undefined),
     });
 
@@ -250,6 +262,7 @@ const KeHoachNhanSuTab: React.FC = () => {
         farmAn={farmAn}
         onDoiFarmAn={doiFarmAn}
         onQuanLyFarm={quyen.canQuanLyFarm ? () => setMoQuanLyFarm(true) : undefined}
+        onCongThuc={quyen.canCaiCongThuc ? () => setMoCongThuc(true) : undefined}
         nutLuuChot={nutLuuChot}
       />
 
@@ -260,6 +273,8 @@ const KeHoachNhanSuTab: React.FC = () => {
           <NutLuuChot {...nutLuuChot} className="flex-1 h-10 rounded-lg" />
         </div>
       )}
+
+      {moCongThuc && <CaiDatKyVongDialog nhaSoChe={nhaSoChe} ngay={ngay} onClose={() => setMoCongThuc(false)} />}
 
       {moQuanLyFarm && (
         <QuanLyFarmDrawer farms={farmsTrongPhamVi} canCreate canUpdate canDelete onClose={() => setMoQuanLyFarm(false)} />

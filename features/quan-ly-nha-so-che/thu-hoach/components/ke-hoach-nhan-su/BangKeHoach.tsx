@@ -56,7 +56,7 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
       return (
         <td
           key={c.id}
-          className={cn(vien, suaDuoc ? 'p-1.5' : oSo, c.mau && MAU_COT[c.mau].o)}
+          className={cn(vien, 'p-1.5', c.mau && MAU_COT[c.mau].o)}
         >
           <OSo d={d} truong={c.id} suaDuoc={suaDuoc} onSua={onSua} mau={c.mau} />
         </td>
@@ -80,7 +80,7 @@ const BangKeHoach: React.FC<HienThiKeHoachProps> = ({ dong, canNhap, onSua, ...c
       );
     }
     return (
-      <td key={c.id} className={cn(vien, suaDuoc ? 'p-1.5' : 'px-2.5 py-2')}>
+      <td key={c.id} className={cn(vien, 'p-1.5')}>
         <OGhiChu d={d} suaDuoc={suaDuoc} onSua={onSua} />
       </td>
     );

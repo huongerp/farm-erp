@@ -1,6 +1,7 @@
 import type { KeHoachDayKey, ThuHoachDaySuffix } from './types';
 import { THU_HOACH_DAY_SUFFIXES } from './types';
 import { TRANG_THAI } from '../../../../lib/constants';
+import { mocTheoNgay, tinhNsKyVong, type HeSoKyVong, type MocKyVong } from './ke-hoach-nhan-su-cai-dat';
 import { sumTongCongQuyDoiPhieu, type FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
 
 const MOT_NGAY = 86_400_000;
@@ -181,6 +182,8 @@ export interface KeHoachNhanSuDong extends DauVetNhap {
   tang_cuong_nsc: number;
   tang_cuong_lo: number;
   ghi_chu: string;
+  /** Có = NS kỳ vọng SC tự tính theo công thức này, không gõ tay. Dòng đã chốt không có: giữ số lúc chốt. */
+  he_so_ky_vong?: HeSoKyVong | null;
 }
 
 export interface KeHoachNhanSuTong {
@@ -303,7 +306,8 @@ export function dungBangKeHoachNhanSu(
   duThu: readonly DongDuThuNgay[],
   bcsc: readonly SoLieuBcscTheoChiNhanh[],
   nhap: readonly KeHoachNhanSuNhap[],
-  nsThucTe: readonly NsThucTeNgay[]
+  nsThucTe: readonly NsThucTeNgay[],
+  kyVong?: { ngay: string; mocs: readonly MocKyVong[] }
 ): KeHoachNhanSuDong[] {
   const duThuMap = new Map(duThu.map((r) => [r.id_chi_nhanh, r.du_thu]));
   const bcscMap = new Map(bcsc.map((r) => [r.id_chi_nhanh, r]));
@@ -316,6 +320,7 @@ export function dungBangKeHoachNhanSu(
     const bc = bcscMap.get(id);
     const tt = bc?.sl_thu_thuc_te ?? null;
     const n = nhapMap.get(id);
+    const heSo = kyVong && !n?.tg_chot ? mocTheoNgay(kyVong.mocs, id, kyVong.ngay) : null;
     return {
       id_chi_nhanh: id,
       ten_nha_so_che: nsc.ten,
@@ -327,7 +332,8 @@ export function dungBangKeHoachNhanSu(
       nang_suat_sc: bc?.nang_suat_sc ?? null,
       tong_nhan_su: chuanHoaSoNhanSu(n?.tong_nhan_su),
       ns_dk_lam_viec: chuanHoaSoNhanSu(n?.ns_dk_lam_viec),
-      ns_ky_vong_sc: chuanHoaSoNhanSu(n?.ns_ky_vong_sc),
+      ns_ky_vong_sc: heSo ? tinhNsKyVong(dt, heSo) : chuanHoaSoNhanSu(n?.ns_ky_vong_sc),
+      he_so_ky_vong: heSo,
       ns_dam_bao_so_che: chuanHoaSoNhanSu(n?.ns_dam_bao_so_che),
       ns_kho: chuanHoaSoNhanSu(n?.ns_kho),
       ns_can_bo_sung: chuanHoaSoNhanSu(n?.ns_can_bo_sung),
@@ -415,9 +421,11 @@ export function locDongNhapThayDoi(
     if (dong.tg_chot) continue;
     const moi = dongNhapTuBang(dong);
     const cu = gocMap.get(String(dong.id_chi_nhanh));
+    // NS kỳ vọng tự tính không phải số farm nhập: riêng nó đổi thì không coi là có thay đổi.
+    const soSanh = dong.he_so_ky_vong ? { ...moi, ns_ky_vong_sc: cu?.ns_ky_vong_sc ?? 0 } : moi;
     if (cu) {
-      if (haiDongNhapKhac(moi, cu)) out.push(moi);
-    } else if (!laDongNhapRong(moi)) {
+      if (haiDongNhapKhac(soSanh, cu)) out.push(moi);
+    } else if (!laDongNhapRong(soSanh)) {
       out.push(moi);
     }
   }
@@ -452,5 +460,10 @@ export function suaBanNhap(ban: BanNhap, daLuu: KeHoachNhanSuDong, patch: ONhap)
 
 /** Đặt các ô đang sửa lên số mới nhất từ server; dòng đã chốt bỏ qua phần nháp. */
 export function ghepBanNhap(rows: readonly KeHoachNhanSuDong[], ban: BanNhap): KeHoachNhanSuDong[] {
-  return rows.map((d) => (ban[d.id_chi_nhanh] && !d.tg_chot ? { ...d, ...ban[d.id_chi_nhanh] } : d));
+  return rows.map((d) => {
+    const o = ban[d.id_chi_nhanh];
+    if (!o || d.tg_chot) return d;
+    // Công thức vừa được cài trong lúc đang gõ tay: số tự tính thắng.
+    return { ...d, ...o, ...(d.he_so_ky_vong ? { ns_ky_vong_sc: d.ns_ky_vong_sc } : null) };
+  });
 }
