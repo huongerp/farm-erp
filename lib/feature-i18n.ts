@@ -65,6 +65,7 @@ export type FeatureI18nKey =
   | 'ket-noi-google'
   | 'kiem-ke-kho-phan-thuoc'
   | 'ton-kho-phan-thuoc'
+  | 'dinh-bien-vat-tu'
   | 'thiet-lap-quy'
   | 'thu-chi-quy'
   | 'thong-ke-quy';
@@ -121,6 +122,7 @@ const FEATURE_I18N_KEYS = new Set<FeatureI18nKey>([
   'ket-noi-google',
   'kiem-ke-kho-phan-thuoc',
   'ton-kho-phan-thuoc',
+  'dinh-bien-vat-tu',
   'thiet-lap-quy',
   'thu-chi-quy',
   'thong-ke-quy',
@@ -191,6 +193,7 @@ const FEATURE_I18N_LOADERS: Record<FeatureI18nKey, () => Promise<{ default: Reco
   'ket-noi-google': () => import('../features/he-thong/ket-noi-google/locales/vi.json'),
   'kiem-ke-kho-phan-thuoc': () => import('../features/quan-ly-nha-so-che/kiem-ke-kho-phan-thuoc/locales/vi.json'),
   'ton-kho-phan-thuoc': () => import('../features/quan-ly-nha-so-che/ton-kho-phan-thuoc/locales/vi.json'),
+  'dinh-bien-vat-tu': () => import('../features/quan-ly-nha-so-che/dinh-bien-vat-tu/locales/vi.json'),
   'thiet-lap-quy': () => import('../features/tai-chinh/thiet-lap-quy/locales/vi.json'),
   'thu-chi-quy': () => import('../features/tai-chinh/thu-chi-quy/locales/vi.json'),
   'thong-ke-quy': () => import('../features/tai-chinh/thong-ke-quy/locales/vi.json'),
@@ -225,6 +228,7 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'don-dat-hang': ['danh-muc-ke-toan', 'danh-sach-doi-tac', 'danh-sach-hang-hoa', 'phieu-de-xuat-vat-tu', 'phieu-kho', 'thu-chi-quy'],
   'hang-hoa-phan-thuoc': ['ton-kho-phan-thuoc'],
   'nhat-ky-phun-cui': ['hang-hoa-phan-thuoc'],
+  'dinh-bien-vat-tu': ['danh-sach-hang-hoa', 'hang-hoa-phan-thuoc', 'kpi-giam-sat'],
   'khau-hao-tai-san': ['danh-muc-tai-san', 'thiet-lap-tai-san'],
   'kiem-ke-kho': ['danh-muc-hang-hoa', 'danh-sach-hang-hoa', 'phieu-kho', 'ton-kho'],
   'kiem-ke-tai-san': ['danh-muc-tai-san', 'thiet-lap-tai-san'],

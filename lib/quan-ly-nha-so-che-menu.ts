@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Sprout, Truck, PackagePlus, Package, BookOpen, Users, Layers, Boxes, BarChart3, ClipboardList, ClipboardCheck, ClipboardPen, Settings, BadgeCheck, UserCheck, ListChecks, Wrench, FlaskConical, SprayCan, MessageSquareWarning, Clock, ShieldCheck } from 'lucide-react';
+import { Sprout, Truck, PackagePlus, Package, BookOpen, Users, Layers, Boxes, BarChart3, ClipboardList, ClipboardCheck, ClipboardPen, Settings, BadgeCheck, UserCheck, ListChecks, Wrench, FlaskConical, SprayCan, MessageSquareWarning, Clock, ShieldCheck, Scale } from 'lucide-react';
 import type { ModuleItem } from '../components/dashboard/SubModuleCard';
 import type { ModuleGroup } from '../components/dashboard/ModuleDashboardLayout';
 
@@ -43,6 +43,7 @@ export const QUAN_LY_NHA_SO_CHE_MODULE_SLUGS: string[] = [
   'phieu-kho-phan-thuoc',
   'kiem-ke-kho-phan-thuoc',
   'ton-kho-phan-thuoc',
+  'dinh-bien-vat-tu',
   'hang-hoa-phan-thuoc',
   'thiet-lap-de-xuat-mua-hang',
   'checklist-ban-giao',
@@ -251,6 +252,13 @@ export function getQuanLyNhaSoCheGroups(
           descKey: 'page.quanLyNhaSoChe.descs.tonKhoPhanThuoc',
           icon: Package,
           color: 'bg-teal-600',
+        }),
+        item({
+          slug: 'dinh-bien-vat-tu',
+          titleKey: 'page.quanLyNhaSoChe.modules.dinhBienVatTu',
+          descKey: 'page.quanLyNhaSoChe.descs.dinhBienVatTu',
+          icon: Scale,
+          color: 'bg-indigo-600',
         }),
         item({
           slug: 'hang-hoa-phan-thuoc',

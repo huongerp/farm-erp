@@ -6,6 +6,7 @@ import {
   Settings,
   ClipboardList,
   FileText,
+  Scale,
 } from 'lucide-react';
 import type { ModuleItem } from '../components/dashboard/SubModuleCard';
 import type { ModuleGroup } from '../components/dashboard/ModuleDashboardLayout';
@@ -41,6 +42,8 @@ const MUA_HANG_ONLY_SLUGS: string[] = [
   'quan-ly-hop-dong',
   'bao-cao-de-xuat-vat-tu',
   'thiet-lap-de-xuat-vat-tu',
+  // Cùng trang với /quan-ly-nha-so-che/dinh-bien-vat-tu (chung dữ liệu + quyền).
+  'dinh-bien-vat-tu',
 ];
 
 /** Tất cả slug module Mua hàng (gồm cả module quản lý kho chuyển sang) */
@@ -123,6 +126,16 @@ export function getMuaHangGroups(
     },
   ];
 
-  const khoVanGroups = getKhoVanGroups(t, navigate, BASE_PATH);
+  const dinhBien = item({
+    slug: 'dinh-bien-vat-tu',
+    titleKey: 'page.muaHang.modules.dinhBienVatTu',
+    descKey: 'page.muaHang.descs.dinhBienVatTu',
+    icon: Scale,
+    color: 'bg-indigo-600',
+  });
+  const nhomBaoCaoKho = t('page.khoVan.groupBaoCao');
+  const khoVanGroups = getKhoVanGroups(t, navigate, BASE_PATH).map((g) =>
+    g.groupTitle === nhomBaoCaoKho ? { ...g, items: [...g.items, dinhBien] } : g
+  );
   return [...deXuatGroups, ...khoVanGroups];
 }

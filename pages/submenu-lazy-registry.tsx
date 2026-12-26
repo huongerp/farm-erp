@@ -57,6 +57,7 @@ const RAW_SUBMENU_MODULE_IMPORTS = {
   'phieu-kho-phan-thuoc': () => import('../features/quan-ly-nha-so-che/phieu-kho-phan-thuoc'),
   'kiem-ke-kho-phan-thuoc': () => import('../features/quan-ly-nha-so-che/kiem-ke-kho-phan-thuoc'),
   'ton-kho-phan-thuoc': () => import('../features/quan-ly-nha-so-che/ton-kho-phan-thuoc'),
+  'dinh-bien-vat-tu': () => import('../features/quan-ly-nha-so-che/dinh-bien-vat-tu'),
   'thiet-lap-quy': () => import('../features/tai-chinh/thiet-lap-quy'),
   'thu-chi-quy': () => import('../features/tai-chinh/thu-chi-quy'),
   'thong-ke-quy': () => import('../features/tai-chinh/thong-ke-quy'),

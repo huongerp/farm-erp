@@ -171,6 +171,7 @@ export const PERMISSION_FUNCTIONS: PermissionFunction[] = [
       ]},
       { groupTitleKey: 'page.quanLyNhaSoChe.groupKhoPhanThuocBaoCao', modules: [
         { id: BASE('quan-ly-nha-so-che', 'ton-kho-phan-thuoc'), nameKey: 'page.quanLyNhaSoChe.modules.tonKhoPhanThuoc' },
+        { id: BASE('quan-ly-nha-so-che', 'dinh-bien-vat-tu'), nameKey: 'page.quanLyNhaSoChe.modules.dinhBienVatTu' },
       ]},
       { groupTitleKey: 'page.quanLyNhaSoChe.groupKhoPhanThuocDanhMuc', modules: [
         { id: BASE('quan-ly-nha-so-che', 'hang-hoa-phan-thuoc'), nameKey: 'page.quanLyNhaSoChe.modules.hangHoaPhanThuoc' },
@@ -288,6 +289,8 @@ const KHO_VAN_SLUGS = new Set([
 export function getPermissionModuleId(basePath: string, moduleSlug: string): string {
   const base = basePath.startsWith('/') ? basePath.slice(1) : basePath;
   if (base === 'mua-hang' && KHO_VAN_SLUGS.has(moduleSlug)) return `kho-van/${moduleSlug}`;
+  // Định biên vật tư: một trang, hai lối vào, chung một quyền.
+  if (base === 'mua-hang' && moduleSlug === 'dinh-bien-vat-tu') return 'quan-ly-nha-so-che/dinh-bien-vat-tu';
   return `${base}/${moduleSlug}`;
 }
 
