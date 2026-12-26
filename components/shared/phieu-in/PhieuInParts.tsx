@@ -31,6 +31,8 @@ interface KhungPhieuProps {
    * Dựng bằng bảng ngoài + `thead` (trình duyệt tự lặp), bảng ngoài không kéo cột được.
    */
   lapDauTrang?: boolean;
+  /** Đầu phiếu riêng của mẫu, thay đầu phiếu chuẩn (nhớ tự đặt `BangHinhPhieuIn`). */
+  dauRieng?: React.ReactNode;
   /** Khổ nhỏ: chữ và header thu nhỏ. Mặc định theo khổ đang in (A5 = compact). */
   compact?: boolean;
   /**
@@ -126,13 +128,14 @@ export const KhungPhieu: React.FC<KhungPhieuProps> = ({
   soPhieu,
   ngay,
   lapDauTrang,
+  dauRieng,
   compact: compactProp,
   className = 'phieu-in-content',
   children,
 }) => {
   const { compact: compactKho } = usePhieuIn();
   const compact = compactProp ?? compactKho;
-  const dau = <DauPhieu compact={compact} soPhieu={soPhieu} ngay={ngay} />;
+  const dau = dauRieng ?? <DauPhieu compact={compact} soPhieu={soPhieu} ngay={ngay} />;
   const than = (
     <>
       <h1 className={cn('text-center font-bold uppercase m-0', compact ? 'text-[12pt] mb-0.5' : 'text-[15pt] mb-1')}>

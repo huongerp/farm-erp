@@ -36,6 +36,8 @@ MỌI trang preview dùng `PhieuInPage` (`mauKey` + `macDinh`). Mẫu chỉ đư
   không viết lại HTML chuỗi để xuất PDF.
 - Logo gắn `data-in-logo`; khối chữ ký `data-in-chu-ky` (`HangKyTen` đã có). Bảng bố cục / bảng không cho
   kéo-ẩn cột gắn `data-in-co-dinh`. Bảng có `<thead>` một hàng không gộp ô thì ẩn cột được.
+- Độ rộng cột mặc định của mẫu: `<colgroup>` đủ số cột với thuộc tính `width="x%"` + `table-fixed` (sang trang không nhảy cột);
+  KHÔNG dùng `style` trên `<col>` — nó đè độ rộng người dùng kéo.
 - paged.js nhận HTML chuỗi: event handler trong nội dung MẤT — nút bấm đặt ở `toolbarExtra`.
 - Ngắt trang chỉ theo CSS đưa paged.js (`lib/phieu-in/css-trang.ts`): Tailwind `break-inside-avoid` đã khai lại;
   khối khác không được tách thì gắn class `break-inside-avoid`.
@@ -63,6 +65,6 @@ Route `/in-hang-loat?mau=<mauKey>&ids=…` (`TrangInHangLoat.tsx`). Thêm mẫu:
 
 ## Băng hình đầu phiếu
 Băng hình «HTX NN Công Nghệ Cao fp - ForPeasantz» (`public/phieu-in/bang-hinh-fp-3.png`, helper `lib/phieu-in/bang-hinh.ts`)
-nằm TRÊN dòng công ty ở mọi đầu phiếu: `DauPhieu` tự có; phiếu tự dựng đầu đặt `<BangHinhPhieuIn />`; template HTML
+nằm TRÊN dòng công ty ở mọi đầu phiếu: `DauPhieu` tự có; phiếu tự dựng đầu (vd `KhungPhieu dauRieng={…}`) đặt `<BangHinhPhieuIn />`; template HTML
 chuỗi dùng `bangHinhHtml()`; Excel có dòng tên công ty ghi bằng `ghiXlsxCoBangHinh(XLSX, wb, tenFile)`
 (`lib/export/xlsx-bang-hinh.ts`) thay `XLSX.writeFile`. Thêm phiếu/xuất mới có đầu công ty thì gắn theo.

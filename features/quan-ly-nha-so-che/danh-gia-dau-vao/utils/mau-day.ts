@@ -39,3 +39,27 @@ export function styleTieuDeCot(mau1: string | null, mau2: string | null): CSSPro
     printColorAdjust: 'exact',
   };
 }
+
+const kenhMau = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const sangHex = (rgb: number[]) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+
+/** Nền pha 85% trắng + chữ cùng tông tối dần tới khi tương phản ≥ 7 (đọc rõ cả khi in). Mã sai → null. */
+export function mauNhat(hex: string | null | undefined): { nen: string; chu: string } | null {
+  if (!hex || !HEX_RE.test(hex)) return null;
+  const goc = kenhMau(hex);
+  const nen = sangHex(goc.map((c) => c * 0.15 + 255 * 0.85));
+  const sangNen = doSangTuongDoi(nen)!;
+  let rgb = goc;
+  while ((sangNen + 0.05) / (doSangTuongDoi(sangHex(rgb))! + 0.05) < 7) rgb = rgb.map((c) => c * 0.9);
+  return { nen, chu: sangHex(rgb) };
+}
+
+/** Bản dịu của `styleTieuDeCot` cho phiếu in: nền nhạt, chữ đậm cùng tông (dây 2 màu: nền chia đôi, chữ đen). */
+export function styleDayNhat(mau1: string | null, mau2: string | null): CSSProperties | undefined {
+  const m1 = mauNhat(mau1);
+  if (!m1) return undefined;
+  const m2 = mauNhat(mau2);
+  return m2
+    ? { background: `linear-gradient(to right, ${m1.nen} 50%, ${m2.nen} 50%)`, color: '#111827' }
+    : { background: m1.nen, color: m1.chu };
+}

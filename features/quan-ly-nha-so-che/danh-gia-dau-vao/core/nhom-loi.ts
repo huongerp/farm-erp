@@ -267,7 +267,7 @@ export interface KqLyDo {
 }
 
 /** khoá → tên chuẩn danh mục (mọi lý do, kể cả chưa gán nhóm / không gắn cờ «Lỗi»). */
-function taoMapTenChuan(dsLyDo: readonly VarDgdvLyDo[]): Map<string, string> {
+export function taoMapTenChuan(dsLyDo: readonly VarDgdvLyDo[]): Map<string, string> {
   const m = new Map<string, string>();
   for (const l of dsLyDo) {
     const k = khoaLoi(tachLoi(l.ten).join(', '));

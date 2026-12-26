@@ -71,7 +71,8 @@ const DanhGiaDauVaoPreviewPage: React.FC = () => {
   return (
     <PhieuInPage
       title={tieuDe}
-      mauKey="danh-gia-dau-vao"
+      // v2 (26/12/2026): mẫu mới đổi hết bảng — độ rộng cột lưu trên máy theo số thứ tự bảng của mẫu cũ không áp được.
+      mauKey="danh-gia-dau-vao-v2"
       macDinh={MAC_DINH_IN}
       coChuGocPt={coChuKhungPhieu}
       tenFile={
@@ -113,7 +114,7 @@ const DanhGiaDauVaoPreviewPage: React.FC = () => {
           : undefined
       }
     >
-      <DgdvPreviewContent dsKhoi={dsKhoi} chuyen={laChuyen ? phieuChuyen?.chuyen : undefined} />
+      <DgdvPreviewContent dsKhoi={dsKhoi} />
     </PhieuInPage>
   );
 };

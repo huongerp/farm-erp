@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 24/12/2026
+Cập nhật lần cuối: 26/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -38,6 +38,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Module «Tăng ca» 14/12/2026 (chị Hương): (1) Báo cáo tuần theo nhà sơ chế — giờ TC NSC / QL / NS, số người TC, chuối treo theo ngày + nhật ký các tuần, xuất Excel (chỉ đọc BCNC + BCSC); (2) Phiếu đăng ký & xác nhận OT (chốt 15h, duyệt VP trước 16h, 2 ảnh, suất cơm ≥ 3h); (3) Tổng hợp các farm theo ngày ; (4) tab «Suất cơm tháng» cho kế toán (đơn giá theo mốc ngày, chốt tháng khoá phiếu); (5) in phiếu OT (A4, ảnh nghỉ 8h / vào OT, ô ký); chuối treo = buồng tồn cuối ngày của BCSC | 🔨 code xong, migration 138 đã chạy 14/12/2026; chờ cấp quyền module «Tăng ca» + deploy + khách nhập đơn giá suất cơm |
 | Nhà sơ chế — module mới **KPI nhân viên Audit** 14/12/2026 thay file Excel «Bang_Danh_Gia_KPI_Nhan_Vien_Audit»: tab Bảng KPI (8 KPI tự tính từ nhật ký, xếp loại A–D có điều kiện tụt hạng, nhập tháng, chốt tháng quyền Duyệt, in, xuất Excel) · Nhật ký audit (từng lượt + tái kiểm QA/QL) · Cài đặt (NV audit, tỷ trọng/chỉ tiêu theo tháng) · Checklist đánh giá farm theo danh mục tiêu chí quản lý tự nhập (chấm Đạt / Không đạt / N/A, Không đạt ghi mô tả + ảnh lỗi, điểm audit và số lỗi DB tự tính, phiếu in/PDF từng lượt; nạp sẵn 20 tiêu chí mẫu) | 🔨 code xong, migration 137, 141, 143 đã chạy 14/12/2026; chờ deploy (media-service thêm thư mục ảnh `kpi-audit`), tạo chức vụ / cấp quyền audit viên – QA + khách thử |
 | Đánh giá đầu vào 22/12/2026 (chị Hương): mẫu từng buồng cân (nải/buồng, size nải đầu / cuối theo lô × màu dây) + ô QLL; hiện ở Detail phiếu, tổng ngày, bản in, sheet «Mẫu buồng» khi xuất Excel | ✅ code xong, migration 150 đã chạy 22/12/2026; chờ deploy |
+| Đánh giá đầu vào 26/12/2026: mẫu in mới theo hình khách gửi (dải chỉ số, 1. cân mẫu theo chuyến, 2. số lượng theo lô × dây, 3. đánh giá theo lô), dùng cho cả in ngày và in từng chuyến | ✅ code xong; chờ deploy và khách xem |
 | Báo cáo sơ chế 22/12/2026: 7 mức thưởng KPI/ngày + ngưỡng năng suất / lỗi đưa ra Cài đặt theo mốc ngày (lưu mốc thì tính lại phiếu trong khoảng) | ✅ code xong, migration 152 đã chạy 22/12/2026; chờ deploy |
 | Dự báo SL đóng thùng + Giám sát chất lượng 22/12/2026: chặn ghi ở tầng DB theo quyền module (Dự báo: phiếu mình tạo, chưa khoá; GSCL: ai có quyền sửa đều kiểm được phiếu chưa nộp) | ✅ xong (migration 157 đã chạy 22/12/2026, không cần deploy frontend) |
 | Báo cáo sơ chế 22/12/2026: chặn ghi phiếu / KPI thưởng / phẩm cấp / số liệu buồng ở tầng DB — quản trị ghi mọi phiếu, quyền thường chỉ ghi phiếu mình tạo và chưa khoá (khớp quyền tầng app) | ✅ xong (migration 155, 156 đã chạy 22/12/2026, không cần deploy frontend) |
