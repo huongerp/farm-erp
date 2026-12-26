@@ -10,6 +10,7 @@ import {
   extractLaborSnapshotFromBcnc,
   extractBcncTableGhiChuRows,
   computeBaoCaoSoCheKpis,
+  gioTinhNangSuat,
   type BcscLaborFromBcncSnapshot,
 } from '../core/bcsc-kpi';
 import { BCSC_KPI_STT_OFFSET } from '../core/so-lieu-row-meta';
@@ -32,6 +33,8 @@ interface Props {
   tongKg?: number;
   tongLuong?: number;
   bcncList: FarmBaoCaoNhanCong[];
+  /** Giờ chờ chuối đã duyệt cùng ngày × nhà (`useGioTruChoNgay`); null = chưa tải được. */
+  gioChoChuoi: number | null;
   control?: Control<BaoCaoSoCheFormValues>;
   /** ĐVT phiếu sơ chế (buồng, thùng, …) — dùng cho cột ĐVT của KPI */
   donViTinh?: string | null;
@@ -52,7 +55,7 @@ function MetricTable({
 }: {
   headers: { stt: string; chiSo: string; dvt: string; giaTri: string; ghiChu: string };
   rows: {
-    stt: number;
+    stt: number | string;
     chiSo: string;
     /** Tên đầy đủ (không viết tắt) cho điện thoại. */
     chiSoMobile?: string;
@@ -114,6 +117,7 @@ const BaoCaoSoCheBcncKpiReadout: React.FC<Props> = ({
   tongKg = 0,
   tongLuong = 0,
   bcncList,
+  gioChoChuoi,
   control,
   sttOffset = 0,
   variant = 'full',
@@ -138,8 +142,8 @@ const BaoCaoSoCheBcncKpiReadout: React.FC<Props> = ({
   const bcncGhiChu = useMemo(() => extractBcncTableGhiChuRows(bcnc), [bcnc]);
 
   const kpis = useMemo(
-    () => computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, tongLuong),
-    [tongThungQD, bcnc, tongKg, tongLuong]
+    () => computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, tongLuong, gioChoChuoi),
+    [tongThungQD, bcnc, tongKg, tongLuong, gioChoChuoi]
   );
 
   const th = useMemo(
@@ -188,6 +192,20 @@ const BaoCaoSoCheBcncKpiReadout: React.FC<Props> = ({
         ghiChu: g4,
       },
       {
+        stt: `${o + 4}a`,
+        chiSo: t('baoCaoSoChe.bcnc.gioChoChuoi'),
+        dvt: t('baoCaoSoChe.bcnc.dvt.gio'),
+        giaTri: fmtNum(gioChoChuoi),
+        ghiChu: t('baoCaoSoChe.bcnc.gioChoChuoiGhiChu'),
+      },
+      {
+        stt: `${o + 4}b`,
+        chiSo: t('baoCaoSoChe.bcnc.gioTinhNangSuat'),
+        dvt: t('baoCaoSoChe.bcnc.dvt.gio'),
+        giaTri: fmtNum(gioTinhNangSuat(L, gioChoChuoi)),
+        ghiChu: t('baoCaoSoChe.bcnc.gioTinhNangSuatGhiChu', { gio: o + 2, tc: o + 4, cho: `${o + 4}a` }),
+      },
+      {
         stt: o + 5,
         chiSo: t('baoCaoSoChe.bcnc.congQdTongNgay'),
         dvt: t('baoCaoSoChe.bcnc.dvt.tongCong'),
@@ -195,7 +213,7 @@ const BaoCaoSoCheBcncKpiReadout: React.FC<Props> = ({
         ghiChu: '—',
       },
     ];
-  }, [laborForBcncTable, bcncGhiChu, bcncSttBase, t]);
+  }, [laborForBcncTable, bcncGhiChu, bcncSttBase, gioChoChuoi, t]);
 
   const kpiRows = useMemo(
     () => {

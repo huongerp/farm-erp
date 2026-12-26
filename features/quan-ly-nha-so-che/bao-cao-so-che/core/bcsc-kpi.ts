@@ -164,17 +164,31 @@ export interface BcscKpiComputed {
   thungThanhPham: number | null;
   nsThungCongNgay: number | null;
   nsThungGioCong: number | null;
-  /** Tổng kg / (Tổng giờ QĐ dòng IV + Tổng giờ TC dòng IV) */
+  /** Tổng kg / giờ tính năng suất */
   nsBinhQuanNguoiGio: number | null;
   tongLuong: number | null;
   chiPhiNhanCongPerKg: number | null;
 }
 
+/**
+ * Mẫu số chung của 3 chỉ số năng suất = giờ QĐ (IV) + giờ TC (IV) − giờ chờ chuối đã duyệt (migration 162), không âm.
+ * `gioChoChuoi` null = chưa đọc được giờ chờ → null (không hiện năng suất chưa trừ như số thật).
+ */
+export function gioTinhNangSuat(
+  snap: Pick<BcscLaborFromBcncSnapshot, 'tongGioCnNgay' | 'tongGioTcRowIV'>,
+  gioChoChuoi: number | null
+): number | null {
+  if (gioChoChuoi == null) return null;
+  return Math.max(0, snap.tongGioCnNgay + snap.tongGioTcRowIV - gioChoChuoi);
+}
+
+/** `gioChoChuoi`: Σ giờ trừ của phiếu chờ chuối ĐÃ DUYỆT cùng ngày × nhà (`useGioTruChoNgay`); null = chưa tải được. */
 export function computeBaoCaoSoCheKpis(
   tongThungQD: number,
   bcnc: FarmBaoCaoNhanCong | null,
-  tongKg = 0,
-  tongLuong = 0
+  tongKg: number,
+  tongLuong: number,
+  gioChoChuoi: number | null
 ): BcscKpiComputed {
   const thung =
     Number.isFinite(tongThungQD) && tongThungQD >= 0 ? tongThungQD : null;
@@ -194,15 +208,14 @@ export function computeBaoCaoSoCheKpis(
   }
 
   const snap = extractLaborSnapshotFromBcnc(bcnc);
-  // Mẫu số chung: Tổng giờ QĐ (dòng IV) + Tổng giờ TC (dòng IV)
-  const tongGioLam = snap.tongGioCnNgay + snap.tongGioTcRowIV;
+  const tongGioLam = gioTinhNangSuat(snap, gioChoChuoi) ?? 0;
 
   // 11: NS thùng/công ngày = thung × 8 / tongGioLam  (1 công = 8 giờ)
   const nsThungCongNgay =
     thung != null && tongGioLam > EPS ? (thung * 8) / tongGioLam : null;
   // 12: NS thùng/giờ công = thung / tongGioLam
   const nsThungGioCong = thung != null && tongGioLam > EPS ? thung / tongGioLam : null;
-  // 13: NS bình quân người /giờ = Tổng kg / (Tổng giờ QĐ IV + Tổng giờ TC IV)
+  // 13: NS bình quân người /giờ = Tổng kg / giờ tính năng suất
   const nsBinhQuanNguoiGio = kg != null && tongGioLam > EPS ? kg / tongGioLam : null;
 
   return {

@@ -18,6 +18,7 @@ import { sumPhamCapDisplayTotals } from '../../bao-cao-so-che/core/pham-cap-deri
 import { mucTieuKpiTheoNgay, type KpiMucTieuCaiDatRow } from '../../bao-cao-so-che/core/kpi-muc-tieu-cai-dat';
 import { mucThuongTheoNgay, type MucThuongCaiDatRow } from '../../bao-cao-so-che/core/muc-thuong-cai-dat';
 import { computeKpiPhanTram, sumCotKpiThuong } from '../../shared/kpi-thuong/types';
+import { khoaNgayNha } from '../../tang-ca/core/cho-chuoi';
 import { computeDuBaoSlDongThungKpiFromFarm } from '../../du-bao-sl-dong-thung/core/kpi';
 import { BCSC_THU_HOI } from '../../bao-cao-so-che/core/kpi-thuong-cong-thuc';
 import type {
@@ -54,6 +55,7 @@ const BCSC_KPI_PRESET_COUNT = 3;
 function buildKpiSnapshot(
   bcsc: FarmBaoCaoSoChe,
   bcnc: FarmBaoCaoNhanCong | null,
+  gioChoChuoi: number,
   kpiMucTieuCaiDat: KpiMucTieuCaiDatRow[],
   mucThuongCaiDat: MucThuongCaiDatRow[]
 ): KpiSnapshot {
@@ -63,7 +65,8 @@ function buildKpiSnapshot(
     phamCapTotals.so_thung_quy_doi,
     bcnc,
     phamCapTotals.tong_kg,
-    bcsc.tong_luong
+    bcsc.tong_luong,
+    gioChoChuoi
   );
   // Cùng mục tiêu + phẩm cấp XK theo farm × ngày như form / chi tiết phiếu.
   const mucTieuCaiDat = mucTieuKpiTheoNgay(kpiMucTieuCaiDat, bcsc.id_chi_nhanh, bcsc.ngay);
@@ -107,6 +110,8 @@ export function mergeThongKeSanXuatRows(
   bcncList: FarmBaoCaoNhanCong[],
   bcscList: FarmBaoCaoSoChe[],
   dbdtList: FarmDuBaoSlDongThung[],
+  /** Giờ chờ chuối đã duyệt theo `khoaNgayNha` (migration 162). */
+  gioTruTheoNgayNha: ReadonlyMap<string, number>,
   /** Mục tiêu KPI sơ chế theo farm × ngày (`fp_var_bcsc_kpi_muc_tieu`); rỗng = mặc định. */
   kpiMucTieuCaiDat: KpiMucTieuCaiDatRow[] = [],
   /** Mức thưởng theo mốc ngày (`fp_var_bcsc_muc_thuong`); rỗng = mức gốc. */
@@ -136,7 +141,7 @@ export function mergeThongKeSanXuatRows(
       bcsc: v.bcsc,
       dbdt: v.dbdt,
       bcncSnapshot: v.bcnc ? buildBcncSnapshot(v.bcnc) : null,
-      kpiSnapshot: v.bcsc ? buildKpiSnapshot(v.bcsc, v.bcnc, kpiMucTieuCaiDat, mucThuongCaiDat) : null,
+      kpiSnapshot: v.bcsc ? buildKpiSnapshot(v.bcsc, v.bcnc, gioTruTheoNgayNha.get(khoaNgayNha(v.ngay, v.id_chi_nhanh)) ?? 0, kpiMucTieuCaiDat, mucThuongCaiDat) : null,
       dbdtKpi: v.dbdt ? computeDuBaoSlDongThungKpiFromFarm(v.dbdt) : null,
     }))
     .sort((a, b) => b.ngay.localeCompare(a.ngay) || a.ten_chi_nhanh.localeCompare(b.ten_chi_nhanh));

@@ -29,6 +29,7 @@ import GenericDrawer, { DRAWER_WIDTH_BAO_CAO_SO_CHE } from '../../../../componen
 import FormSection from '../../../../components/shared/FormSection';
 import FormGrid from '../../../../components/shared/FormGrid';
 import FormDrawerFooter from '../../../../components/shared/FormDrawerFooter';
+import { useGioTruChoNgay } from '../../tang-ca/hooks/use-gio-tru-cho';
 import { useBaoCaoNhanCongList } from '../../bao-cao-nhan-cong/hooks/use-bao-cao-nhan-cong';
 import BaoCaoSoCheBcncKpiReadout from './BaoCaoSoCheBcncKpiReadout';
 import BaoCaoSoCheSoLieuBuongFormTable from './BaoCaoSoCheSoLieuBuongFormTable';
@@ -167,9 +168,11 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
     () => findBaoCaoNhanCongByBranchAndDate(bcncList, ngay ?? '', idChiNhanh ?? ''),
     [bcncList, ngay, idChiNhanh]
   );
+  // Giờ chờ chuối đã duyệt trừ khỏi mẫu số năng suất (migration 162).
+  const { gioCho: gioChoChuoi, isError: loiGioCho, refetch: taiLaiGioCho } = useGioTruChoNgay(idChiNhanh, ngay);
   const kpis = useMemo(
-    () => computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, Number(tongLuong) || 0),
-    [tongThungQD, bcnc, tongKg, tongLuong]
+    () => computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, Number(tongLuong) || 0, gioChoChuoi),
+    [tongThungQD, bcnc, tongKg, tongLuong, gioChoChuoi]
   );
 
   // KPI «Tỷ lệ thu hồi» (cho thưởng vượt công nhân): mục tiêu = số thùng dự kiến ĐBĐT cùng ngày + nhà sơ chế.
@@ -237,6 +240,12 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
     if (!mucThuongCaiDat) {
       toast.error(t('baoCaoSoChe.validation.chuaTaiMucThuong'));
       if (loiMucThuong) void taiLaiMucThuong();
+      return;
+    }
+    // Tương tự: chưa biết giờ chờ chuối thì năng suất chưa đúng — không lưu.
+    if (gioChoChuoi == null) {
+      toast.error(t('baoCaoSoChe.validation.chuaTaiGioCho'));
+      if (loiGioCho) void taiLaiGioCho();
       return;
     }
     // Gửi đúng số đang hiện ở các ô khoá (DB trigger vẫn ghi đè theo nguồn dù gửi gì).
@@ -335,6 +344,7 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
             tongKg={tongKg}
             tongLuong={Number(tongLuong) || 0}
             bcncList={bcncList}
+            gioChoChuoi={gioChoChuoi}
             donViTinh={donViTinhKpi}
           />
         </FormSection>
@@ -376,6 +386,7 @@ const BaoCaoSoCheForm: React.FC<Props> = ({
             tongKg={tongKg}
             tongLuong={Number(tongLuong) || 0}
             bcncList={bcncList}
+            gioChoChuoi={gioChoChuoi}
             donViTinh={donViTinhKpi}
             sttOffset={BCSC_KPI_STT_OFFSET}
             control={control}

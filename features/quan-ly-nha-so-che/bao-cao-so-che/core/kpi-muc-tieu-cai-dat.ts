@@ -139,8 +139,8 @@ export type DongKpiTinhLai = Pick<
  * Tính lại dòng preset `index` (0 Năng suất, 1 Lỗi, 2 Thùng xuất khẩu) của phiếu ĐÃ LƯU theo mục tiêu mới,
  * từ `thuc_te` đã lưu. Dùng lại đúng công thức của form (`resolveBcscPresetKpiDerivedFields` +
  * `computeBcscThuongTheoCongThuc`). `nguongDat` chỉ dùng ở dòng 2.
- * `thucTeMoi` (chỉ dòng 2): thực tế tính lại từ bảng phẩm cấp theo danh sách phẩm cấp XK mới — `undefined` = giữ
- * `thuc_te` đã lưu; `null` = phiếu chưa có kg → xoá thực tế.
+ * `thucTeMoi`: thực tế tính lại (dòng 0: năng suất sau trừ giờ chờ chuối; dòng 2: % phẩm cấp XK theo danh sách mới) —
+ * `undefined` = giữ `thuc_te` đã lưu; `null` = chưa có số → xoá thực tế.
  * `mucTieu` null (bản không cài dòng này) hoặc dòng không phải preset được cài → `null` (không đụng).
  */
 export function tinhLaiDongKpiPreset(
@@ -154,14 +154,14 @@ export function tinhLaiDongKpiPreset(
 ): DongKpiTinhLai | null {
   if (index < 0 || index >= BCSC_SO_DONG_MUC_TIEU_CAI_DAT || mucTieu == null) return null;
   if (row.ten_hang_muc?.trim() !== BCSC_KPI_THUONG_PRESETS[index].ten_hang_muc) return null;
-  const tt = index === 2 && thucTeMoi !== undefined ? thucTeMoi : soDaLuu(row.thuc_te);
+  const tt = thucTeMoi !== undefined ? thucTeMoi : soDaLuu(row.thuc_te);
   const d = resolveBcscPresetKpiDerivedFields(
     { thucTeValue: tt, isHigherBetter: index !== 1, mucTieuCaiDat: mucTieu, nguongDat: index === 2 ? nguongDat : undefined },
     null
   );
   const thuong = computeBcscThuongTheoCongThuc(index, d.tyLeDat, mucThuong, tt, nguongDat);
   return {
-    thuc_te: index === 2 && thucTeMoi !== undefined ? d.thucTeStr : (row.thuc_te ?? null),
+    thuc_te: thucTeMoi !== undefined ? d.thucTeStr : (row.thuc_te ?? null),
     muc_tieu: d.mucTieuStr,
     phan_tram: d.phanTram,
     danh_gia: d.danhGia ?? row.danh_gia,
@@ -169,4 +169,22 @@ export function tinhLaiDongKpiPreset(
     thuong_nhom_tia: thuong.thuong_nhom_tia ?? 0,
     thuong_nhom_cp: thuong.thuong_nhom_cp ?? 0,
   };
+}
+
+/**
+ * Dòng «Năng suất sơ chế» đã lưu tính lại theo năng suất mới. Mục tiêu: bản cài đặt, không có thì mục tiêu đã lưu
+ * trên phiếu; cả hai đều trống → chỉ đổi thực tế. Chưa có năng suất / dòng không phải preset → `null` (không đụng).
+ */
+export function dongNangSuatTinhLai(
+  row: Pick<FarmBaoCaoKpiThuongRow, 'ten_hang_muc' | 'thuc_te' | 'danh_gia' | 'muc_tieu'>,
+  nangSuat: number | null,
+  mucTieuCaiDat: number | null,
+  mucThuong: BcscMucThuong
+): Partial<DongKpiTinhLai> | null {
+  if (nangSuat == null || row.ten_hang_muc?.trim() !== BCSC_KPI_THUONG_PRESETS[0].ten_hang_muc) return null;
+  const mucTieu = mucTieuCaiDat ?? soDaLuu(row.muc_tieu);
+  if (mucTieu == null) {
+    return { thuc_te: resolveBcscPresetKpiDerivedFields({ thucTeValue: nangSuat, isHigherBetter: true }, null).thucTeStr };
+  }
+  return tinhLaiDongKpiPreset(row, 0, mucTieu, mucThuong, undefined, nangSuat);
 }

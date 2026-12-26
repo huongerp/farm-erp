@@ -8,6 +8,7 @@ import { FileSpreadsheet } from 'lucide-react';
 import PhieuInPage from '../../../components/shared/phieu-in/PhieuInPage';
 import { formatYmdToDisplay } from '../../../lib/utils';
 import { useBaoCaoSoCheById } from './hooks/use-bao-cao-so-che';
+import { useGioTruChoNgay } from '../tang-ca/hooks/use-gio-tru-cho';
 import { useBaoCaoNhanCongList } from '../bao-cao-nhan-cong/hooks/use-bao-cao-nhan-cong';
 import { useDuBaoSlDongThungList } from '../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
 import { findDuBaoSlDongThungByBranchAndDate } from './core/bcsc-kpi';
@@ -44,11 +45,15 @@ const BaoCaoSoChePreviewPage: React.FC = () => {
   const { data: mucThuongCaiDat, isLoading: dangTaiMucThuong } = useMucThuongCaiDat();
   const mucThuong = useMemo(() => mucThuongTheoNgay(mucThuongCaiDat, data?.ngay), [mucThuongCaiDat, data?.ngay]);
 
+  const gioTru = useGioTruChoNgay(data?.id_chi_nhanh, data?.ngay);
+
   const loi = isError
     ? (error?.message ?? t('baoCaoSoChe.preview.loadError'))
     : !isLoading && !data
       ? t('baoCaoSoChe.preview.notFound')
-      : null;
+      : gioTru.isError
+        ? t('baoCaoSoChe.validation.chuaTaiGioCho')
+        : null;
 
   return (
     <PhieuInPage
@@ -57,16 +62,16 @@ const BaoCaoSoChePreviewPage: React.FC = () => {
       macDinh={MAC_DINH}
       tenFile={`${data ? fileName(data) : 'bao-cao-so-che'}${tongHop ? '' : `_${loai}`}`}
       duongDanVe="/quan-ly-nha-so-che/bao-cao-so-che"
-      isLoading={isLoading || dangTaiMucThuong}
+      isLoading={isLoading || dangTaiMucThuong || gioTru.isLoading}
       loi={loi}
-      onRetry={isError ? () => void refetch() : undefined}
+      onRetry={isError ? () => void refetch() : gioTru.isError ? () => void gioTru.refetch() : undefined}
       taiThem={
         data
-          ? [{ key: 'xlsx', label: 'XLSX', icon: <FileSpreadsheet size={16} />, onClick: () => exportBaoCaoSoCheToXLSX(data, bcncList, mucThuong, mucTieuCaiDat, dbdt) }]
+          ? [{ key: 'xlsx', label: 'XLSX', icon: <FileSpreadsheet size={16} />, onClick: () => exportBaoCaoSoCheToXLSX(data, bcncList, gioTru.gioCho, mucThuong, mucTieuCaiDat, dbdt) }]
           : undefined
       }
     >
-      {data && <BaoCaoSoChePreviewContent loai={loai} data={data} bcncList={bcncList} mucThuong={mucThuong} mucTieuCaiDat={mucTieuCaiDat} dbdt={dbdt} />}
+      {data && <BaoCaoSoChePreviewContent loai={loai} data={data} bcncList={bcncList} gioChoChuoi={gioTru.gioCho} mucThuong={mucThuong} mucTieuCaiDat={mucTieuCaiDat} dbdt={dbdt} />}
     </PhieuInPage>
   );
 };

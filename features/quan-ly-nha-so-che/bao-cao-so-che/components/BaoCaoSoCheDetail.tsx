@@ -13,6 +13,7 @@ import DetailToolbar, { type DetailToolbarAction } from '../../../../components/
 import { CONFIRM_YES } from '../../../../lib/button-labels';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import { useCopyBaoCaoSoCheToNextDay, useUpdateBaoCaoSoCheTrangThai } from '../hooks/use-bao-cao-so-che';
+import { useGioTruChoNgay } from '../../tang-ca/hooks/use-gio-tru-cho';
 import { useBaoCaoNhanCongList } from '../../bao-cao-nhan-cong/hooks/use-bao-cao-nhan-cong';
 import { useDuBaoSlDongThungList } from '../../du-bao-sl-dong-thung/hooks/use-du-bao-sl-dong-thung';
 import { usePhieuNhapPhamCapRef } from '../hooks/use-phieu-nhap-pham-cap-ref';
@@ -116,9 +117,10 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
     () => findBaoCaoNhanCongByBranchAndDate(bcncList, data.ngay, idChiNhanhStr),
     [bcncList, data.ngay, idChiNhanhStr]
   );
+  const { gioCho: gioChoChuoi } = useGioTruChoNgay(idChiNhanhStr, data.ngay);
   const kpis = useMemo(
-    () => computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, data.tong_luong),
-    [tongThungQD, bcnc, tongKg, data.tong_luong]
+    () => computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, data.tong_luong, gioChoChuoi),
+    [tongThungQD, bcnc, tongKg, data.tong_luong, gioChoChuoi]
   );
 
   const dbsdtRecord = useMemo(
@@ -314,6 +316,7 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
             tongKg={tongKg}
             tongLuong={data.tong_luong}
             bcncList={bcncList}
+            gioChoChuoi={gioChoChuoi}
             donViTinh={donViTinhKpi}
           />
           {showBcncDetail && bcnc && (
@@ -424,6 +427,7 @@ const BaoCaoSoCheDetail: React.FC<Props> = ({
             tongKg={tongKg}
             tongLuong={data.tong_luong}
             bcncList={bcncList}
+            gioChoChuoi={gioChoChuoi}
             donViTinh={donViTinhKpi}
             sttOffset={BCSC_KPI_STT_OFFSET}
           />

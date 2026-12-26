@@ -15,6 +15,7 @@ import {
   extractLaborSnapshotFromBcnc,
   extractBcncTableGhiChuRows,
   computeBaoCaoSoCheKpis,
+  gioTinhNangSuat,
   buildBaoCaoSoCheKpiThuongPresetSources,
   enrichBaoCaoSoCheKpiThuongRows,
 } from '../core/bcsc-kpi';
@@ -37,6 +38,8 @@ interface Props {
   loai: LoaiIn;
   data: FarmBaoCaoSoChe;
   bcncList: FarmBaoCaoNhanCong[];
+  /** Giờ chờ chuối đã duyệt cùng ngày × nhà. */
+  gioChoChuoi: number | null;
   /** Mức thưởng theo ngày phiếu (`mucThuongTheoNgay`). */
   mucThuong: BcscMucThuong;
   /** Mục tiêu KPI theo cài đặt farm × ngày phiếu (null = farm chưa cài → mục tiêu đã lưu). */
@@ -56,7 +59,7 @@ function MetricTablePrint({
   rows,
 }: {
   sectionTitle: string;
-  rows: { stt: number; chiSo: string; dvt: string; giaTri: string; ghiChu: string }[];
+  rows: { stt: number | string; chiSo: string; dvt: string; giaTri: string; ghiChu: string }[];
 }) {
   const { t } = useTranslation();
   const thStyle = `${TH_IN} px-1.5 py-1 text-[8pt]`;
@@ -90,7 +93,7 @@ function MetricTablePrint({
   );
 }
 
-const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, mucThuong, mucTieuCaiDat = null, dbdt = null }) => {
+const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, gioChoChuoi, mucThuong, mucTieuCaiDat = null, dbdt = null }) => {
   const { t } = useTranslation();
   const muc = new Set(MUC_THEO_LOAI[loai]);
   const dvtThung = t('baoCaoSoChe.preview.dvtThung');
@@ -110,8 +113,8 @@ const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, mucT
   const tongThungQD = phamCapTotals.so_thung_quy_doi;
   const tongKg = phamCapTotals.tong_kg;
   const kpis = useMemo(
-    () => computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, data.tong_luong),
-    [tongThungQD, bcnc, tongKg, data.tong_luong]
+    () => computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, data.tong_luong, gioChoChuoi),
+    [tongThungQD, bcnc, tongKg, data.tong_luong, gioChoChuoi]
   );
   const kpiPresetSources = useMemo(
     () =>
@@ -144,6 +147,8 @@ const BaoCaoSoChePreviewContent: React.FC<Props> = ({ loai, data, bcncList, mucT
         { stt: 2, chiSo: t('baoCaoSoChe.bcnc.tongGioCnNgay'),        dvt: t('baoCaoSoChe.bcnc.dvt.gio'),     giaTri: fmtNum(labor.tongGioCnNgay),        ghiChu: g2 === g1 ? '' : g2 },
         { stt: 3, chiSo: t('baoCaoSoChe.bcnc.congQdRowIV'),    dvt: t('baoCaoSoChe.bcnc.dvt.tongCong'), giaTri: fmtNum(labor.congQdRowIV),    ghiChu: g3 },
         { stt: 4, chiSo: t('baoCaoSoChe.bcnc.tongGioTcRowIV'), dvt: t('baoCaoSoChe.bcnc.dvt.gio'),     giaTri: fmtNum(labor.tongGioTcRowIV), ghiChu: g4 },
+        { stt: '4a', chiSo: t('baoCaoSoChe.bcnc.gioChoChuoi'), dvt: t('baoCaoSoChe.bcnc.dvt.gio'), giaTri: fmtNum(gioChoChuoi), ghiChu: '—' },
+        { stt: '4b', chiSo: t('baoCaoSoChe.bcnc.gioTinhNangSuat'), dvt: t('baoCaoSoChe.bcnc.dvt.gio'), giaTri: fmtNum(gioTinhNangSuat(labor, gioChoChuoi)), ghiChu: t('baoCaoSoChe.bcnc.gioTinhNangSuatGhiChu', { gio: 2, tc: 4, cho: '4a' }) },
         { stt: 5, chiSo: t('baoCaoSoChe.bcnc.congQdTongNgay'), dvt: t('baoCaoSoChe.bcnc.dvt.tongCong'), giaTri: fmtNum(labor.congQdTongNgay), ghiChu: '—' },
       ]
     : [];

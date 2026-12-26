@@ -4,6 +4,7 @@ import {
   khoangApDung,
   mucTieuKpiTheoNgay,
   phamCapXuatKhauDeLuu,
+  dongNangSuatTinhLai,
   tinhLaiDongKpiPreset,
   type KpiMucTieuCaiDatRow,
 } from './kpi-muc-tieu-cai-dat';
@@ -114,8 +115,6 @@ describe('tinhLaiDongKpiPreset', () => {
     const rong = tinhLaiDongKpiPreset(xk, 2, 85, BCSC_MUC_THUONG_GOC, 80, null)!;
     expect(rong.thuc_te).toBeNull();
     expect(rong.thuong_ql).toBe(0);
-    // dòng khác bỏ qua thucTeMoi
-    expect(tinhLaiDongKpiPreset(ns, 0, 3.2, BCSC_MUC_THUONG_GOC, undefined, 99)!.thuc_te).toBe('3.2');
   });
   it('thùng xuất khẩu theo mục tiêu / ngưỡng farm (70% / 65%)', () => {
     const xk = { ten_hang_muc: 'Số lượng thùng xuất khẩu', thuc_te: '68', danh_gia: 'Không đạt' };
@@ -130,5 +129,24 @@ describe('tinhLaiDongKpiPreset', () => {
     expect(macDinh.danh_gia).toBe('Không đạt');
     expect(macDinh.thuong_ql).toBe(0);
     expect(macDinh.thuong_nhom_tia).toBe(0);
+  });
+});
+
+describe('dongNangSuatTinhLai — duyệt giờ chờ chuối sau khi đã lưu Báo cáo sơ chế', () => {
+  const ns = { ten_hang_muc: 'Năng suất sơ chế', thuc_te: '2.9', danh_gia: 'Không đạt', muc_tieu: '3.3' };
+
+  it('trừ giờ chờ kéo năng suất qua ngưỡng 90% → có thưởng', () => {
+    const cu = tinhLaiDongKpiPreset(ns, 0, 3.3, BCSC_MUC_THUONG_GOC)!;
+    expect(cu.thuong_ql).toBe(0);
+    const moi = dongNangSuatTinhLai(ns, 3.3, 3.3, BCSC_MUC_THUONG_GOC)!;
+    expect(moi).toMatchObject({ thuc_te: '3.3', phan_tram: 100, danh_gia: 'Đạt', thuong_ql: BCSC_MUC_THUONG_GOC.ql.nangSuat });
+  });
+  it('farm chưa cài mục tiêu → dùng mục tiêu đã lưu; không có mục tiêu nào → chỉ đổi thực tế', () => {
+    expect(dongNangSuatTinhLai(ns, 3.3, null, BCSC_MUC_THUONG_GOC)).toMatchObject({ muc_tieu: '3.3', danh_gia: 'Đạt' });
+    expect(dongNangSuatTinhLai({ ...ns, muc_tieu: null }, 3.3, null, BCSC_MUC_THUONG_GOC)).toEqual({ thuc_te: '3.3' });
+  });
+  it('chưa có năng suất hoặc dòng đầu không phải Năng suất → không đụng', () => {
+    expect(dongNangSuatTinhLai(ns, null, 3.3, BCSC_MUC_THUONG_GOC)).toBeNull();
+    expect(dongNangSuatTinhLai({ ...ns, ten_hang_muc: 'Khác' }, 3.3, 3.3, BCSC_MUC_THUONG_GOC)).toBeNull();
   });
 });

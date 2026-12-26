@@ -141,7 +141,8 @@ export async function luuKpiMucTieu(input: LuuKpiMucTieuInput): Promise<number> 
         if (index >= BCSC_SO_DONG_MUC_TIEU_CAI_DAT) continue;
         const key = String(r.id_bao_cao);
         const patch = tinhLaiDongKpiPreset(
-          r, index, mucTieuTheoDong[index], mucThuong.get(key)!, nguongXk, tyLeXk.get(key) ?? null
+          r, index, mucTieuTheoDong[index], mucThuong.get(key)!, nguongXk,
+          index === 2 ? (tyLeXk.get(key) ?? null) : undefined
         );
         if (!patch) continue;
         capNhat.push({ id: r.id, id_bao_cao: r.id_bao_cao, thu_tu: r.thu_tu, ten_hang_muc: r.ten_hang_muc, ...patch });

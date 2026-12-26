@@ -4,7 +4,7 @@
 import type { FarmBaoCaoSoChe } from '../core/types';
 import { ghiXlsxCoBangHinh } from '../../../../lib/export/xlsx-bang-hinh';
 import type { FarmBaoCaoNhanCong } from '../../bao-cao-nhan-cong/core/types';
-import { findBaoCaoNhanCongByBranchAndDate, computeTyLeXuatKhauPct, extractLaborSnapshotFromBcnc, extractBcncTableGhiChuRows, computeBaoCaoSoCheKpis, buildBaoCaoSoCheKpiThuongPresetSources, enrichBaoCaoSoCheKpiThuongRows } from '../core/bcsc-kpi';
+import { findBaoCaoNhanCongByBranchAndDate, computeTyLeXuatKhauPct, extractLaborSnapshotFromBcnc, extractBcncTableGhiChuRows, computeBaoCaoSoCheKpis, gioTinhNangSuat, buildBaoCaoSoCheKpiThuongPresetSources, enrichBaoCaoSoCheKpiThuongRows } from '../core/bcsc-kpi';
 import type { KpiMucTieu } from '../core/kpi-muc-tieu-cai-dat';
 import type { BcscMucThuong } from '../core/kpi-thuong-cong-thuc';
 import type { FarmDuBaoSlDongThung } from '../../du-bao-sl-dong-thung/core/types';
@@ -33,6 +33,8 @@ export function fileName(data: FarmBaoCaoSoChe): string {
 export async function exportBaoCaoSoCheToXLSX(
   data: FarmBaoCaoSoChe,
   bcncList: FarmBaoCaoNhanCong[],
+  /** Giờ chờ chuối đã duyệt cùng ngày × nhà. */
+  gioChoChuoi: number | null,
   /** Mức thưởng theo ngày phiếu (`mucThuongTheoNgay`). */
   mucThuong: BcscMucThuong,
   /** Mục tiêu KPI theo cài đặt farm × ngày phiếu (null = farm chưa cài). */
@@ -60,7 +62,7 @@ export async function exportBaoCaoSoCheToXLSX(
   const phamCapEnriched = enrichPhamCapRowsWithDerived(data.pham_cap ?? []);
   const phamCapTotals = sumPhamCapDisplayTotals(data.pham_cap ?? []);
   const tongThungQD = phamCapTotals.so_thung_quy_doi;
-  const kpis = computeBaoCaoSoCheKpis(tongThungQD, bcnc, phamCapTotals.tong_kg, data.tong_luong);
+  const kpis = computeBaoCaoSoCheKpis(tongThungQD, bcnc, phamCapTotals.tong_kg, data.tong_luong, gioChoChuoi);
   const kpiThuong = enrichBaoCaoSoCheKpiThuongRows(
     [...(data.kpi_thuong ?? [])].sort((a, b) => a.thu_tu - b.thu_tu),
     buildBaoCaoSoCheKpiThuongPresetSources(
@@ -100,6 +102,8 @@ export async function exportBaoCaoSoCheToXLSX(
           [2, t('baoCaoSoChe.bcnc.tongGioCnNgay'),        t('baoCaoSoChe.bcnc.dvt.gio'),     labor.tongGioCnNgay,        g2 === g1 ? '' : g2],
           [3, t('baoCaoSoChe.bcnc.congQdRowIV'),    t('baoCaoSoChe.bcnc.dvt.tongCong'), labor.congQdRowIV,    g3],
           [4, t('baoCaoSoChe.bcnc.tongGioTcRowIV'), t('baoCaoSoChe.bcnc.dvt.gio'),     labor.tongGioTcRowIV, g4],
+          ['4a', t('baoCaoSoChe.bcnc.gioChoChuoi'), t('baoCaoSoChe.bcnc.dvt.gio'), gioChoChuoi ?? '—', ''],
+          ['4b', t('baoCaoSoChe.bcnc.gioTinhNangSuat'), t('baoCaoSoChe.bcnc.dvt.gio'), gioTinhNangSuat(labor, gioChoChuoi) ?? '—', t('baoCaoSoChe.bcnc.gioTinhNangSuatGhiChu', { gio: 2, tc: 4, cho: '4a' })],
           [5, t('baoCaoSoChe.bcnc.congQdTongNgay'), t('baoCaoSoChe.bcnc.dvt.tongCong'), labor.congQdTongNgay, '—'],
         ]
       : [['—', t('baoCaoSoChe.bcnc.needNgayChiNhanh')]]),

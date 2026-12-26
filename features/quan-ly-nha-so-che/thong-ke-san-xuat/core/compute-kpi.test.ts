@@ -44,6 +44,8 @@ function kpiRow(
   };
 }
 
+const KHONG_CHO: ReadonlyMap<string, number> = new Map();
+
 function minimalBcnc(overrides: Partial<FarmBaoCaoNhanCong> = {}): FarmBaoCaoNhanCong {
   return {
     id: 'bcnc-1',
@@ -162,7 +164,7 @@ function expectedEnrichedRows(bcsc: FarmBaoCaoSoChe, bcnc: FarmBaoCaoNhanCong | 
   const phamCapTotals = sumPhamCapDisplayTotals(bcsc.pham_cap ?? []);
   const tongThungQD = phamCapTotals.so_thung_quy_doi;
   const tongKg = phamCapTotals.tong_kg;
-  const kpis = computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, bcsc.tong_luong);
+  const kpis = computeBaoCaoSoCheKpis(tongThungQD, bcnc, tongKg, bcsc.tong_luong, 0);
   const presetSources = buildBaoCaoSoCheKpiThuongPresetSources(
     kpis,
     Number.isFinite(Number(bcsc.danh_gia_loi_qc_pct)) ? Number(bcsc.danh_gia_loi_qc_pct) : null,
@@ -177,12 +179,30 @@ function expectedEnrichedRows(bcsc: FarmBaoCaoSoChe, bcnc: FarmBaoCaoNhanCong | 
 }
 
 describe('mergeThongKeSanXuatRows — KPI enrich', () => {
+  it('giờ chờ chuối đã duyệt trừ khỏi mẫu số năng suất, chỉ đúng ngày × nhà', () => {
+    const ns = (gioTru: ReadonlyMap<string, number>) =>
+      mergeThongKeSanXuatRows([minimalBcnc()], [minimalBcsc()], [], gioTru)[0].kpiSnapshot?.rows[0].thuc_te;
+    expect(ns(KHONG_CHO)).toBe('0.5469'); // 35 thùng ÷ 64 giờ
+    expect(ns(new Map([[`${NGAY}|${ID_CN}`, 14]]))).toBe('0.7'); // 35 ÷ (64 − 14)
+    expect(ns(new Map([[`${NGAY}|khac`, 14]]))).toBe('0.5469');
+  });
+
+  it('giờ chờ ≥ tổng giờ hoặc chưa tải được → không có năng suất, không chia cho 0', () => {
+    expect(computeBaoCaoSoCheKpis(35, minimalBcnc(), 350, 0, 64).nsThungGioCong).toBeNull();
+    expect(computeBaoCaoSoCheKpis(35, minimalBcnc(), 350, 0, null)).toMatchObject({
+      nsThungCongNgay: null,
+      nsThungGioCong: null,
+      nsBinhQuanNguoiGio: null,
+      thungThanhPham: 35,
+    });
+  });
+
   it('dùng thực tế tính live thay vì giá trị stale trong DB khi BCNC thay đổi', () => {
     const bcnc = minimalBcnc();
     const bcsc = minimalBcsc();
     const dbdt = minimalDbdt();
 
-    const [row] = mergeThongKeSanXuatRows([bcnc], [bcsc], [dbdt]);
+    const [row] = mergeThongKeSanXuatRows([bcnc], [bcsc], [dbdt], KHONG_CHO);
     const expected = expectedEnrichedRows(bcsc, bcnc);
 
     expect(row.kpiSnapshot?.rows[0].thuc_te).toBe(expected[0].thuc_te);
@@ -214,7 +234,7 @@ describe('mergeThongKeSanXuatRows — KPI enrich', () => {
       kpi_thuong: [kpiRow(0), kpiRow(1), kpiRow(2, { ten_hang_muc: 'Tỷ lệ thu hồi', don_vi_tinh: 'thùng' })],
     });
 
-    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcsc], [minimalDbdt()]);
+    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcsc], [minimalDbdt()], KHONG_CHO);
     const kpi3 = row.kpiSnapshot?.rows[2];
 
     expect(kpi3?.ten_hang_muc).toBe('Số lượng thùng xuất khẩu');
@@ -243,7 +263,7 @@ describe('mergeThongKeSanXuatRows — tách 4 nhóm thưởng', () => {
     });
 
   it('snapshot cộng riêng từng nhóm theo công thức, net = cả 4 nhóm', () => {
-    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcscFp2()], [minimalDbdt()]);
+    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcscFp2()], [minimalDbdt()], KHONG_CHO);
     const k = row.kpiSnapshot!;
     expect(k.tongTienThuong).toBe(46747);
     expect(k.tongThuongQl).toBe(12143);
@@ -256,7 +276,7 @@ describe('mergeThongKeSanXuatRows — tách 4 nhóm thưởng', () => {
     const bcsc = minimalBcsc({
       kpi_thuong: [kpiRow(0, { tien_thuong: -20000 }), kpiRow(1), kpiRow(2)],
     });
-    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcsc], [minimalDbdt()]);
+    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcsc], [minimalDbdt()], KHONG_CHO);
     expect(row.kpiSnapshot!.tongTienThuong).toBe(-20000);
     expect(row.kpiSnapshot!.tongThuongNet).toBe(-20000 + 12143 + 21429);
   });
@@ -270,7 +290,7 @@ describe('mergeThongKeSanXuatRows — tách 4 nhóm thưởng', () => {
         kpiRow(4, { danh_gia: null, tien_thuong: 0, thuong_ql: 0, thuong_nhom_tia: 0, thuong_nhom_cp: 7000 }),
       ],
     });
-    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcsc], [minimalDbdt()]);
+    const [row] = mergeThongKeSanXuatRows([minimalBcnc()], [bcsc], [minimalDbdt()], KHONG_CHO);
     expect(row.kpiSnapshot!.tongThuongNhomCp).toBe(21429 + 7000);
     expect(row.kpiSnapshot!.tongThuongNet).toBe(12143 + 21429 + 7000);
   });
@@ -279,7 +299,8 @@ describe('mergeThongKeSanXuatRows — tách 4 nhóm thưởng', () => {
     const rows = mergeThongKeSanXuatRows(
       [minimalBcnc(), minimalBcnc({ id: 'bcnc-2', ngay: '2025-05-02' })],
       [bcscFp2(), { ...bcscFp2(), id: 'bcsc-2', ngay: '2025-05-02' }],
-      []
+      [],
+      KHONG_CHO
     );
     const s = computeThongKeSanXuatSummary(rows);
     expect(s.tongTienThuong).toBe(93494);

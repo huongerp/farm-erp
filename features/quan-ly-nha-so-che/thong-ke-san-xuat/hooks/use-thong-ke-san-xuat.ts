@@ -7,6 +7,7 @@ import { fetchAllBaoCaoSoCheForListQuery } from '../../bao-cao-so-che/services/b
 import { fetchAllDuBaoSlDongThungForListQuery } from '../../du-bao-sl-dong-thung/services/du-bao-sl-dong-thung-service';
 import { useKpiMucTieuCaiDat } from '../../bao-cao-so-che/hooks/use-kpi-muc-tieu';
 import { useMucThuongCaiDat } from '../../bao-cao-so-che/hooks/use-muc-thuong';
+import { useGioTruCho } from '../../tang-ca/hooks/use-gio-tru-cho';
 import {
   mergeThongKeSanXuatRows,
   filterThongKeSanXuatRows,
@@ -93,8 +94,11 @@ export function useThongKeSanXuat() {
   // Mức thưởng theo mốc ngày (migration 152) — RLS cho đọc cả khi chỉ có quyền thống kê.
   const mucThuongQuery = useMucThuongCaiDat(enabled);
 
-  const isLoading = bcncQuery.isLoading || bcscQuery.isLoading || dbdtQuery.isLoading || kpiMucTieuQuery.isLoading || mucThuongQuery.isLoading;
-  const isError = bcncQuery.isError || bcscQuery.isError || dbdtQuery.isError || mucThuongQuery.isError;
+  // Giờ chờ chuối đã duyệt trừ khỏi mẫu số năng suất (migration 162).
+  const gioTruQuery = useGioTruCho(null, dateFrom, dateTo, enabled);
+
+  const isLoading = bcncQuery.isLoading || bcscQuery.isLoading || dbdtQuery.isLoading || kpiMucTieuQuery.isLoading || mucThuongQuery.isLoading || gioTruQuery.isLoading;
+  const isError = bcncQuery.isError || bcscQuery.isError || dbdtQuery.isError || mucThuongQuery.isError || gioTruQuery.isError;
 
   // ── Merged rows (unfiltered) ──────────────────────────────────────────────
   const allRows = useMemo(
@@ -103,10 +107,11 @@ export function useThongKeSanXuat() {
         bcncQuery.data ?? [],
         bcscQuery.data ?? [],
         dbdtQuery.data ?? [],
+        gioTruQuery.data ?? new Map(),
         kpiMucTieuQuery.data ?? [],
         mucThuongQuery.data ?? []
       ),
-    [bcncQuery.data, bcscQuery.data, dbdtQuery.data, kpiMucTieuQuery.data, mucThuongQuery.data]
+    [bcncQuery.data, bcscQuery.data, dbdtQuery.data, gioTruQuery.data, kpiMucTieuQuery.data, mucThuongQuery.data]
   );
 
   // ── Branch-scope filter ───────────────────────────────────────────────────

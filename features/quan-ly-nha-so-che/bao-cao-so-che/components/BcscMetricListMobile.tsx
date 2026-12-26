@@ -2,7 +2,8 @@ import React from 'react';
 
 export interface BcscMetricListItem {
   key: string;
-  stt: number;
+  /** Số thứ tự; dòng phụ dùng chuỗi «4a». */
+  stt: number | string;
   label: string;
   value: React.ReactNode;
   /** ĐVT hiện ngay sau giá trị. */
