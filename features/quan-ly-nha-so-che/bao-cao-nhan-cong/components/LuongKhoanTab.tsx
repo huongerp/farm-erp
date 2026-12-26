@@ -106,6 +106,14 @@ const LuongKhoanTab: React.FC = () => {
     );
   };
 
+  /** Diễn giải giờ thanh toán; nhà bật «Bỏ QL» thì nêu phần giờ QL đã bỏ để cộng trừ khớp. */
+  const giaiThichGio = (k: { tongGio: number; tongGioTinhKhoan: number; gioCho: number }) => {
+    const gioQl = k.tongGio - k.tongGioTinhKhoan;
+    return gioQl > 0.001
+      ? t('baoCaoNhanCong.khoan.gioThanhToanBoQlHint', { tong: fmt2(k.tongGio), ql: fmt2(gioQl), cho: fmt2(k.gioCho) })
+      : t('baoCaoNhanCong.khoan.gioThanhToanHint', { tong: fmt2(k.tongGio), cho: fmt2(k.gioCho) });
+  };
+
   const o = (nhan: string, giaTri: React.ReactNode, cls?: string) => (
     <div className={cn('rounded-lg bg-muted/40 px-2.5 py-1.5', cls)}>
       <div className="text-caption text-muted-foreground">{nhan}</div>
@@ -130,6 +138,8 @@ const LuongKhoanTab: React.FC = () => {
                 {o(t('baoCaoNhanCong.khoan.colSlSoChe'), k.slSoChe == null ? '—' : fmt2(k.slSoChe))}
                 {o(t('baoCaoNhanCong.khoan.colSlNhanSu'), String(k.slNhanSu))}
                 {o(t('baoCaoNhanCong.khoan.colTongGio'), fmt2(k.tongGio))}
+                {o(t('baoCaoNhanCong.khoan.colGioCho'), k.gioCho > 0 ? fmt2(k.gioCho) : '—')}
+                {o(t('baoCaoNhanCong.khoan.colGioThanhToan'), fmt2(k.gioThanhToan))}
                 {o(t('baoCaoNhanCong.khoan.colTb'), k.donGiaGio == null ? '—' : formatNumberVN(k.donGiaGio))}
               </div>
               {k.tienTheoPhamCap.dong.length > 0 && (
@@ -158,6 +168,8 @@ const LuongKhoanTab: React.FC = () => {
                 {o(t('baoCaoNhanCong.khoan.colSlSoChe'), fmt2(kq.tong.slSoChe))}
                 {o(t('baoCaoNhanCong.khoan.colNguoiNgay'), String(kq.tong.nguoiNgay))}
                 {o(t('baoCaoNhanCong.khoan.colTongGio'), fmt2(kq.tong.tongGio))}
+                {o(t('baoCaoNhanCong.khoan.colGioCho'), kq.tong.gioCho > 0 ? fmt2(kq.tong.gioCho) : '—')}
+                {o(t('baoCaoNhanCong.khoan.colGioThanhToan'), fmt2(kq.tong.gioThanhToan))}
                 {o(t('baoCaoNhanCong.khoan.colTb'), kq.tong.donGiaGio == null ? '—' : formatNumberVN(kq.tong.donGiaGio))}
               </div>
             </div>
@@ -174,6 +186,12 @@ const LuongKhoanTab: React.FC = () => {
               <th className={th}>{t('baoCaoNhanCong.khoan.colSlSoChe')}</th>
               <th className={th}>{t('baoCaoNhanCong.khoan.colSlNhanSu')}</th>
               <th className={th}>{t('baoCaoNhanCong.khoan.colTongGio')}</th>
+              <th className={th} title={t('baoCaoNhanCong.khoan.colGioChoHint')}>
+                {t('baoCaoNhanCong.khoan.colGioCho')}
+              </th>
+              <th className={th} title={t('baoCaoNhanCong.khoan.colGioThanhToanHint')}>
+                {t('baoCaoNhanCong.khoan.colGioThanhToan')}
+              </th>
               {kq.cotPhamCap.map((c) => (
                 <th key={c.khoa} className={th} title={c.donGia == null ? t('baoCaoNhanCong.khoan.cotDoiGiaHint') : undefined}>
                   {tieuDeCot(c)}
@@ -202,6 +220,10 @@ const LuongKhoanTab: React.FC = () => {
                 <td className={td}>{k.slSoChe == null ? '—' : fmt2(k.slSoChe)}</td>
                 <td className={td}>{k.slNhanSu}</td>
                 <td className={td}>{fmt2(k.tongGio)}</td>
+                <td className={td}>{k.gioCho > 0 ? fmt2(k.gioCho) : '—'}</td>
+                <td className={td} title={giaiThichGio(k)}>
+                  {fmt2(k.gioThanhToan)}
+                </td>
                 {kq.cotPhamCap.map((c) => oPhamCap(k, c))}
                 <td className={cn(td, 'font-semibold text-emerald-600 dark:text-emerald-400')}>{tien(k.tongTien)}</td>
                 <td className={cn(td, 'font-semibold')}>{k.donGiaGio == null ? '—' : formatNumberVN(k.donGiaGio)}</td>
@@ -217,6 +239,10 @@ const LuongKhoanTab: React.FC = () => {
                   {kq.tong.nguoiNgay}
                 </td>
                 <td className={td}>{fmt2(kq.tong.tongGio)}</td>
+                <td className={td}>{kq.tong.gioCho > 0 ? fmt2(kq.tong.gioCho) : '—'}</td>
+                <td className={td} title={giaiThichGio(kq.tong)}>
+                  {fmt2(kq.tong.gioThanhToan)}
+                </td>
                 {kq.cotPhamCap.map((c) => (
                   <td key={c.khoa} className={td}>
                     {tien(kq.tong.tienTheoPhamCap[c.khoa] ?? 0)}

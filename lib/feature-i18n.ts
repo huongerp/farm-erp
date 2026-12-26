@@ -206,9 +206,9 @@ const FEATURE_I18N_LOADERS: Record<FeatureI18nKey, () => Promise<{ default: Reco
  */
 const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'bao-cao-de-xuat-vat-tu': ['don-dat-hang', 'phieu-de-xuat-vat-tu'],
-  'bao-cao-nhan-cong': ['bao-cao-so-che', 'danh-gia-dau-vao'],
+  'bao-cao-nhan-cong': ['bao-cao-so-che', 'danh-gia-dau-vao', 'tang-ca'],
   'bao-cao-nhap-xuat-ton': ['danh-muc-hang-hoa', 'danh-sach-hang-hoa', 'phieu-kho'],
-  'bao-cao-so-che': ['bao-cao-nhan-cong', 'danh-gia-dau-vao', 'du-bao-sl-dong-thung', 'giam-sat-chat-luong'],
+  'bao-cao-so-che': ['bao-cao-nhan-cong', 'danh-gia-dau-vao', 'du-bao-sl-dong-thung', 'giam-sat-chat-luong', 'tang-ca'],
   'diem-cong-tru': ['bang-luong', 'thiet-lap-cong-luong'],
   'phieu-hanh-chinh': ['thiet-lap-cong-luong'],
   'bao-tri-sua-chua': ['danh-muc-tai-san', 'phieu-hanh-chinh', 'phieu-kho', 'thiet-lap-tai-san', 'thu-chi-quy'],
@@ -239,7 +239,7 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'quan-ly-hop-dong': ['danh-sach-doi-tac'],
   'thanh-toan-doi-tac': ['danh-sach-doi-tac', 'thiet-lap-de-xuat-vat-tu'],
   'thiet-lap-tai-san': ['danh-muc-tai-san'],
-  'thong-ke-san-xuat': ['bao-cao-nhan-cong', 'bao-cao-so-che', 'du-bao-sl-dong-thung'],
+  'thong-ke-san-xuat': ['bao-cao-nhan-cong', 'bao-cao-so-che', 'du-bao-sl-dong-thung', 'tang-ca'],
   'kpi-audit': ['kpi-giam-sat'],
   'tang-ca': ['bao-cao-nhan-cong', 'bao-cao-so-che', 'danh-gia-dau-vao'],
   'ton-kho': ['bao-cao-nhap-xuat-ton', 'phieu-kho'],

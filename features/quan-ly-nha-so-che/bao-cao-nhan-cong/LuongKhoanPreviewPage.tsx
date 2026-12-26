@@ -108,6 +108,8 @@ const NoiDungBangLuongKhoan: React.FC<{
               <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colSlSoChe')}</th>
               <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colSlNhanSu')}</th>
               <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colTongGio')}</th>
+              <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colGioCho')}</th>
+              <th className={cn(th, so)}>{t('baoCaoNhanCong.khoan.colGioThanhToan')}</th>
               {kq.cotPhamCap.map((c) => (
                 <th key={c.khoa} className={cn(th, so)}>{tieuDeCot(c)}</th>
               ))}
@@ -122,6 +124,8 @@ const NoiDungBangLuongKhoan: React.FC<{
                 <td className={cn(td, so)}>{k.slSoChe == null ? '—' : fmt2(k.slSoChe)}</td>
                 <td className={cn(td, so)}>{k.slNhanSu}</td>
                 <td className={cn(td, so)}>{fmt2(k.tongGio)}</td>
+                <td className={cn(td, so)}>{k.gioCho > 0 ? fmt2(k.gioCho) : '—'}</td>
+                <td className={cn(td, so)}>{fmt2(k.gioThanhToan)}</td>
                 {kq.cotPhamCap.map((c) => <React.Fragment key={c.khoa}>{oPhamCap(k, c)}</React.Fragment>)}
                 <td className={cn(td, so, 'font-semibold')}>{tien(k.tongTien)}</td>
                 <td className={cn(td, so)}>{k.donGiaGio == null ? '—' : formatNumberVN(k.donGiaGio)}</td>
@@ -133,6 +137,8 @@ const NoiDungBangLuongKhoan: React.FC<{
                 <td className={cn(td, so)}>{fmt2(kq.tong.slSoChe)}</td>
                 <td className={cn(td, so)}>{kq.tong.nguoiNgay}</td>
                 <td className={cn(td, so)}>{fmt2(kq.tong.tongGio)}</td>
+                <td className={cn(td, so)}>{kq.tong.gioCho > 0 ? fmt2(kq.tong.gioCho) : '—'}</td>
+                <td className={cn(td, so)}>{fmt2(kq.tong.gioThanhToan)}</td>
                 {kq.cotPhamCap.map((c) => (
                   <td key={c.khoa} className={cn(td, so)}>{tien(kq.tong.tienTheoPhamCap[c.khoa] ?? 0)}</td>
                 ))}

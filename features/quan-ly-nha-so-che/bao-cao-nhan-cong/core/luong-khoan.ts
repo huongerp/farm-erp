@@ -6,7 +6,8 @@
  *   Người được chia  = mọi người có tên ở 5 chuyền sản xuất, giờ công + giờ TC > 0 (không lọc nhóm / vị trí),
  *                     trừ Quản lý (vị trí Nhóm lương = quan_ly) khi bật tuỳ chọn «Bỏ QL» (migration 147).
  *   Chia             = trọng số giờ × hệ số chuyền × hệ số nhóm (chưa chia nhóm → hệ số nhóm 1); Ki KHÔNG áp.
- *   Đ/giờ            = tiền khoán ÷ tổng giờ người được chia (công + TC).
+ *   Giờ thanh toán   = tổng giờ người được chia (công + TC) − giờ chờ chuối đã duyệt (migration 162), không âm.
+ *   Đ/giờ            = tiền khoán ÷ giờ thanh toán. Giờ chờ ghi theo khâu, không theo tên → tiền từng người KHÔNG đổi.
  *   Thưởng xếp loại  = xếp loại A/B/C theo tháng (migration 147) × số ngày công trong tháng × mức A/B (20k/13k);
  *                     công ty trả thêm, không trừ quỹ khoán; QL/nhóm trưởng/công nhân đều được xếp loại.
  */
@@ -276,12 +277,16 @@ export interface KhoanNgay {
   slSoChe: number | null;
   slNhanSu: number;
   tongGio: number;
-  /** Tổng giờ của người được chia khoán (bỏ QL nếu bật tuỳ chọn) — mẫu số tính Đ/giờ. */
+  /** Tổng giờ của người được chia khoán (bỏ QL nếu bật tuỳ chọn). */
   tongGioTinhKhoan: number;
+  /** Giờ chờ chuối đã duyệt của ngày. */
+  gioCho: number;
+  /** max(0, tongGioTinhKhoan − gioCho) — mẫu số tính Đ/giờ. */
+  gioThanhToan: number;
   tienTheoPhamCap: TienKhoanNgay;
   /** Chưa làm tròn. */
   tongTien: number;
-  /** round(tổng tiền ÷ tổng giờ người được chia); không có giờ → null. */
+  /** round(tổng tiền ÷ giờ thanh toán); không có giờ → null. */
   donGiaGio: number | null;
   thieuGia: string[];
   /** Ngày có mốc đơn giá. */
@@ -297,6 +302,8 @@ const laChuyenSanXuat = (l: string): l is LoaiChuyen => (CHUYEN_PRODUCTION_CODES
 export interface TuyChonTinhKhoan {
   tuyChon?: TuyChonKhoan;
   nhomLuong?: (viTri: string | null | undefined) => NhomLuong | null;
+  /** Giờ chờ chuối đã duyệt của ngày; thiếu = 0. */
+  gioCho?: number;
 }
 
 /** Tiền khoán của một ngày (phiếu nhân công + Báo cáo sơ chế cùng nhà, cùng ngày) và phần của từng người. */
@@ -358,15 +365,19 @@ export function khoanNgay(
   const nguoi = ds.map((p) => ({ ...p, tien: tongTrongSo > 0 ? (tongTien * p.trongSo) / tongTrongSo : 0 }));
   const tongGio = nguoi.reduce((s, p) => s + p.gio, 0);
   const tongGioTinhKhoan = nguoi.reduce((s, p) => s + (p.duocChiaKhoan ? p.gio : 0), 0);
+  const gioCho = opts?.gioCho ?? 0;
+  const gioThanhToan = Math.max(0, tongGioTinhKhoan - gioCho);
   return {
     ngay: (phieu?.ngay ?? bcsc?.ngay ?? '').slice(0, 10),
     slSoChe,
     slNhanSu: nguoi.length,
     tongGio,
     tongGioTinhKhoan,
+    gioCho,
+    gioThanhToan,
     tienTheoPhamCap,
     tongTien,
-    donGiaGio: tongGioTinhKhoan > 0 ? Math.round(tongTien / tongGioTinhKhoan) : null,
+    donGiaGio: gioThanhToan > 0 ? Math.round(tongTien / gioThanhToan) : null,
     thieuGia: tienTheoPhamCap.thieuGia,
     coDonGia: donGia != null,
     coBcsc: bcsc != null,
@@ -427,13 +438,17 @@ export interface TongKhoanThang {
   /** Σ SL nhân sự các ngày (người-ngày). */
   nguoiNgay: number;
   tongGio: number;
-  /** Tổng giờ người được chia khoán (mẫu số Đ/giờ). */
+  /** Tổng giờ người được chia khoán. */
   tongGioTinhKhoan: number;
+  /** Σ giờ chờ chuối đã duyệt. */
+  gioCho: number;
+  /** Σ giờ thanh toán từng ngày (mẫu số Đ/giờ). */
+  gioThanhToan: number;
   /** Khoá phẩm cấp → Σ tiền (chưa làm tròn). */
   tienTheoPhamCap: Record<string, number>;
   /** round(Σ tiền khoán ngày). */
   tongTien: number;
-  /** Tổng tiền ngày có người ÷ Σ giờ người được chia của các ngày đó; không có giờ → null. */
+  /** Tổng tiền ngày có người ÷ Σ giờ thanh toán của các ngày đó; không có giờ → null. */
   donGiaGio: number | null;
   tienKhoan: number;
   thuongXepLoai: number;
@@ -462,6 +477,8 @@ export function khoanThang(p: {
   tuyChon?: TuyChonKhoan;
   /** Xếp loại tháng theo khoá người (`khoaNguoi`); thiếu = chưa xếp loại. */
   xepLoaiTheoKhoa?: ReadonlyMap<string, XepLoaiKhoan>;
+  /** Giờ chờ chuối đã duyệt theo ngày (yyyy-mm-dd) của nhà này; thiếu = 0. */
+  gioChoTheoNgay?: ReadonlyMap<string, number>;
   /** Chỉ tính một ngày trong tháng (yyyy-mm-dd). */
   chiNgay?: string;
 }): KhoanThang {
@@ -503,6 +520,7 @@ export function khoanThang(p: {
     const k = khoanNgay(phieuTheoNgay.get(n), p.bcscTheoNgay.get(n), moc?.donGia ?? null, cd, {
       tuyChon,
       nhomLuong: p.nhomLuong,
+      gioCho: p.gioChoTheoNgay?.get(n),
     });
     for (const d of k.tienTheoPhamCap.dong) {
       if (!giaTheoKhoa.has(d.khoa)) {
@@ -616,6 +634,7 @@ export function khoanThang(p: {
   const ngayCoNguoi = ngay.filter((k) => k.slNhanSu > 0);
   const nguoiNgay = ngayCoNguoi.reduce((s, k) => s + k.slNhanSu, 0);
   const tongGioTinhKhoan = ngayCoNguoi.reduce((s, k) => s + k.tongGioTinhKhoan, 0);
+  const gioThanhToan = ngayCoNguoi.reduce((s, k) => s + k.gioThanhToan, 0);
   const tienKhoan = nguoi.reduce((s, d) => s + d.tienKhoan, 0);
   const thuongXepLoai = nguoi.reduce((s, d) => s + d.thuongXepLoai, 0);
   const luongGio = nguoi.reduce((s, d) => s + d.luongGio, 0);
@@ -629,11 +648,13 @@ export function khoanThang(p: {
       nguoiNgay,
       tongGio: ngay.reduce((s, k) => s + k.tongGio, 0),
       tongGioTinhKhoan,
+      gioCho: ngay.reduce((s, k) => s + k.gioCho, 0),
+      gioThanhToan,
       tienTheoPhamCap,
       tongTien: Math.round(ngay.reduce((s, k) => s + k.tongTien, 0)),
       donGiaGio:
-        tongGioTinhKhoan > 0
-          ? Math.round(ngayCoNguoi.reduce((s, k) => s + k.tongTien, 0) / tongGioTinhKhoan)
+        gioThanhToan > 0
+          ? Math.round(ngayCoNguoi.reduce((s, k) => s + k.tongTien, 0) / gioThanhToan)
           : null,
       tienKhoan,
       thuongXepLoai,

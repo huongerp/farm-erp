@@ -404,3 +404,48 @@ describe('khoanThang: xem từng ngày', () => {
     expect(d.chiTietNgay[0].gio).toBeCloseTo(3 + 4.5 + 1, 9);
   });
 });
+
+describe('giờ chờ chuối đã duyệt (migration 162)', () => {
+  /** Số thật NSC fp1 25/12/2026: 161 giờ, tiền khoán 6.121.050, chờ 19,25 giờ. */
+  const NGAY = '2026-12-25';
+  const phieu: PhieuKhoan = {
+    ngay: NGAY,
+    chi_tiet: [{ loai_chuyen: 'XAN_NAI', nhan_vien: [...Array.from({ length: 18 }, (_, i) => nv(`CN ${i + 1}`, 8)), nv('QL', 17)] }],
+  };
+  const bc = bcsc(NGAY, [{ ten_pham_cap: 'Nải', so_thung: 1, so_tham_chieu: 6_121_050 }]);
+  const opts = (gioCho: number, boQl = false) => ({ gioCho, tuyChon: { ...TUY_CHON_KHOAN_MAC_DINH, boQl } });
+
+  it('Đ/giờ = tiền khoán ÷ (tổng giờ − giờ chờ); tiền từng người không đổi', () => {
+    const truoc = khoanNgay(phieu, bc, { nải: 1 }, CD, opts(0));
+    const sau = khoanNgay(phieu, bc, { nải: 1 }, CD, opts(19.25));
+    expect(truoc).toMatchObject({ tongGio: 161, gioThanhToan: 161, donGiaGio: 38_019 });
+    expect(sau).toMatchObject({ tongGio: 161, gioCho: 19.25, gioThanhToan: 141.75, donGiaGio: 43_182 });
+    expect(sau.nguoi.map((p) => p.tien)).toEqual(truoc.nguoi.map((p) => p.tien));
+  });
+
+  it('bật Bỏ QL: trừ trên giờ người được chia', () => {
+    const laQl = khoanNgay({ ...phieu, chi_tiet: [{ loai_chuyen: 'XAN_NAI', nhan_vien: [nv('A', 8), { ...nv('QL', 8), vi_tri: 'QL' }] }] }, bc, { nải: 1 }, CD, {
+      ...opts(2, true),
+      nhomLuong: (v) => (v === 'QL' ? 'quan_ly' : null),
+    });
+    expect(laQl).toMatchObject({ tongGio: 16, tongGioTinhKhoan: 8, gioThanhToan: 6 });
+  });
+
+  it('giờ chờ ≥ tổng giờ → giờ thanh toán 0, Đ/giờ trống', () => {
+    expect(khoanNgay(phieu, bc, { nải: 1 }, CD, opts(200))).toMatchObject({ gioThanhToan: 0, donGiaGio: null });
+  });
+
+  it('tháng: chỉ trừ đúng ngày có giờ chờ, Đ/giờ tháng = Σ tiền ÷ Σ giờ thanh toán', () => {
+    const N2 = '2026-12-26';
+    const kq = khoanThang({
+      phieus: [phieu, { ...phieu, ngay: N2 }],
+      bcscTheoNgay: new Map([[NGAY, bc], [N2, { ...bc, ngay: N2 }]]),
+      lichDonGia: donGiaKhoanTuDb([{ tu_ngay: '2026-12-01', don_gia: { Nải: 1 } }]),
+      caiDatNgay: () => CD,
+      tuyChon: { ...TUY_CHON_KHOAN_MAC_DINH, boQl: false },
+      gioChoTheoNgay: new Map([[NGAY, 19.25]]),
+    });
+    expect(kq.ngay.map((k) => k.gioThanhToan)).toEqual([141.75, 161]);
+    expect(kq.tong).toMatchObject({ tongGio: 322, gioCho: 19.25, gioThanhToan: 302.75, donGiaGio: Math.round(12_242_100 / 302.75) });
+  });
+});

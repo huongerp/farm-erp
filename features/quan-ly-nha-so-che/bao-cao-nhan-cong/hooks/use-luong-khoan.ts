@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../../../lib/i18n';
+import { useGioTruCho } from '../../tang-ca/hooks/use-gio-tru-cho';
 import { caiDatTaiNgay } from '../core/lich-cai-dat';
 import {
   khoanThang,
@@ -166,12 +167,23 @@ export function useBangLuongKhoan(
   const caiDatQ = useLichCaiDatThuongVuot(idChiNhanh);
   const tuyChonQ = useKhoanCaiDat(idChiNhanh);
   const xepLoaiQ = useXepLoaiKhoanThang(idChiNhanh, thang);
+  // Giờ chờ chuối đã duyệt (module Tăng ca, migration 162) — trừ khỏi giờ tính Đ/giờ.
+  const gioChoQ = useGioTruCho(
+    idChiNhanh || null,
+    ngay ?? `${thang}-01`,
+    ngay ?? (RE_THANG.test(thang) ? ngayCuoiThang(thang) : ''),
+    sanSang && idChiNhanh !== '' && RE_THANG.test(thang)
+  );
   const nhomLuong = useNhomLuongViTri();
   const lichCaiDat = caiDatQ.lich;
   const lichDonGia = donGiaQ.lich;
   const tuyChon = tuyChonQ.tuyChon;
   const xepLoaiTheoKhoa = xepLoaiQ.xepLoai;
 
+  const gioChoTheoNgay = useMemo(
+    () => new Map([...(gioChoQ.data ?? [])].map(([khoa, gio]) => [khoa.slice(0, 10), gio])),
+    [gioChoQ.data]
+  );
   const kq = useMemo(
     () =>
       khoanThang({
@@ -182,9 +194,10 @@ export function useBangLuongKhoan(
         nhomLuong,
         tuyChon,
         xepLoaiTheoKhoa,
+        gioChoTheoNgay,
         chiNgay: ngay,
       }),
-    [phieuQ.data, bcscQ.data, lichDonGia, lichCaiDat, nhomLuong, tuyChon, xepLoaiTheoKhoa, ngay]
+    [phieuQ.data, bcscQ.data, lichDonGia, lichCaiDat, nhomLuong, tuyChon, xepLoaiTheoKhoa, gioChoTheoNgay, ngay]
   );
   const coNha = idChiNhanh !== '';
   return {
@@ -194,10 +207,10 @@ export function useBangLuongKhoan(
     xepLoaiTheoKhoa,
     isLoading:
       coNha &&
-      (phieuQ.isPending || bcscQ.isPending || donGiaQ.isPending || caiDatQ.isPending || tuyChonQ.isPending || xepLoaiQ.isPending),
+      (phieuQ.isPending || bcscQ.isPending || donGiaQ.isPending || caiDatQ.isPending || tuyChonQ.isPending || xepLoaiQ.isPending || gioChoQ.isPending),
     isError:
-      phieuQ.isError || bcscQ.isError || donGiaQ.isError || caiDatQ.isError || tuyChonQ.isError || xepLoaiQ.isError,
-    isFetching: phieuQ.isFetching || bcscQ.isFetching || donGiaQ.isFetching || tuyChonQ.isFetching || xepLoaiQ.isFetching,
+      phieuQ.isError || bcscQ.isError || donGiaQ.isError || caiDatQ.isError || tuyChonQ.isError || xepLoaiQ.isError || gioChoQ.isError,
+    isFetching: phieuQ.isFetching || bcscQ.isFetching || donGiaQ.isFetching || tuyChonQ.isFetching || xepLoaiQ.isFetching || gioChoQ.isFetching,
     refetch: () => {
       void phieuQ.refetch();
       void bcscQ.refetch();
@@ -205,6 +218,7 @@ export function useBangLuongKhoan(
       void caiDatQ.refetch();
       void tuyChonQ.refetch();
       void xepLoaiQ.refetch();
+      void gioChoQ.refetch();
     },
   };
 }
