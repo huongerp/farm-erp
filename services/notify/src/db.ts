@@ -335,6 +335,12 @@ export async function donThongBaoCu(): Promise<{ thong_bao: number; su_kien: num
   return kq.rows[0]?.kq ?? { thong_bao: 0, su_kien: 0 };
 }
 
+/** Ghi outbox nhắc hạn bảo dưỡng tài sản (migration 160); trả số lịch vừa nhắc. */
+export async function quetLichBaoDuong(): Promise<number> {
+  const kq = await pool.query<{ so: number }>('SELECT public.rpc_tb_quet_lich_bao_duong() AS so');
+  return Number(kq.rows[0]?.so ?? 0);
+}
+
 export async function kiemTraKetNoi(): Promise<void> {
   await pool.query('SELECT 1');
 }

@@ -12,6 +12,7 @@ import { config } from './config.ts';
 import * as db from './db.ts';
 import { khoiDongWorker } from './worker.ts';
 import { khoiDongDonDep } from './don-dep.ts';
+import { khoiDongNhacBaoDuong } from './nhac-bao-duong.ts';
 import { doanTenThietBi } from './ten-thiet-bi.ts';
 import { guiToiTatCaThietBi } from './push.ts';
 
@@ -126,10 +127,12 @@ const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
 
 const dungWorker = await khoiDongWorker();
 const dungDonDep = khoiDongDonDep();
+const dungNhacBaoDuong = khoiDongNhacBaoDuong();
 
 async function tatDep(tinHieu: string): Promise<void> {
   console.log(`[notify] nhận ${tinHieu}, đang tắt…`);
   dungDonDep();
+  dungNhacBaoDuong();
   await dungWorker();
   server.close();
   await db.dongPool();

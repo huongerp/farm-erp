@@ -135,6 +135,41 @@ function noiDungSuaSauDuyetHc(nc: NguCanhRender, thayDoi: ThayDoiCot[]): string 
   return `${boiActor(nc.tenActor, 'đã sửa phiếu sau khi phiếu được duyệt.')} ${keTenThayDoi(day)}`;
 }
 
+const TIEU_DE_BAO_DUONG: Record<string, string> = {
+  'bao_duong.sap_toi': 'Sắp tới hạn bảo dưỡng',
+  'bao_duong.den_han': 'Đến hạn bảo dưỡng',
+  'bao_duong.qua_han': 'Quá hạn bảo dưỡng',
+};
+
+function soHoacNull(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/** "hạn 02/01 (còn 7 ngày); còn 300 km tới mốc 105.000 km" — lịch thiếu mốc nào thì bỏ mốc đó. */
+function noiDungBaoDuong(p: Record<string, unknown>): string {
+  const phan: string[] = [];
+  const han = ngayNgan(p['han_ngay']);
+  const conNgay = soHoacNull(p['con_ngay']);
+  if (han && conNgay !== null) {
+    const con = conNgay < 0 ? `quá ${-conNgay} ngày` : conNgay === 0 ? 'hôm nay' : `còn ${conNgay} ngày`;
+    phan.push(`hạn ${han} (${con})`);
+  }
+  const hanKm = soHoacNull(p['han_km']);
+  const conKm = soHoacNull(p['con_km']);
+  if (hanKm !== null && conKm !== null) {
+    const km = (n: number) => `${n.toLocaleString('vi-VN')} km`;
+    phan.push(conKm < 0 ? `đã vượt mốc ${km(hanKm)} là ${km(-conKm)}` : `còn ${km(conKm)} tới mốc ${km(hanKm)}`);
+  }
+  const noi = [chuoi(p['ten_chi_nhanh']), chuoi(p['ma_tai_san'])].filter(Boolean).join(' · ');
+  const phieu = chuoi(p['ma_phieu_dang_lam']);
+  const cau = phan.join('; ');
+  return [
+    cau ? `${cau.charAt(0).toUpperCase()}${cau.slice(1)}.` : '',
+    noi ? `${noi}.` : '',
+    phieu ? `Phiếu ${phieu} chưa ghi ngày làm xong.` : '',
+  ].filter(Boolean).join(' ');
+}
+
 export function renderThongBao(nc: NguCanhRender): NoiDungThongBao {
   const { moTa, dong, suKien, tenActor } = nc;
   const nhan = nhanChungTu(moTa, dong);
@@ -307,6 +342,14 @@ export function renderThongBao(nc: NguCanhRender): NoiDungThongBao {
         tieuDe: `${nhan} đã được khâu sau nhận`,
         noiDung: boiActor(tenActor, 'đã kiểm tra lại và nhận phiếu.'),
       };
+
+    // --- Lịch bảo dưỡng tài sản ------------------------------------------------
+    case 'bao_duong.sap_toi':
+    case 'bao_duong.den_han':
+    case 'bao_duong.qua_han': {
+      const viec = [chuoi(dong.payload['noi_dung']), chuoi(dong.payload['ten_tai_san'])].filter(Boolean).join(' – ');
+      return { tieuDe: `${TIEU_DE_BAO_DUONG[suKien.loai]}: ${viec}`, noiDung: noiDungBaoDuong(dong.payload) || null };
+    }
 
     // --- Sổ quỹ: duyệt / không duyệt ------------------------------------------
     case 'quy.da_duyet':

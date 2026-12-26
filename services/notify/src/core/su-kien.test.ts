@@ -433,3 +433,18 @@ describe('checklist công đoạn (fp_farm_cl_phieu)', () => {
     expect(cl('nhap', 'hoan_thanh')).toEqual([]);
   });
 });
+
+describe('lịch bảo dưỡng tài sản', () => {
+  const lich = (muc: string | null) => dong({ bang: 'fp_ts_lich_bao_duong', trang_thai_moi: muc, actor_id: null });
+
+  it.each(['sap_toi', 'den_han', 'qua_han'])('mức %s báo người phụ trách và quản trị, mức thường', (muc) => {
+    expect(phanTichSuKien(lich(muc))).toEqual([
+      { loai: `bao_duong.${muc}`, muc: 'thuong', vai: ['nguoi_phu_trach', 'quan_tri_module'], duLieu: {} },
+    ]);
+  });
+
+  it('còn hạn hoặc thiếu mức thì không báo', () => {
+    expect(phanTichSuKien(lich('con_han'))).toEqual([]);
+    expect(phanTichSuKien(lich(null))).toEqual([]);
+  });
+});

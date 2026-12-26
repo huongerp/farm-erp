@@ -385,6 +385,20 @@ function phanTichChecklist(dong: DongOutbox): SuKienDaPhanTich[] {
 
 // --- Cổng vào ----------------------------------------------------------------
 
+// --- Lịch bảo dưỡng tài sản -----------------------------------------------------
+
+const MUC_HAN_BAO_DUONG = new Set(['sap_toi', 'den_han', 'qua_han']);
+
+/**
+ * `trang_thai_moi` là mức hạn do rpc_tb_quet_lich_bao_duong tính (mig 160). Luôn mức
+ * thường, kể cả quá hạn: cấp bậc 1 xem trong chuông là đủ, không rung mỗi tuần.
+ */
+function phanTichLichBaoDuong(dong: DongOutbox): SuKienDaPhanTich[] {
+  const muc = dong.trang_thai_moi;
+  if (muc === null || !MUC_HAN_BAO_DUONG.has(muc)) return [];
+  return [{ loai: `bao_duong.${muc}`, muc: 'thuong', vai: ['nguoi_phu_trach', 'quan_tri_module'], duLieu: {} }];
+}
+
 export function phanTichSuKien(dong: DongOutbox): SuKienDaPhanTich[] {
   if (BANG_PHIEU_DUYET.has(dong.bang)) return phanTichPhieuDuyet(dong);
   if (dong.bang === 'fp_hc_cong_viec') return phanTichCongViec(dong);
@@ -392,5 +406,6 @@ export function phanTichSuKien(dong: DongOutbox): SuKienDaPhanTich[] {
   if (dong.bang === 'fp_mh_don_dat_hang') return phanTichDonDatHang(dong);
   if (dong.bang === 'fp_tc_quy_thu_chi') return phanTichQuyThuChi(dong);
   if (dong.bang === 'fp_farm_cl_phieu') return phanTichChecklist(dong);
+  if (dong.bang === 'fp_ts_lich_bao_duong') return phanTichLichBaoDuong(dong);
   return [];
 }

@@ -306,3 +306,29 @@ describe('loại sự kiện lạ', () => {
     expect(kq.noiDung).toBeNull();
   });
 });
+
+describe('lịch bảo dưỡng tài sản', () => {
+  const goc = { noi_dung: 'Thay nhớt', ten_tai_san: 'Xe bán tải', ten_chi_nhanh: 'Farm fp2', ma_tai_san: 'TS-13' };
+
+  it('nêu cả hạn ngày lẫn mốc km', () => {
+    const kq = renderThongBao(nguCanh('fp_ts_lich_bao_duong', 'bao_duong.sap_toi', {
+      ...goc, han_ngay: '2027-01-02', con_ngay: 7, han_km: 105000, con_km: 300,
+    }, {}, null));
+    expect(kq.tieuDe).toBe('Sắp tới hạn bảo dưỡng: Thay nhớt – Xe bán tải');
+    expect(kq.noiDung).toBe('Hạn 02/01 (còn 7 ngày); còn 300 km tới mốc 105.000 km. Farm fp2 · TS-13.');
+  });
+
+  it('quá hạn, chỉ theo ngày, đang có phiếu dở', () => {
+    const kq = renderThongBao(nguCanh('fp_ts_lich_bao_duong', 'bao_duong.qua_han', {
+      ...goc, han_ngay: '2026-12-16', con_ngay: -10, han_km: null, con_km: null, ma_phieu_dang_lam: 'CPTS-0875',
+    }, {}, null));
+    expect(kq.noiDung).toBe('Hạn 16/12 (quá 10 ngày). Farm fp2 · TS-13. Phiếu CPTS-0875 chưa ghi ngày làm xong.');
+  });
+
+  it('vượt mốc km', () => {
+    const kq = renderThongBao(nguCanh('fp_ts_lich_bao_duong', 'bao_duong.qua_han', {
+      ...goc, han_ngay: null, con_ngay: null, han_km: 105000, con_km: -1200,
+    }, {}, null));
+    expect(kq.noiDung).toBe('Đã vượt mốc 105.000 km là 1.200 km. Farm fp2 · TS-13.');
+  });
+});

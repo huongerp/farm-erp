@@ -32,7 +32,9 @@ export type VaiNguoiNhan =
    * Checklist công đoạn (mig 073): nhân viên có chức vụ trong `chuc_vu_kiem_tra_ids` của phiếu.
    * Worker tra sẵn (rpc_tb_nhan_vien_theo_chuc_vu) và đặt vào duLieu.nguoiKhauKiemTra.
    */
-  | 'khau_kiem_tra';
+  | 'khau_kiem_tra'
+  /** Người phụ trách lịch bảo dưỡng tài sản — RPC quét đã suy ra (phụ trách riêng hoặc người giữ tài sản). */
+  | 'nguoi_phu_trach';
 
 /** Một dòng trong fp_var_su_kien_thong_bao. */
 export interface DongOutbox {

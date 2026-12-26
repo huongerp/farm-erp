@@ -29,7 +29,7 @@ const KENH = 'thong_bao_moi';
 const SO_SU_KIEN_MOI_LUOT = 50;
 
 /** Giờ trong ngày theo múi giờ công ty — giờ yên lặng phải tính theo giờ Việt Nam, không phải UTC. */
-function gioTheoMuiGioCongTy(luc: Date): number {
+export function gioTheoMuiGioCongTy(luc: Date): number {
   const s = new Intl.DateTimeFormat('en-GB', {
     timeZone: config.muiGio,
     hour: '2-digit',

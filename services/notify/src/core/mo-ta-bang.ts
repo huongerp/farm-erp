@@ -156,6 +156,15 @@ export const MO_TA_BANG: Record<string, MoTaBang> = {
     thamSoPhieu: 'phieu',
   },
 
+  // --- Lịch bảo dưỡng tài sản (mig 160): RPC quét hạn ghi outbox, không có trigger ------
+  fp_ts_lich_bao_duong: {
+    bang: 'fp_ts_lich_bao_duong',
+    moduleId: 'hanh-chinh/chi-phi-tai-san',
+    duongDan: '/hanh-chinh/chi-phi-tai-san',
+    tenChungTu: 'Lịch bảo dưỡng',
+    thamSoPhieu: 'lich',
+  },
+
   // --- Đơn đặt hàng ---------------------------------------------------------
   fp_mh_don_dat_hang: {
     bang: 'fp_mh_don_dat_hang',

@@ -250,3 +250,23 @@ describe('xin sửa phiếu kho — người xin và nhóm quản trị module',
     expect(kq.every((x) => !x.imLang)).toBe(true);
   });
 });
+
+describe('lịch bảo dưỡng — người phụ trách và quản trị module', () => {
+  const MO_TA_BD = MO_TA_BANG['fp_ts_lich_bao_duong']!;
+  const sk = suKien({ loai: 'bao_duong.qua_han', muc: 'thuong', vai: ['nguoi_phu_trach', 'quan_tri_module'] });
+
+  it('người phụ trách kiêm quản trị chỉ nhận một dòng và vẫn rung; cấp bậc 1 khác thì im lặng', () => {
+    const d = dong({ actor_id: null, payload: { id_nguoi_phu_trach: 1 } });
+    const kq = dinhTuyen(d, sk, MO_TA_BD, [duyet(1, 1), duyet(2, 1), duyet(3)]);
+    expect(kq).toEqual([
+      { id: 1, imLang: false },
+      { id: 2, imLang: true },
+      { id: 3, imLang: false },
+    ]);
+  });
+
+  it('tài sản chưa có người giữ thì chỉ quản trị nhận', () => {
+    const d = dong({ actor_id: null, payload: { id_nguoi_phu_trach: null } });
+    expect(dinhTuyen(d, sk, MO_TA_BD, [duyet(3)]).map((x) => x.id)).toEqual([3]);
+  });
+});

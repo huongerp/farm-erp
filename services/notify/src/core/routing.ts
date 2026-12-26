@@ -69,6 +69,10 @@ export function giaiVaiTheoPayload(
       const id = soNguyen(p['trach_nhiem']);
       return id === null ? [] : [id];
     }
+    case 'nguoi_phu_trach': {
+      const id = soNguyen(p['id_nguoi_phu_trach']);
+      return id === null ? [] : [id];
+    }
     case 'nguoi_xin_sua': {
       const id = soNguyen(p['id_nguoi_xin_sua']);
       return id === null ? [] : [id];
