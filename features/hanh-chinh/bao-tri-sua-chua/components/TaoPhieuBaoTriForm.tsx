@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm, useWatch, Controller, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Wrench, FileText } from 'lucide-react';
+import { Wrench, FileText, CalendarClock } from 'lucide-react';
 import Input from '../../../../components/ui/Input';
 import NumberInput from '../../../../components/ui/NumberInput';
 import Textarea from '../../../../components/ui/Textarea';
@@ -22,10 +22,15 @@ import { TRANG_THAI, TRANG_THAI_HOAT_DONG } from '../../../../lib/constants';
 import { TRANG_THAI_OPTIONS, getHangMucLabel } from '../core/constants';
 import { thongTinDuyet } from '../core/duyet';
 import { chuanHoaSoKm, chuanHoaSoLit, donGiaMoiLit, laLoaiNhienLieu } from '../core/nhien-lieu';
+import { batBuocSoKm, type LichBaoDuong } from '../core/lich-bao-duong';
+import { useLichBaoDuongList } from '../hooks/use-lich-bao-duong';
 import { formatCurrency, getTodayISO } from '../../../../lib/utils';
 import type { PhieuBaoTriSuaChua } from '../core/types';
 import type { LoaiChiPhi } from '../../thiet-lap-tai-san/core/types';
 import type { TFunction } from 'i18next';
+
+/** Mã loại chi phí «Bảo dưỡng» (fp_ts_loai_chi_phi) — mặc định khi ghi nhận từ lịch. */
+const MA_LOAI_BAO_DUONG = 'BAO_DUONG';
 
 const DEFAULT_VALUES: PhieuBaoTriSuaChuaFormValues = {
   ngay: getTodayISO(),
@@ -36,6 +41,8 @@ const DEFAULT_VALUES: PhieuBaoTriSuaChuaFormValues = {
   so_tien: 0,
   so_lit: 0,
   so_km: 0,
+  id_lich_bao_duong: '',
+  ngay_bao_duong_xong: '',
   id_nha_cung_cap: '',
   ghi_chu: null,
   trang_thai: undefined,
@@ -52,11 +59,15 @@ interface Props {
   defaultTaiSanId?: string;
   initialData?: PhieuBaoTriSuaChua | null;
   onSuccessAfterEdit?: (item: PhieuBaoTriSuaChua) => void;
+  /** Mở từ «Ghi nhận bảo dưỡng»: điền sẵn lịch, tài sản và ngày xong hôm nay (kèm initialData = hoàn tất phiếu dở). */
+  lichGhiNhan?: LichBaoDuong;
 }
+
+const KHONG_CO_LICH: LichBaoDuong[] = [];
 
 const RequiredStar = () => <span className="text-destructive ml-0.5">*</span>;
 
-const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initialData, onSuccessAfterEdit }) => {
+const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initialData, onSuccessAfterEdit, lichGhiNhan }) => {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const currentUserId = user?.id ?? '';
@@ -75,7 +86,9 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
     () => loaiChiPhi.filter((l) => l.trang_thai === TRANG_THAI_HOAT_DONG.DANG_HOAT_DONG),
     [loaiChiPhi]
   );
-  const firstLoaiId = activeLoai[0]?.id ?? '';
+  const { data: lichList = KHONG_CO_LICH } = useLichBaoDuongList();
+  const loaiMacDinh = lichGhiNhan ? activeLoai.find((l) => l.ma === MA_LOAI_BAO_DUONG) : undefined;
+  const firstLoaiId = (loaiMacDinh ?? activeLoai[0])?.id ?? '';
 
   const defaultValuesFromData = initialData
     ? {
@@ -87,13 +100,24 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
         so_tien: initialData.so_tien,
         so_lit: initialData.so_lit ?? 0,
         so_km: initialData.so_km ?? 0,
+        id_lich_bao_duong: initialData.id_lich_bao_duong ?? '',
+        ngay_bao_duong_xong: initialData.ngay_bao_duong_xong ?? (lichGhiNhan ? getTodayISO() : ''),
         id_nha_cung_cap: initialData.id_nha_cung_cap ?? '',
         ghi_chu: initialData.ghi_chu ?? null,
         trang_thai: initialData.trang_thai,
       }
-    : { ...DEFAULT_VALUES, id_tai_san: defaultTaiSanId ?? '' };
+    : lichGhiNhan
+      ? {
+          ...DEFAULT_VALUES,
+          ngay: getTodayISO(),
+          id_tai_san: lichGhiNhan.id_tai_san,
+          mo_ta: lichGhiNhan.noi_dung,
+          id_lich_bao_duong: lichGhiNhan.id,
+          ngay_bao_duong_xong: getTodayISO(),
+        }
+      : { ...DEFAULT_VALUES, id_tai_san: defaultTaiSanId ?? '' };
 
-  const { register, handleSubmit, formState: { errors, isDirty }, control, setValue, getValues } = useForm<PhieuBaoTriSuaChuaFormValues>({
+  const { register, handleSubmit, formState: { errors, isDirty }, control, setValue, getValues, setError } = useForm<PhieuBaoTriSuaChuaFormValues>({
     resolver: zodResolver(phieuBaoTriSuaChuaSchema),
     defaultValues: defaultValuesFromData,
   });
@@ -109,6 +133,31 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
   const soTienWatch = useWatch({ control, name: 'so_tien' });
   const soLitWatch = useWatch({ control, name: 'so_lit' });
   const laNhienLieu = laLoaiNhienLieu(loaiChiPhi.find((l) => l.id === idHangMuc));
+  const soKmWatch = useWatch({ control, name: 'so_km' });
+  const idLich = useWatch({ control, name: 'id_lich_bao_duong' });
+  const ngayXong = useWatch({ control, name: 'ngay_bao_duong_xong' });
+
+  const lichCuaTaiSan = React.useMemo(
+    () => lichList.filter((l) => l.id_tai_san === idTaiSan && l.dang_dung),
+    [lichList, idTaiSan]
+  );
+  const lichChon = lichList.find((l) => l.id === idLich) ?? null;
+  const lichOptions = React.useMemo(() => {
+    // Giữ lịch đang chọn dù đã ngừng theo dõi, để sửa phiếu cũ không mất liên kết.
+    const ds = lichChon && !lichCuaTaiSan.includes(lichChon) ? [lichChon, ...lichCuaTaiSan] : lichCuaTaiSan;
+    return ds.map((l) => ({ value: l.id, label: l.noi_dung }));
+  }, [lichCuaTaiSan, lichChon]);
+  const lichTheoKm = lichCuaTaiSan.find((l) => l.chu_ky_km != null) ?? null;
+  const hienSoKm = laNhienLieu || !!lichTheoKm || lichChon?.chu_ky_km != null || initialData?.so_km != null;
+  const canSoKm = batBuocSoKm({ laNhienLieu, lichCuaTaiSan, lichChon, ngayXong });
+  const kmGanNhat = lichTheoKm?.km_hien_tai ?? null;
+  const kmThapHon = kmGanNhat != null && Number(soKmWatch) > 0 && Number(soKmWatch) < kmGanNhat && Number(soKmWatch) !== initialData?.so_km;
+
+  const boLich = () => {
+    setValue('id_lich_bao_duong', '', { shouldDirty: true });
+    setValue('ngay_bao_duong_xong', '', { shouldDirty: true });
+  };
+
   const donGiaLit = laNhienLieu ? donGiaMoiLit(soTienWatch, soLitWatch) : null;
 
   const chiNhanhCuaTaiSan = React.useCallback(
@@ -157,10 +206,15 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
 
   const handleChiNhanhChange = (value: string) => {
     const cnTaiSan = idTaiSan ? chiNhanhCuaTaiSan(idTaiSan) : null;
-    if (value && cnTaiSan && cnTaiSan !== value) setValue('id_tai_san', '', { shouldDirty: true });
+    if (value && cnTaiSan && cnTaiSan !== value) {
+      setValue('id_tai_san', '', { shouldDirty: true });
+      boLich();
+    }
   };
 
   const handleTaiSanChange = (value: string) => {
+    // Lịch thuộc một tài sản: đổi tài sản thì lịch đang chọn không còn đúng.
+    if (value !== lichChon?.id_tai_san) boLich();
     const cn = value ? chiNhanhCuaTaiSan(value) : null;
     if (cn && cn !== getValues('id_chi_nhanh')) setValue('id_chi_nhanh', cn, { shouldDirty: true, shouldValidate: true });
   };
@@ -196,7 +250,9 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
       so_tien: Number(data.so_tien) || 0,
       // Chỉ phiếu Nhiên liệu mới có số lít; đổi sang loại khác thì xoá.
       so_lit: laLoaiNhienLieu(loaiChiPhi.find((l) => l.id === data.id_hang_muc)) ? chuanHoaSoLit(data.so_lit) : null,
-      so_km: laLoaiNhienLieu(loaiChiPhi.find((l) => l.id === data.id_hang_muc)) ? chuanHoaSoKm(data.so_km) : null,
+      so_km: hienSoKm ? chuanHoaSoKm(data.so_km) : null,
+      id_lich_bao_duong: data.id_lich_bao_duong || null,
+      ngay_bao_duong_xong: (data.id_lich_bao_duong && data.ngay_bao_duong_xong) || null,
       id_nha_cung_cap: data.id_nha_cung_cap || null,
       ten_nha_cung_cap: data.id_nha_cung_cap
         ? (nhaCungCapList.find((d) => d.id === data.id_nha_cung_cap)?.ten_ncc ?? initialData?.ten_nha_cung_cap ?? null)
@@ -217,6 +273,14 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
   };
 
   const onSubmit: SubmitHandler<PhieuBaoTriSuaChuaFormValues> = (data) => {
+    if (canSoKm && chuanHoaSoKm(data.so_km) == null) {
+      setError('so_km', { message: t('baoTriSuaChua.validation.soKmRequired') }, { shouldFocus: true });
+      return;
+    }
+    if (data.id_lich_bao_duong && data.ngay_bao_duong_xong && data.ngay_bao_duong_xong > getTodayISO()) {
+      setError('ngay_bao_duong_xong', { message: t('baoTriSuaChua.validation.ngayXongTuongLai') }, { shouldFocus: true });
+      return;
+    }
     const body = payload(data);
     if (isEdit && initialData) {
       updateMutation.mutate({ id: initialData.id, data: body });
@@ -314,6 +378,42 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
           </FormGrid>
         </FormSection>
 
+        {lichOptions.length > 0 && (
+          <FormSection title={t('baoTriSuaChua.form.sectionLich')} icon={<CalendarClock size={18} />}>
+            <FormGrid cols={1}>
+              <Controller
+                name="id_lich_bao_duong"
+                control={control}
+                render={({ field }) => (
+                  <Combobox
+                    label={t('baoTriSuaChua.form.lich')}
+                    value={field.value ?? ''}
+                    onChange={(v) => {
+                      const value = String(v ?? '');
+                      if (value) field.onChange(value);
+                      else boLich();
+                    }}
+                    options={lichOptions}
+                    placeholder={t('baoTriSuaChua.form.lichPlaceholder')}
+                  />
+                )}
+              />
+              {idLich && (
+                <div>
+                  <Input
+                    type="date"
+                    label={t('baoTriSuaChua.form.ngayXong')}
+                    max={getTodayISO()}
+                    {...register('ngay_bao_duong_xong')}
+                    error={errors.ngay_bao_duong_xong?.message}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">{t('baoTriSuaChua.form.ngayXongHint')}</p>
+                </div>
+              )}
+            </FormGrid>
+          </FormSection>
+        )}
+
         <FormSection title={t('baoTriSuaChua.form.sectionContent')} icon={<FileText size={18} />}>
           <FormGrid cols={1}>
             <div>
@@ -381,9 +481,9 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
                 )}
               </div>
             )}
-            {laNhienLieu && (
+            {hienSoKm && (
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">{t('baoTriSuaChua.form.soKm')}</label>
+                <label className="block text-sm font-medium text-foreground mb-1.5">{t('baoTriSuaChua.form.soKm')}{canSoKm && <RequiredStar />}</label>
                 <Controller
                   name="so_km"
                   control={control}
@@ -400,6 +500,11 @@ const TaoPhieuBaoTriForm: React.FC<Props> = ({ onClose, defaultTaiSanId, initial
                     />
                   )}
                 />
+                {kmThapHon && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                    {t('baoTriSuaChua.form.soKmThapHon', { km: kmGanNhat.toLocaleString('vi-VN') })}
+                  </p>
+                )}
               </div>
             )}
             <div>

@@ -43,6 +43,7 @@ export const LOAI_SU_KIEN_THEO_MODULE: Record<string, readonly string[]> = {
     'don_hang.da_nhan_du', 'don_hang.huy',
   ],
   'tai-chinh/thu-chi-quy': ['quy.da_duyet', 'quy.khong_duyet'],
+  'hanh-chinh/chi-phi-tai-san': ['bao_duong.sap_toi', 'bao_duong.den_han', 'bao_duong.qua_han'],
   'quan-ly-nha-so-che/checklist-ban-giao': ['checklist.cho_kiem_tra', 'checklist.tra_lai', 'checklist.da_nhan'],
 };
 
@@ -80,6 +81,10 @@ const KIEU_THEO_LOAI: Record<string, NotificationType> = {
 
   'quy.da_duyet': 'success',
   'quy.khong_duyet': 'error',
+
+  'bao_duong.sap_toi': 'info',
+  'bao_duong.den_han': 'warning',
+  'bao_duong.qua_han': 'error',
 
   'checklist.cho_kiem_tra': 'info',
   'checklist.tra_lai': 'error',

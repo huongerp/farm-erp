@@ -23,6 +23,10 @@ export interface PhieuBaoTriSuaChua {
   /** Số lít — chỉ phiếu loại Nhiên liệu (core/nhien-lieu.ts) */
   so_lit?: number | null;
   so_km?: number | null;
+  /** Lịch bảo dưỡng định kỳ mà phiếu thực hiện (core/lich-bao-duong.ts) */
+  id_lich_bao_duong?: string | null;
+  /** Ngày làm xong — có thì lịch tính lại hạn; trống = mới đề xuất / đang làm */
+  ngay_bao_duong_xong?: string | null;
   /** Nhà cung cấp / đơn vị sửa chữa (fp_mh_danh_sach_doi_tac) — không bắt buộc */
   id_nha_cung_cap?: string | null;
   ten_nha_cung_cap?: string | null;
@@ -51,6 +55,10 @@ export interface PhieuBaoTriSuaChuaCreate {
   so_tien: number;
   so_lit?: number | null;
   so_km?: number | null;
+  /** Lịch bảo dưỡng định kỳ mà phiếu thực hiện (core/lich-bao-duong.ts) */
+  id_lich_bao_duong?: string | null;
+  /** Ngày làm xong — có thì lịch tính lại hạn; trống = mới đề xuất / đang làm */
+  ngay_bao_duong_xong?: string | null;
   id_nha_cung_cap?: string | null;
   ten_nha_cung_cap?: string | null;
   ghi_chu?: string | null;

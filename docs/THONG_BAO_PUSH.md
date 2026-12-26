@@ -185,6 +185,23 @@ import Excel hàng trăm dòng — bắt cả INSERT sẽ đổ rác vào outbox
 `quy.tu_choi_mo_khoa` không còn sinh, chỉ giữ nhãn + màu ở `features/thong-bao/core/loai-su-kien.ts` cho
 thông báo đã gửi trước đây.
 
+### Lịch bảo dưỡng tài sản — `hanh-chinh/chi-phi-tai-san`
+
+Nguồn duy nhất chạy **theo giờ**, không theo dữ liệu đổi. `services/notify/src/nhac-bao-duong.ts` mỗi giờ (chỉ
+từ 7h đến trước 21h giờ Việt Nam) gọi `rpc_tb_quet_lich_bao_duong()` (migration 160); RPC tìm lịch tới ngưỡng rồi
+ghi vào outbox như mọi sự kiện khác.
+
+| Sự kiện | Khi | Ai nhận | Mức |
+|---|---|---|---|
+| `bao_duong.sap_toi` | Còn trong khoảng «nhắc trước» (mặc định 7 ngày / 500 km) | Người phụ trách + quản trị module | thường |
+| `bao_duong.den_han` | Đúng ngày hạn / đủ số km | như trên | thường |
+| `bao_duong.qua_han` | Đã quá hạn, nhắc lại mỗi 7 ngày | như trên | thường |
+
+- Người phụ trách để trống thì lấy người đang giữ tài sản. Tài sản thanh lý / mất, hỏng và lịch đã ngừng theo dõi thì bỏ qua.
+- Mỗi mức báo một lần (`nhac_muc`, `nhac_ngay` trên `fp_ts_lich_bao_duong`); hạn đổi thì hai cột này tự xoá. Gọi RPC lặp
+  lại hay khởi động lại service không gửi trùng.
+- Mức hạn chỉ tính ở view `v_ts_lich_bao_duong` — màn hình và thông báo cùng đọc một chỗ.
+
 ### Ba luật chống ồn
 
 1. **Không gửi ngược cho người gây ra sự kiện.** Người tự duyệt phiếu mình tạo chỉ nhận một thông báo.
@@ -273,7 +290,7 @@ chỉ là câu chữ lui về "Có người…" thay vì tên người thao tác
   còn khai trong `vite.config.ts` như thời `generateSW`.
 - `fp_var_thong_bao` xoá **mềm** (`da_xoa`). Dọn thật bằng `rpc_don_thong_bao_cu(90)`; outbox dọn bằng
   `rpc_don_su_kien_thong_bao_cu(30)`.
-- Chưa làm nhóm thông báo **theo lịch** (nhắc hạn, tồn dưới định mức, phiếu quá hạn duyệt). Kiến trúc outbox
-  dùng lại được nguyên vẹn — chỉ cần thêm nguồn ghi vào outbox. Điểm bám có sẵn: `ngay_het_han` +
+- Thông báo **theo lịch** mới có lịch bảo dưỡng tài sản. Việc khác (tồn dưới định mức, phiếu quá hạn duyệt…) thì
+  chép khuôn đó: một RPC quét ghi vào outbox + một lịch gọi trong notify-service. Điểm bám có sẵn: `ngay_het_han` +
   `getDueStatus()` ở Công việc, `ton_toi_thieu` trong `fp_mh_dinh_muc_ton_kho`, `ngay_giao_dk` ở đơn đặt hàng,
   `ngay_xu_ly` ở thanh toán đối tác, `ngay_het_han_hd` ở nhân viên.

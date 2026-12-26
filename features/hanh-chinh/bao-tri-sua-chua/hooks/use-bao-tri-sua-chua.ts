@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { BaoTriSuaChuaListServerQuery } from '../services/bao-tri-sua-chua-list-query';
 import { toast } from 'sonner';
 import i18n from '../../../../lib/i18n';
@@ -14,8 +14,15 @@ import {
 } from '../services/bao-tri-sua-chua-service';
 import type { PhieuBaoTriSuaChua, PhieuBaoTriSuaChuaCreate, TrangThaiPhieu } from '../core/types';
 import type { ThongTinDuyet } from '../core/duyet';
+import { LICH_BAO_DUONG_QUERY_KEY } from './use-lich-bao-duong';
 
 const QUERY_KEY = ['phieuBaoTriSuaChua'] as const;
+
+/** Phiếu đổi (kể cả duyệt / từ chối) thì hạn của lịch bảo dưỡng gắn kèm cũng đổi. */
+function lamMoiPhieu(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+  queryClient.invalidateQueries({ queryKey: LICH_BAO_DUONG_QUERY_KEY });
+}
 
 /** Một trang danh sách — lọc / sắp xếp / phân trang chạy ở PostgREST. */
 export function usePhieuBaoTriPage(query: BaoTriSuaChuaListServerQuery, enabled = true) {
@@ -53,7 +60,7 @@ export const useDeletePhieuBaoTri = (onSuccess?: () => void) => {
   return useMutation({
     mutationFn: (ids: string[]) => deletePhieuBaoTri(ids),
     onSuccess: (_data, ids) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      lamMoiPhieu(queryClient);
       toast.success(i18n.t('baoTriSuaChua.toast.deleteSuccess', { count: ids.length }));
       if (onSuccess) onSuccess();
     },
@@ -74,7 +81,7 @@ export const useCreatePhieuBaoTri = (onSuccess?: () => void) => {
       ten_nguoi_tao?: string | null;
     }) => createPhieuBaoTri(data, id_nguoi_tao, { ten_nguoi_tao }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      lamMoiPhieu(queryClient);
       toast.success(i18n.t('baoTriSuaChua.toast.createSuccess'));
       if (onSuccess) onSuccess();
     },
@@ -88,7 +95,7 @@ export const useUpdatePhieuBaoTri = (onSuccess?: (data?: PhieuBaoTriSuaChua) => 
     mutationFn: ({ id, data }: { id: string; data: PhieuBaoTriSuaChuaCreate }) =>
       updatePhieuBaoTri(id, data),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      lamMoiPhieu(queryClient);
       toast.success(i18n.t('baoTriSuaChua.toast.updateSuccess'));
       if (onSuccess) onSuccess(data);
     },
@@ -110,7 +117,7 @@ export const useDuyetPhieuBaoTriMany = () => {
       duyet: ThongTinDuyet | null;
     }) => duyetPhieuBaoTriMany(ids, trangThai, duyet),
     onSuccess: (count, { ids, trangThai }) => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      lamMoiPhieu(queryClient);
       toast.success(
         i18n.t(trangThai === 'da_duyet' ? 'baoTriSuaChua.toast.bulkDuyetSuccess' : 'baoTriSuaChua.toast.bulkTuChoiSuccess', {
           count,

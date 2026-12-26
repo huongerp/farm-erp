@@ -28,7 +28,7 @@ const TABLE_TAI_SAN = 'fp_ts_tai_san';
 const TABLE_NHAN_VIEN = 'fp_var_nhan_vien';
 
 const PHIEU_CHI_PHI_ROW_COLUMNS =
-  'id,ma_phieu,ngay,id_tai_san,ma_tai_san,ten_tai_san,id_chi_nhanh,ten_chi_nhanh,id_hang_muc,ten_hang_muc,mo_ta,so_tien,so_lit,so_km,id_nha_cung_cap,ten_nha_cung_cap,ghi_chu,id_trang_thai,ten_trang_thai,nguoi_duyet,id_nguoi_duyet,tg_duyet,id_nguoi_tao,ten_nguoi_tao,tg_tao,tg_cap_nhat';
+  'id,ma_phieu,ngay,id_tai_san,ma_tai_san,ten_tai_san,id_chi_nhanh,ten_chi_nhanh,id_hang_muc,ten_hang_muc,mo_ta,so_tien,so_lit,so_km,id_lich_bao_duong,ngay_bao_duong_xong,id_nha_cung_cap,ten_nha_cung_cap,ghi_chu,id_trang_thai,ten_trang_thai,nguoi_duyet,id_nguoi_duyet,tg_duyet,id_nguoi_tao,ten_nguoi_tao,tg_tao,tg_cap_nhat';
 
 const RPC_NEXT_MA_PHIEU = 'get_next_ma_phieu_chi_phi_tai_san';
 
@@ -76,6 +76,15 @@ function nhaCungCapPayload(data: PhieuBaoTriSuaChuaCreate): { id_nha_cung_cap: n
   const n = data.id_nha_cung_cap ? parseInt(data.id_nha_cung_cap, 10) : NaN;
   if (Number.isNaN(n)) return { id_nha_cung_cap: null, ten_nha_cung_cap: null };
   return { id_nha_cung_cap: n, ten_nha_cung_cap: data.ten_nha_cung_cap?.trim() || null };
+}
+
+/** Lịch bảo dưỡng + ngày xong; bỏ chọn lịch thì ngày xong cũng trống. */
+function lichBaoDuongPayload(data: PhieuBaoTriSuaChuaCreate): {
+  id_lich_bao_duong: number | null;
+  ngay_bao_duong_xong: string | null;
+} {
+  if (!data.id_lich_bao_duong) return { id_lich_bao_duong: null, ngay_bao_duong_xong: null };
+  return { id_lich_bao_duong: Number(data.id_lich_bao_duong), ngay_bao_duong_xong: data.ngay_bao_duong_xong || null };
 }
 
 /** Cột người duyệt; không có thông tin duyệt → để trống (phiếu mới). */
@@ -128,6 +137,8 @@ interface DbPhieuRow {
   so_tien: number;
   so_lit: number | string | null;
   so_km: number | string | null;
+  id_lich_bao_duong: number | null;
+  ngay_bao_duong_xong: string | null;
   id_nha_cung_cap: number | null;
   ten_nha_cung_cap: string | null;
   ghi_chu: string | null;
@@ -202,6 +213,8 @@ function rowToPhieu(row: DbPhieuRow): PhieuBaoTriSuaChua {
     so_tien: Number(row.so_tien),
     so_lit: row.so_lit != null ? Number(row.so_lit) : null,
     so_km: row.so_km != null ? Number(row.so_km) : null,
+    id_lich_bao_duong: row.id_lich_bao_duong != null ? String(row.id_lich_bao_duong) : null,
+    ngay_bao_duong_xong: row.ngay_bao_duong_xong ?? null,
     id_nha_cung_cap: row.id_nha_cung_cap != null ? String(row.id_nha_cung_cap) : null,
     ten_nha_cung_cap: row.ten_nha_cung_cap ?? null,
     ghi_chu: row.ghi_chu ?? null,
@@ -354,6 +367,19 @@ export async function getPhieuChiPhiByIdDb(id: string): Promise<PhieuBaoTriSuaCh
   return rowToPhieu(data as DbPhieuRow);
 }
 
+/** Phiếu gắn một lịch bảo dưỡng (nhật ký của lịch đó), mới nhất trước. */
+export async function getPhieuTheoLichDb(idLich: string): Promise<PhieuBaoTriSuaChua[]> {
+  const rows = await fetchAllRows<DbPhieuRow>((from, to) =>
+    db
+      .from(TABLE_PHIEU)
+      .select(PHIEU_CHI_PHI_ROW_COLUMNS)
+      .eq('id_lich_bao_duong', Number(idLich))
+      .order('id', { ascending: false })
+      .range(from, to)
+  );
+  return rows.map(rowToPhieu);
+}
+
 export async function createPhieuChiPhiDb(
   data: PhieuBaoTriSuaChuaCreate,
   id_nguoi_tao: string,
@@ -385,6 +411,7 @@ export async function createPhieuChiPhiDb(
     so_tien: data.so_tien,
     so_lit: data.so_lit ?? null,
     so_km: data.so_km ?? null,
+    ...lichBaoDuongPayload(data),
     ...nhaCungCapPayload(data),
     ghi_chu: data.ghi_chu?.trim() ?? null,
     id_trang_thai: idTrangThai,
@@ -418,6 +445,7 @@ export async function updatePhieuChiPhiDb(
     so_tien: data.so_tien,
     so_lit: data.so_lit ?? null,
     so_km: data.so_km ?? null,
+    ...lichBaoDuongPayload(data),
     ...nhaCungCapPayload(data),
     ghi_chu: data.ghi_chu?.trim() ?? null,
   };

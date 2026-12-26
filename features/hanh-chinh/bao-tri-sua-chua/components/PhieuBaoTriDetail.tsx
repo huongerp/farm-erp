@@ -15,6 +15,7 @@ import { CONFIRM_YES } from '../../../../lib/button-labels';
 import { formatDateTimeShort, formatDate, formatCurrency } from '../../../../lib/utils';
 import { useConfirmStore } from '../../../../store/useConfirmStore';
 import { usePhieuBaoTriById, useUpdatePhieuBaoTri } from '../hooks/use-bao-tri-sua-chua';
+import { useLichBaoDuongList } from '../hooks/use-lich-bao-duong';
 import type { PhieuBaoTriSuaChua, PhieuBaoTriSuaChuaCreate, TrangThaiPhieu } from '../core/types';
 import { getTrangThaiLabel, TRANG_THAI_OPTIONS } from '../core/constants';
 import { getPhieuBaoTriPreviewUrl } from '../core/preview-url';
@@ -31,6 +32,11 @@ function toUpdatePayload(p: PhieuBaoTriSuaChua): PhieuBaoTriSuaChuaCreate {
     ten_hang_muc: p.ten_hang_muc ?? null,
     mo_ta: p.mo_ta,
     so_tien: p.so_tien,
+    // Service ghi cả dòng: thiếu cột nào ở đây là đổi trạng thái sẽ xoá mất cột đó.
+    so_lit: p.so_lit ?? null,
+    so_km: p.so_km ?? null,
+    id_lich_bao_duong: p.id_lich_bao_duong ?? null,
+    ngay_bao_duong_xong: p.ngay_bao_duong_xong ?? null,
     id_nha_cung_cap: p.id_nha_cung_cap ?? null,
     ten_nha_cung_cap: p.ten_nha_cung_cap ?? null,
     ghi_chu: p.ghi_chu ?? null,
@@ -118,6 +124,8 @@ const PhieuBaoTriDetail: React.FC<Props> = ({
   const { data: fresh } = usePhieuBaoTriById(data.id);
   const displayData = fresh ?? data;
   const updateMutation = useUpdatePhieuBaoTri();
+  const { data: lichList } = useLichBaoDuongList();
+  const lich = lichList?.find((l) => l.id === displayData.id_lich_bao_duong);
   const user = useAuthStore((s) => s.user);
   const nguoiDung = useMemo(
     () => ({ id: String(user?.id ?? ''), hoTen: user?.ho_va_ten?.trim() || user?.full_name?.trim() || null }),
@@ -214,6 +222,19 @@ const PhieuBaoTriDetail: React.FC<Props> = ({
                 label={t('baoTriSuaChua.store.soKmCol')}
                 value={`${displayData.so_km.toLocaleString('vi-VN')} ${t('baoTriSuaChua.donViKm')}`}
               />
+            )}
+            {displayData.id_lich_bao_duong && (
+              <>
+                <DetailField label={t('baoTriSuaChua.detail.lich')} value={lich?.noi_dung ?? '—'} />
+                <DetailField
+                  label={t('baoTriSuaChua.detail.ngayXong')}
+                  value={
+                    displayData.ngay_bao_duong_xong
+                      ? formatDate(displayData.ngay_bao_duong_xong)
+                      : t('baoTriSuaChua.lich.detail.chuaXong')
+                  }
+                />
+              </>
             )}
             <DetailField label={t('baoTriSuaChua.store.nhaCungCapCol')} value={displayData.ten_nha_cung_cap || '—'} />
             <DetailField
