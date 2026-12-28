@@ -37,7 +37,7 @@ const BangDinhBien: React.FC<Props> = ({ dong, luu, onChon }) => {
           <thead className="bg-muted text-muted-foreground">
             <tr className="text-caption">
               <th colSpan={4} className="border-b border-border px-3 py-1.5 text-left font-semibold">{k('nhomA')}</th>
-              <th colSpan={3} className={cn('border-b border-border px-3 py-1.5 text-left font-semibold', vach)}>{k('nhomB')}</th>
+              <th colSpan={4} className={cn('border-b border-border px-3 py-1.5 text-left font-semibold', vach)}>{k('nhomB')}</th>
               <th colSpan={7} className={cn('border-b border-border px-3 py-1.5 text-left font-semibold', vach)}>{k('nhomC')}</th>
             </tr>
             <tr>
@@ -47,6 +47,7 @@ const BangDinhBien: React.FC<Props> = ({ dong, luu, onChon }) => {
               <th className={th}>{k('dinhMuc')}</th>
               <th className={cn(th, vach)}>{k('tonDau')}</th>
               <th className={th}>{k('nhan')}</th>
+              <th className={th}>{k('xuat')}</th>
               <th className={th}>{k('tonCuoi')}</th>
               <th className={cn(th, vach)}>{k('thucTeKho')}</th>
               <th className={th}>{k('thucTeSuDung')}</th>
@@ -76,6 +77,7 @@ const BangDinhBien: React.FC<Props> = ({ dong, luu, onChon }) => {
                   <td className={td}>{d.dinhMuc.length === 0 ? '—' : d.dinhMuc.map((m) => <div key={m.loai.id}>{fmtDinhMuc(m.dinhMuc)}</div>)}</td>
                   <td className={cn(td, vach, d.kho.tonDau < 0 && 'text-destructive')}>{fmtSo(d.kho.tonDau)}</td>
                   <td className={td}>{fmtSo(d.kho.nhan)}</td>
+                  <td className={td}>{fmtSo(d.kho.xuat)}</td>
                   <td className={td}>
                     {luu ? (
                       <ONhapSo

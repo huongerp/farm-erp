@@ -31,6 +31,11 @@ export function dinhMucHieuLuc(dinhMuc: readonly DinhMucDong[], thang: string): 
   return moc ? dinhMuc.filter((d) => d.hieuLucTu === moc) : [];
 }
 
+/** Tên các vật tư có khai định mức theo loại sản lượng này, kể cả ở mốc cũ — còn dùng thì không xoá loại được. */
+export function vatTuDungLoai(vatTu: readonly VatTu[], idSanLuong: string): string[] {
+  return vatTu.filter((v) => v.dinhMuc.some((d) => d.idSanLuong === idSanLuong)).map((v) => v.ten);
+}
+
 export interface OSanLuong {
   loai: LoaiSanLuong;
   /** Số dùng để tính (số gõ tay đè số tự lấy); null = chưa có số nào. */
@@ -71,6 +76,8 @@ export function gopSanLuong(
 export interface SoKho {
   tonDau: number;
   nhan: number;
+  /** Tổng phiếu xuất trong tháng (không gồm chuyển kho, kiểm kê). Chỉ để đối chiếu, không vào công thức `thucTe`. */
+  xuat: number;
   tonCuoi: number;
   thucTe: number;
 }
@@ -95,7 +102,7 @@ export function tinhSoKho(dong: readonly DongKho[], demThangTruoc: number | null
   const tonDau = demThangTruoc ?? soDau;
   const nhan = tong((d) => d.nhap + d.chuyenDen - d.chuyenDi) + Math.max(dieuChinh - daSua, 0);
   const tonCuoi = demThangNay ?? soCuoi + (lech - daSua);
-  return { tonDau: tron(tonDau), nhan: tron(nhan), tonCuoi: tron(tonCuoi), thucTe: tron(tonDau + nhan - tonCuoi) };
+  return { tonDau: tron(tonDau), nhan: tron(nhan), xuat: tron(tong((d) => d.xuat)), tonCuoi: tron(tonCuoi), thucTe: tron(tonDau + nhan - tonCuoi) };
 }
 
 export function danhGia(thucTe: number, dinhMuc: number | null, nguongPct: number): { tyLe: number | null; ketQua: DanhGia } {
@@ -157,7 +164,7 @@ export function tinhDinhBien(p: DuLieuDinhBien): { sanLuong: OSanLuong[]; dong: 
 
   const tatCa = p.vatTu.map((vt): DongDinhBien => {
     const chiTiet = p.kho.filter((r) => r.idVatTu === vt.id && p.chiNhanhIds.includes(r.idChiNhanh));
-    const kho: SoKho = { tonDau: 0, nhan: 0, tonCuoi: 0, thucTe: 0 };
+    const kho: SoKho = { tonDau: 0, nhan: 0, xuat: 0, tonCuoi: 0, thucTe: 0 };
     let coTonDem = false;
     for (const cn of p.chiNhanhIds) {
       const nay = timDem(khoaNay, cn, vt.id)?.tonDem ?? null;
@@ -165,6 +172,7 @@ export function tinhDinhBien(p: DuLieuDinhBien): { sanLuong: OSanLuong[]; dong: 
       const s = tinhSoKho(chiTiet.filter((r) => r.idChiNhanh === cn), truoc, nay);
       kho.tonDau = tron(kho.tonDau + s.tonDau);
       kho.nhan = tron(kho.nhan + s.nhan);
+      kho.xuat = tron(kho.xuat + s.xuat);
       kho.tonCuoi = tron(kho.tonCuoi + s.tonCuoi);
       kho.thucTe = tron(kho.thucTe + s.thucTe);
       if (nay != null) coTonDem = true;

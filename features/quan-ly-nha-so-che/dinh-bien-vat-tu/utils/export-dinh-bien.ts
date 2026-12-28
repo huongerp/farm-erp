@@ -31,9 +31,9 @@ export async function exportDinhBienToXLSX(p: { thang: string; tenNoi: string[];
     [],
   ];
   const dongNhom = aoa.length;
-  aoa.push([k('nhomA'), null, null, null, null, null, k('nhomB'), null, null, k('nhomC')]);
+  aoa.push([k('nhomA'), null, null, null, null, null, k('nhomB'), null, null, null, k('nhomC')]);
   aoa.push(
-    ['vatTu', 'dvtKho', 'dvtSuDung', 'heSo', 'loaiSanLuong', 'dinhMuc', 'tonDau', 'nhan', 'tonCuoi', 'thucTeKho', 'thucTeSuDung', 'tieuHao', 'chenh', 'tyLe', 'danhGia', 'ghiChu'].map(k)
+    ['vatTu', 'dvtKho', 'dvtSuDung', 'heSo', 'loaiSanLuong', 'dinhMuc', 'tonDau', 'nhan', 'xuat', 'tonCuoi', 'thucTeKho', 'thucTeSuDung', 'tieuHao', 'chenh', 'tyLe', 'danhGia', 'ghiChu'].map(k)
   );
   for (const d of p.dong) {
     const mot = d.dinhMuc.length === 1 ? d.dinhMuc[0].dinhMuc : null;
@@ -46,6 +46,7 @@ export async function exportDinhBienToXLSX(p: { thang: string; tenNoi: string[];
       mot ?? (d.dinhMuc.map((m) => fmtDinhMuc(m.dinhMuc)).join(' + ') || '—'),
       so(d.kho.tonDau),
       so(d.kho.nhan),
+      so(d.kho.xuat),
       so(d.kho.tonCuoi),
       so(d.kho.thucTe),
       so(d.thucTeSuDung),
@@ -57,11 +58,11 @@ export async function exportDinhBienToXLSX(p: { thang: string; tenNoi: string[];
     ]);
   }
   const sheet = XLSX.utils.aoa_to_sheet(aoa);
-  sheet['!cols'] = [30, 10, 12, 12, 32, 14, 12, 12, 12, 14, 14, 16, 14, 11, 24, 46].map((wch) => ({ wch }));
+  sheet['!cols'] = [30, 10, 12, 12, 32, 14, 12, 12, 14, 12, 14, 14, 16, 14, 11, 24, 46].map((wch) => ({ wch }));
   sheet['!merges'] = [
     { s: { r: dongNhom, c: 0 }, e: { r: dongNhom, c: 5 } },
-    { s: { r: dongNhom, c: 6 }, e: { r: dongNhom, c: 8 } },
-    { s: { r: dongNhom, c: 9 }, e: { r: dongNhom, c: 15 } },
+    { s: { r: dongNhom, c: 6 }, e: { r: dongNhom, c: 9 } },
+    { s: { r: dongNhom, c: 10 }, e: { r: dongNhom, c: 16 } },
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, sheet, 'Dinh_bien_vat_tu');

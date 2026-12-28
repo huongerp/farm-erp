@@ -1,5 +1,6 @@
 /** Định biên vật tư (migration 161): đọc / ghi qua PostgREST. Công thức ở `core/tinh-dinh-bien.ts`. */
 import { db, throwDbError } from '../../../../lib/db';
+import i18n from '../../../../lib/i18n';
 import { dauThang, thangTruoc } from '../core/tinh-dinh-bien';
 import type { DongKho, LoaiSanLuong, LoaiSanLuongInput, NguonSanLuong, SoSanLuong, TonDem, VatTu, VatTuInput } from '../core/types';
 
@@ -48,6 +49,13 @@ export async function luuLoaiSanLuong(p: LoaiSanLuongInput): Promise<void> {
   };
   const { error } = p.id ? await db.from(T_SL).update(row).eq('id', so(p.id)) : await db.from(T_SL).insert(row);
   if (error) throwDbError(error, { resource: `${T_SL}.save` });
+}
+
+/** Khoá ngoại RESTRICT chặn khi loại đã có số nhập theo tháng hoặc còn trong định mức. */
+export async function xoaLoaiSanLuong(id: string): Promise<void> {
+  const { error } = await db.from(T_SL).delete().eq('id', so(id));
+  if (error?.code === '23503' || error?.code === '23001') throw new Error(i18n.t('dinhBienVatTu.loai.xoaDaCoSo'));
+  if (error) throwDbError(error, { resource: `${T_SL}.delete` });
 }
 
 interface HangEmbed {

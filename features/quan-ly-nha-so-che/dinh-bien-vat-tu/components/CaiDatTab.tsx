@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import Button from '../../../../components/ui/Button';
 import EmptyState from '../../../../components/shared/EmptyState';
 import ErrorState from '../../../../components/shared/ErrorState';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
+import { CONFIRM_DELETE } from '../../../../lib/button-labels';
 import { cn } from '../../../../lib/utils';
-import { dinhMucHieuLuc } from '../core/tinh-dinh-bien';
+import { useConfirmStore } from '../../../../store/useConfirmStore';
+import { dinhMucHieuLuc, vatTuDungLoai } from '../core/tinh-dinh-bien';
 import type { LoaiSanLuong, VatTu } from '../core/types';
-import { thangHienTai, useLoaiSanLuong, useVatTu } from '../hooks/use-dinh-bien';
+import { thangHienTai, useLoaiSanLuong, useVatTu, useXoaLoaiSanLuong } from '../hooks/use-dinh-bien';
 import { fmtDinhMuc } from '../utils/dinh-dang';
 import LoaiSanLuongDialog from './LoaiSanLuongDialog';
 import VatTuFormDialog from './VatTuFormDialog';
@@ -26,21 +29,44 @@ const Khoi: React.FC<{ tieuDe: string; nutThem: string; onThem: () => void; chil
   </section>
 );
 
-const Dong: React.FC<{ ten: string; phu: string[]; ngung: boolean; nhanNgung: string; onClick: () => void }> = ({ ten, phu, ngung, nhanNgung, onClick }) => (
-  <button type="button" onClick={onClick} className="flex w-full items-center gap-3 border-b border-border px-4 py-2.5 text-left last:border-0 hover:bg-muted/40">
-    <span className={cn('min-w-0 flex-1', ngung && 'opacity-60')}>
-      <span className="block text-body-sm font-medium text-foreground">
-        {ten}
-        {ngung && <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-caption font-normal text-muted-foreground">{nhanNgung}</span>}
-      </span>
-      {phu.map((s) => (
-        <span key={s} className="block text-caption text-muted-foreground">
-          {s}
+interface DongProps {
+  ten: string;
+  phu: string[];
+  ngung: boolean;
+  nhanNgung: string;
+  onClick: () => void;
+  xoa?: { nhan: string; dangXoa: boolean; onXoa: () => void };
+}
+
+const Dong: React.FC<DongProps> = ({ ten, phu, ngung, nhanNgung, onClick, xoa }) => (
+  <div className="flex items-center border-b border-border last:border-0 hover:bg-muted/40">
+    <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left">
+      <span className={cn('min-w-0 flex-1', ngung && 'opacity-60')}>
+        <span className="block text-body-sm font-medium text-foreground">
+          {ten}
+          {ngung && <span className="ml-2 inline-block whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-caption font-normal text-muted-foreground">{nhanNgung}</span>}
         </span>
-      ))}
-    </span>
-    <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
-  </button>
+        {phu.map((s) => (
+          <span key={s} className="block text-caption text-muted-foreground">
+            {s}
+          </span>
+        ))}
+      </span>
+      <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
+    </button>
+    {xoa && (
+      <button
+        type="button"
+        onClick={xoa.onXoa}
+        disabled={xoa.dangXoa}
+        title={xoa.nhan}
+        aria-label={xoa.nhan}
+        className="mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+      >
+        <Trash2 size={16} />
+      </button>
+    )}
+  </div>
 );
 
 /** Tab Cài đặt (quyền quản trị module): vật tư theo dõi và loại sản lượng. */
@@ -48,6 +74,8 @@ const CaiDatTab: React.FC = () => {
   const { t } = useTranslation();
   const vatTuQ = useVatTu();
   const loaiQ = useLoaiSanLuong();
+  const xoaM = useXoaLoaiSanLuong();
+  const confirm = useConfirmStore((s) => s.confirm);
   const [vatTuMo, setVatTuMo] = useState<VatTu | 'moi' | null>(null);
   const [loaiMo, setLoaiMo] = useState<LoaiSanLuong | 'moi' | null>(null);
 
@@ -69,6 +97,20 @@ const CaiDatTab: React.FC = () => {
         : t('dinhBienVatTu.caiDat.chuaGanMa'),
     ];
   };
+  const xoaLoai = (l: LoaiSanLuong) => {
+    const dangDung = vatTuDungLoai(vatTu, l.id);
+    if (dangDung.length > 0) {
+      toast.error(t('dinhBienVatTu.loai.xoaDangDung', { ten: l.ten, vatTu: dangDung.join(', ') }));
+      return;
+    }
+    confirm({
+      title: t('dinhBienVatTu.loai.xoa'),
+      message: t('dinhBienVatTu.loai.xoaHoi', { ten: l.ten }),
+      variant: 'danger',
+      confirmText: CONFIRM_DELETE(),
+      onConfirm: () => xoaM.mutate(l.id),
+    });
+  };
   const phuLoai = (l: LoaiSanLuong): string[] => [
     [
       l.dvt,
@@ -89,7 +131,15 @@ const CaiDatTab: React.FC = () => {
       </Khoi>
       <Khoi tieuDe={t('dinhBienVatTu.caiDat.loaiSanLuong')} nutThem={t('dinhBienVatTu.loai.them')} onThem={() => setLoaiMo('moi')}>
         {loai.map((l) => (
-          <Dong key={l.id} ten={l.ten} phu={phuLoai(l)} ngung={!l.dangDung} nhanNgung={ngung} onClick={() => setLoaiMo(l)} />
+          <Dong
+            key={l.id}
+            ten={l.ten}
+            phu={phuLoai(l)}
+            ngung={!l.dangDung}
+            nhanNgung={ngung}
+            onClick={() => setLoaiMo(l)}
+            xoa={{ nhan: t('dinhBienVatTu.loai.xoaTen', { ten: l.ten }), dangXoa: xoaM.isPending, onXoa: () => xoaLoai(l) }}
+          />
         ))}
       </Khoi>
       {vatTuMo && <VatTuFormDialog vatTu={vatTuMo === 'moi' ? null : vatTuMo} tatCaVatTu={vatTu} loaiSanLuong={loai} onClose={() => setVatTuMo(null)} />}

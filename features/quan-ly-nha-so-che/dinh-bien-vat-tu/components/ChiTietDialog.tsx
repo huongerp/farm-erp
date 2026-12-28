@@ -38,6 +38,7 @@ const ChiTietDialog: React.FC<Props> = ({ dong: d, tenNoi, luu, onClose }) => {
               [t(d.coTonDem ? 'dinhBienVatTu.chiTiet.tonCuoiDem' : 'dinhBienVatTu.chiTiet.tonCuoi'), `− ${fmtSo(kho.tonCuoi)}`],
               [t('dinhBienVatTu.chiTiet.daDung'), `${fmtSo(kho.thucTe)} ${vatTu.dvtKho}`],
               [t('dinhBienVatTu.chiTiet.quyDoi', { heSo: fmtDinhMuc(vatTu.heSoQuyDoi) }), `${fmtSo(d.thucTeSuDung)} ${vatTu.dvtSuDung}`],
+              [t('dinhBienVatTu.chiTiet.xuat'), `${fmtSo(kho.xuat)} ${vatTu.dvtKho}`],
             ].map(([nhan, so]) => (
               <div key={nhan} className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">{nhan}</dt>

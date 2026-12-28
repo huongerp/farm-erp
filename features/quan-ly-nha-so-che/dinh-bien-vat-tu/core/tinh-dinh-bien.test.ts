@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { danhGia, dinhMucHieuLuc, gopSanLuong, thangTruoc, tinhDinhBien, tinhSoKho, type DuLieuDinhBien } from './tinh-dinh-bien';
+import { danhGia, dinhMucHieuLuc, gopSanLuong, thangTruoc, tinhDinhBien, tinhSoKho, vatTuDungLoai, type DuLieuDinhBien } from './tinh-dinh-bien';
 import type { DongKho, LoaiSanLuong, NguonSanLuong, VatTu } from './types';
 
 const loai = (id: string, nguon: NguonSanLuong = 'bcsc_thung'): LoaiSanLuong => ({
@@ -82,7 +82,7 @@ describe('danhGia', () => {
 describe('tinhSoKho', () => {
   it('không có tồn đếm: thực tế = phiếu xuất; chuyển kho không phải là dùng', () => {
     const s = tinhSoKho([kho('a', { tonDau: 13, chuyenDen: 100, chuyenDi: 5, xuat: 50, tonCuoi: 58 })], null, null);
-    expect(s).toEqual({ tonDau: 13, nhan: 95, tonCuoi: 58, thucTe: 50 });
+    expect(s).toEqual({ tonDau: 13, nhan: 95, xuat: 50, tonCuoi: 58, thucTe: 50 });
   });
   it('điều chỉnh kiểm kê: tăng = hàng nhận chưa ghi phiếu, giảm = đã dùng / hao hụt', () => {
     expect(tinhSoKho([kho('a', { tonDau: 2, xuat: 9, dieuChinh: 7, tonCuoi: 0 })], null, null)).toMatchObject({ nhan: 7, thucTe: 9 });
@@ -93,14 +93,35 @@ describe('tinhSoKho', () => {
   });
   it('đếm tháng trước 3 (sổ 5): phần thiếu 2 không tính lại vào tháng này, dù kho đã điều chỉnh hay chưa', () => {
     const chuaSua = tinhSoKho([kho('a', { tonDau: 5, nhap: 20, xuat: 10, tonCuoi: 15 })], 3, null);
-    expect(chuaSua).toEqual({ tonDau: 3, nhan: 20, tonCuoi: 13, thucTe: 10 });
+    expect(chuaSua).toEqual({ tonDau: 3, nhan: 20, xuat: 10, tonCuoi: 13, thucTe: 10 });
     const daSua = tinhSoKho([kho('a', { tonDau: 5, nhap: 20, xuat: 10, dieuChinh: -2, tonCuoi: 13 })], 3, null);
     expect(daSua).toEqual(chuaSua);
   });
   it('đếm tháng trước dư 2 so với sổ: tương tự ở chiều tăng', () => {
     const daSua = tinhSoKho([kho('a', { tonDau: 5, nhap: 20, xuat: 10, dieuChinh: 2, tonCuoi: 17 })], 7, null);
-    expect(daSua).toEqual({ tonDau: 7, nhan: 20, tonCuoi: 17, thucTe: 10 });
+    expect(daSua).toEqual({ tonDau: 7, nhan: 20, xuat: 10, tonCuoi: 17, thucTe: 10 });
   });
+});
+
+describe('xuất kho sử dụng', () => {
+  it('chỉ là phiếu xuất: không gồm chuyển kho, kiểm kê; tồn đếm đổi thực tế chứ không đổi số xuất', () => {
+    const dong = [kho('a', { tonDau: 20, nhap: 10, chuyenDi: 4, xuat: 5, dieuChinh: -1, tonCuoi: 20 }), kho('a', { tonDau: 3, xuat: 1.5, tonCuoi: 1.5 })];
+    expect(tinhSoKho(dong, null, null)).toMatchObject({ xuat: 6.5, thucTe: 7.5 });
+    expect(tinhSoKho(dong, null, 18)).toMatchObject({ xuat: 6.5, thucTe: 11 });
+  });
+  it('xem nhiều nơi thì cộng các nơi đang chọn', () => {
+    const p = { vatTu: [vatTu('a', 1, {})], kho: [kho('a', { xuat: 2 }), kho('a', { idChiNhanh: '2', xuat: 3 }), kho('a', { idChiNhanh: '3', xuat: 9 })] };
+    expect(chay({ ...p, chiNhanhIds: ['1', '2'] }).dong[0].kho.xuat).toBe(5);
+  });
+});
+
+it('vatTuDungLoai: bắt cả định mức ở mốc cũ', () => {
+  const a = vatTu('a', 1, { x: 1 });
+  a.dinhMuc.push({ hieuLucTu: '2026-12-01', idSanLuong: 'y', dinhMuc: 2 });
+  const ds = [a, vatTu('b', 1, { y: 1 })];
+  expect(vatTuDungLoai(ds, 'x')).toEqual(['a']);
+  expect(vatTuDungLoai(ds, 'y')).toEqual(['a', 'b']);
+  expect(vatTuDungLoai(ds, 'z')).toEqual([]);
 });
 
 describe('sản lượng', () => {
@@ -147,5 +168,5 @@ it('ẩn vật tư chỉ nằm tồn; hai nơi cộng lại, chuyển nội bộ
   });
   expect(soDongAn).toBe(1);
   expect(dong).toHaveLength(1);
-  expect(dong[0].kho).toEqual({ tonDau: 75, nhan: 0, tonCuoi: 45, thucTe: 30 });
+  expect(dong[0].kho).toEqual({ tonDau: 75, nhan: 0, xuat: 30, tonCuoi: 45, thucTe: 30 });
 });

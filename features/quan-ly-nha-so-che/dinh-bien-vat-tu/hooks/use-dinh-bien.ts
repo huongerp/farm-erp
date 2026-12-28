@@ -21,6 +21,7 @@ import {
   luuSanLuongThang,
   luuTonDem,
   luuVatTu,
+  xoaLoaiSanLuong,
 } from '../services/dinh-bien.service';
 
 const KEY = ['dinhBienVatTu'] as const;
@@ -100,6 +101,18 @@ export function useLuuSoThang() {
   const sanLuong = useMutation({ mutationFn: luuSanLuongThang, onSuccess, onError: baoLoi });
   const tonDem = useMutation({ mutationFn: luuTonDem, onSuccess, onError: baoLoi });
   return { sanLuong, tonDem };
+}
+
+export function useXoaLoaiSanLuong() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: xoaLoaiSanLuong,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: KEY });
+      toast.success(i18n.t('dinhBienVatTu.loai.daXoa'));
+    },
+    onError: baoLoi,
+  });
 }
 
 export function useLuuCaiDat(onDone: () => void) {
