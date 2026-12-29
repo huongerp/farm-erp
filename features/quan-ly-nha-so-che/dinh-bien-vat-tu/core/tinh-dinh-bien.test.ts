@@ -13,7 +13,7 @@ const vatTu = (id: string, heSoQuyDoi: number, dinhMuc: Record<string, number>):
   dinhMuc: Object.entries(dinhMuc).map(([idSanLuong, dm]) => ({ hieuLucTu: '2026-01-01', idSanLuong, dinhMuc: dm })),
 });
 const chay = (p: Partial<DuLieuDinhBien>) =>
-  tinhDinhBien({ thang: '2026-12', chiNhanhIds: ['1'], vatTu: [], loaiSanLuong: [], kho: [], tuDong: [], nhapTay: [], tonDem: [], ...p });
+  tinhDinhBien({ tu: '2026-12-01', den: '2026-12-31', chiNhanhIds: ['1'], vatTu: [], loaiSanLuong: [], kho: [], tuDong: [], nhapTay: [], tonDem: [], ...p });
 
 describe('khớp file Excel mẫu', () => {
   const loaiSanLuong = [loai('t13'), loai('t18'), loai('tong'), loai('buong', 'nhap_tay')];
@@ -169,4 +169,74 @@ it('ẩn vật tư chỉ nằm tồn; hai nơi cộng lại, chuyển nội bộ
   expect(soDongAn).toBe(1);
   expect(dong).toHaveLength(1);
   expect(dong[0].kho).toEqual({ tonDau: 75, nhan: 0, xuat: 30, tonCuoi: 45, thucTe: 30 });
+});
+
+describe('kỳ chọn khoảng ngày', () => {
+  it('định mức đổi mốc giữa kỳ: cộng theo định mức hiệu lực từng tháng', () => {
+    const vt: VatTu = {
+      ...vatTu('a', 1, {}),
+      dinhMuc: [
+        { hieuLucTu: '2026-01-01', idSanLuong: 't', dinhMuc: 1 },
+        { hieuLucTu: '2026-12-01', idSanLuong: 't', dinhMuc: 2 },
+      ],
+    };
+    const kq = chay({
+      tu: '2026-11-01',
+      den: '2026-12-31',
+      loaiSanLuong: [loai('t')],
+      vatTu: [vt],
+      tuDong: [
+        { idChiNhanh: '1', idSanLuong: 't', thang: '2026-11', soLuong: 100 },
+        { idChiNhanh: '1', idSanLuong: 't', thang: '2026-12', soLuong: 100 },
+      ],
+      kho: [kho('a', { nhap: 300, xuat: 300 })],
+    });
+    expect(kq.sanLuong[0]).toMatchObject({ so: 200, tuDong: 200 });
+    expect(kq.dong[0].dinhMuc).toEqual([
+      { loai: kq.sanLuong[0].loai, dinhMuc: 1, sanLuong: 100 },
+      { loai: kq.sanLuong[0].loai, dinhMuc: 2, sanLuong: 100 },
+    ]);
+    expect(kq.dong[0].dinhMucSuDung).toBe(300);
+  });
+
+  it('số gõ tay theo tháng chỉ đè đúng tháng đó, cộng dồn cả kỳ', () => {
+    const kq = chay({
+      tu: '2026-11-01',
+      den: '2026-12-31',
+      loaiSanLuong: [loai('t')],
+      vatTu: [vatTu('a', 1, { t: 1 })],
+      tuDong: [
+        { idChiNhanh: '1', idSanLuong: 't', thang: '2026-11', soLuong: 100 },
+        { idChiNhanh: '1', idSanLuong: 't', thang: '2026-12', soLuong: 100 },
+      ],
+      nhapTay: [{ idChiNhanh: '1', idSanLuong: 't', thang: '2026-12', soLuong: 50 }],
+      kho: [kho('a', { nhap: 150, xuat: 150 })],
+    });
+    expect(kq.sanLuong[0]).toMatchObject({
+      so: 150,
+      tuDong: 200,
+      suaTay: true,
+      theoThang: [
+        { thang: '2026-11', so: 100 },
+        { thang: '2026-12', so: 50 },
+      ],
+    });
+    expect(kq.dong[0].dinhMucSuDung).toBe(150);
+  });
+
+  it('tồn đếm tháng trước chỉ thành tồn đầu khi kỳ bắt đầu ngày 1; tồn đếm tháng cuối kỳ vẫn đè tồn cuối', () => {
+    const p = {
+      chiNhanhIds: ['1'],
+      vatTu: [vatTu('a', 1, {})],
+      kho: [kho('a', { tonDau: 5, xuat: 2, tonCuoi: 3 })],
+      tonDem: [
+        { thang: '2026-10-01', idChiNhanh: '1', idVatTu: 'a', tonDem: 8, ghiChu: '' },
+        { thang: '2026-12-01', idChiNhanh: '1', idVatTu: 'a', tonDem: 4, ghiChu: '' },
+      ],
+    };
+    const tuDauThang = chay({ ...p, tu: '2026-11-01', den: '2026-12-31' }).dong[0];
+    expect(tuDauThang.kho).toMatchObject({ tonDau: 8, tonCuoi: 4, thucTe: 4 });
+    const giuaThang = chay({ ...p, tu: '2026-11-10', den: '2026-12-31' }).dong[0];
+    expect(giuaThang.kho).toMatchObject({ tonDau: 5, tonCuoi: 4, thucTe: 1 });
+  });
 });

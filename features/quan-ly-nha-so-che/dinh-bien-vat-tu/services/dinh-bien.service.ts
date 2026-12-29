@@ -133,10 +133,14 @@ export async function luuVatTu(p: VatTuInput): Promise<void> {
   if (error) throwDbError(error, { resource: 'rpc_dinh_bien_luu_vat_tu' });
 }
 
-// ---- Số liệu tháng ----
-export async function getKhoThang(thang: string, chiNhanhIds: readonly string[]): Promise<DongKho[]> {
-  const { data, error } = await db.rpc('rpc_dinh_bien_kho_thang', { p_thang: dauThang(thang), p_chi_nhanh_ids: chiNhanhIds.map(so) });
-  if (error) throwDbError(error, { resource: 'rpc_dinh_bien_kho_thang' });
+// ---- Số liệu theo kỳ ngày [tu, den] (chuỗi rỗng = không giới hạn đầu/cuối) ----
+export async function getKhoKy(tu: string, den: string, chiNhanhIds: readonly string[]): Promise<DongKho[]> {
+  const { data, error } = await db.rpc('rpc_dinh_bien_kho_ky', {
+    p_tu: tu || null,
+    p_den: den || null,
+    p_chi_nhanh_ids: chiNhanhIds.map(so),
+  });
+  if (error) throwDbError(error, { resource: 'rpc_dinh_bien_kho_ky' });
   type Row = Record<'id_chi_nhanh' | 'id_dinh_bien_hang_hoa' | 'id_vat_tu', Id> &
     Record<'ton_dau' | 'nhap' | 'chuyen_den' | 'chuyen_di' | 'xuat' | 'dieu_chinh' | 'ton_cuoi', So>;
   return ((data ?? []) as Row[]).map((r) => ({
@@ -153,28 +157,39 @@ export async function getKhoThang(thang: string, chiNhanhIds: readonly string[])
   }));
 }
 
-type SanLuongRow = { id_chi_nhanh: Id; id_san_luong: Id; so_luong: So };
-const mapSanLuong = (r: SanLuongRow): SoSanLuong => ({ idChiNhanh: String(r.id_chi_nhanh), idSanLuong: String(r.id_san_luong), soLuong: num(r.so_luong) });
+type SanLuongRow = { id_chi_nhanh: Id; id_san_luong: Id; so_luong: So; thang?: string };
+const mapSanLuong = (r: SanLuongRow, coThang: boolean): SoSanLuong => ({
+  idChiNhanh: String(r.id_chi_nhanh),
+  idSanLuong: String(r.id_san_luong),
+  ...(coThang ? { thang: String(r.thang ?? '').slice(0, 7) } : {}),
+  soLuong: num(r.so_luong),
+});
 
-export async function getSanLuongTuDong(thang: string, chiNhanhIds: readonly string[]): Promise<SoSanLuong[]> {
-  const { data, error } = await db.rpc('rpc_dinh_bien_san_luong_tu_dong', { p_thang: dauThang(thang), p_chi_nhanh_ids: chiNhanhIds.map(so) });
-  if (error) throwDbError(error, { resource: 'rpc_dinh_bien_san_luong_tu_dong' });
-  return ((data ?? []) as SanLuongRow[]).map(mapSanLuong);
+export async function getSanLuongTuDongKy(tu: string, den: string, chiNhanhIds: readonly string[]): Promise<SoSanLuong[]> {
+  const { data, error } = await db.rpc('rpc_dinh_bien_san_luong_tu_dong_ky', {
+    p_tu: tu || null,
+    p_den: den || null,
+    p_chi_nhanh_ids: chiNhanhIds.map(so),
+  });
+  if (error) throwDbError(error, { resource: 'rpc_dinh_bien_san_luong_tu_dong_ky' });
+  return ((data ?? []) as SanLuongRow[]).map((r) => mapSanLuong(r, true));
 }
 
-/** Số gõ tay: sản lượng của tháng + tồn đếm của tháng và tháng liền trước (thành tồn đầu). */
-export async function getSoNhapTay(thang: string, chiNhanhIds: readonly string[]): Promise<{ sanLuong: SoSanLuong[]; tonDem: TonDem[] }> {
-  const khoa = dauThang(thang);
+/** Số gõ tay: sản lượng các tháng trong kỳ + tồn đếm tháng cuối kỳ và tháng trước đầu kỳ (thành tồn đầu). */
+export async function getSoNhapTay(tu: string, den: string, chiNhanhIds: readonly string[]): Promise<{ sanLuong: SoSanLuong[]; tonDem: TonDem[] }> {
   const ids = chiNhanhIds.map(so);
-  const [sl, td] = await Promise.all([
-    db.from(T_SLT).select('id_chi_nhanh,id_san_luong,so_luong').eq('thang', khoa).in('id_chi_nhanh', ids),
-    db.from(T_TD).select('thang,id_chi_nhanh,id_vat_tu,ton_dem,ghi_chu').in('thang', [thangTruoc(khoa), khoa]).in('id_chi_nhanh', ids),
-  ]);
+  const slQ = db.from(T_SLT).select('thang,id_chi_nhanh,id_san_luong,so_luong').in('id_chi_nhanh', ids);
+  if (tu) slQ.gte('thang', dauThang(tu));
+  if (den) slQ.lte('thang', dauThang(den));
+  const tdQ = db.from(T_TD).select('thang,id_chi_nhanh,id_vat_tu,ton_dem,ghi_chu').in('id_chi_nhanh', ids);
+  if (tu) tdQ.gte('thang', thangTruoc(dauThang(tu)));
+  if (den) tdQ.lte('thang', dauThang(den));
+  const [sl, td] = await Promise.all([slQ, tdQ]);
   if (sl.error) throwDbError(sl.error, { resource: `${T_SLT}.select` });
   if (td.error) throwDbError(td.error, { resource: `${T_TD}.select` });
   type TonDemRow = { thang: string; id_chi_nhanh: Id; id_vat_tu: Id; ton_dem: So; ghi_chu: string | null };
   return {
-    sanLuong: ((sl.data ?? []) as SanLuongRow[]).map(mapSanLuong),
+    sanLuong: ((sl.data ?? []) as SanLuongRow[]).map((r) => mapSanLuong(r, true)),
     tonDem: ((td.data ?? []) as TonDemRow[]).map((r) => ({
       thang: r.thang,
       idChiNhanh: String(r.id_chi_nhanh),

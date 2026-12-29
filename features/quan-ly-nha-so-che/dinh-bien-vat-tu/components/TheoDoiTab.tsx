@@ -7,10 +7,11 @@ import EmptyState from '../../../../components/shared/EmptyState';
 import ErrorState from '../../../../components/shared/ErrorState';
 import FilterChipMultiSelect from '../../../../components/shared/FilterChipMultiSelect';
 import LoadingSpinnerWithText from '../../../../components/shared/LoadingSpinnerWithText';
-import { cn } from '../../../../lib/utils';
-import ThanhChonThang from '../../kpi-giam-sat/components/ThanhChonThang';
+import { cn, getTodayISO } from '../../../../lib/utils';
+import { khoangTheoKyNgay } from '../../shared/ky-ngay';
+import { useKyNgayChip } from '../../shared/use-ky-ngay-chip';
 import { demKetQua } from '../core/tinh-dinh-bien';
-import { thangHienTai, useBangDinhBien, useDinhBienQuyen, useLuuSoThang, useNoiOptions } from '../hooks/use-dinh-bien';
+import { useBangDinhBien, useDinhBienQuyen, useLuuSoThang, useNoiOptions } from '../hooks/use-dinh-bien';
 import { exportDinhBienToXLSX } from '../utils/export-dinh-bien';
 import BangDinhBien, { type LuuDong } from './BangDinhBien';
 import ChiTietDialog from './ChiTietDialog';
@@ -24,8 +25,12 @@ const TheoDoiTab: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const quyen = useDinhBienQuyen();
   const noi = useNoiOptions();
-  const thangParam = searchParams.get('thang');
-  const thang = thangParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(thangParam) ? thangParam : thangHienTai();
+  // Kỳ xem: mặc định tháng này (chip thời gian chuẩn hệ thống), lưu vào URL để giữ khi tải lại.
+  const macDinh = useMemo(() => khoangTheoKyNgay('thisMonth', getTodayISO()), []);
+  const docNgay = (v: string | null, mac: string) =>
+    v == null || v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v) ? (v ?? mac) : mac;
+  const tu = docNgay(searchParams.get('tu'), macDinh.tu);
+  const den = docNgay(searchParams.get('den'), macDinh.den);
   const datParam = (k: string, v: string) =>
     setSearchParams(
       (prev) => {
@@ -35,6 +40,17 @@ const TheoDoiTab: React.FC = () => {
       },
       { replace: true }
     );
+  const datKhoang = (a: string, b: string) =>
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set('tu', a);
+        p.set('den', b);
+        return p;
+      },
+      { replace: true }
+    );
+  const kyNgay = useKyNgayChip(tu, den, datKhoang);
 
   // Chưa chọn → nơi đầu tiên (gõ số được ngay). Bỏ hết lựa chọn (`noi=`) → gộp mọi nơi trong phạm vi.
   const noiParam = searchParams.get('noi');
@@ -46,23 +62,28 @@ const TheoDoiTab: React.FC = () => {
   const chiNhanhIds = useMemo(() => (chon.length > 0 ? chon : noi.ds.map((b) => b.id)), [chon, noi.ds]);
   const tenNoi = useMemo(() => new Map(noi.ds.map((b) => [b.id, b.ten_chi_nhanh])), [noi.ds]);
 
-  const bang = useBangDinhBien(thang, chiNhanhIds);
+  const bang = useBangDinhBien(tu, den, chiNhanhIds);
   const { ketQua } = bang;
   const luuM = useLuuSoThang();
   const [moId, setMoId] = useState<string | null>(null);
   const dongMo = ketQua?.dong.find((d) => d.vatTu.id === moId) ?? null;
 
-  const idNoi = quyen.canNhap && chiNhanhIds.length === 1 ? chiNhanhIds[0] : null;
-  const luu: LuuDong | null = idNoi
-    ? {
-        tonDem: (idVatTu, tonDem) => luuM.tonDem.mutateAsync({ thang, idChiNhanh: idNoi, idVatTu, tonDem }),
-        ghiChu: (idVatTu, ghiChu) => luuM.tonDem.mutateAsync({ thang, idChiNhanh: idNoi, idVatTu, ghiChu }),
-      }
-    : null;
+  // Số gõ tay lưu theo tháng → chỉ cho nhập khi kỳ nằm trong đúng một tháng và một nơi.
+  const thangNhap = tu && den && tu.slice(0, 7) === den.slice(0, 7) ? tu.slice(0, 7) : null;
+  const idNoi = quyen.canNhap && chiNhanhIds.length === 1 && thangNhap ? chiNhanhIds[0] : null;
+  const luu: LuuDong | null =
+    idNoi && thangNhap
+      ? {
+          tonDem: (idVatTu, tonDem) => luuM.tonDem.mutateAsync({ thang: thangNhap, idChiNhanh: idNoi, idVatTu, tonDem }),
+          ghiChu: (idVatTu, ghiChu) => luuM.tonDem.mutateAsync({ thang: thangNhap, idChiNhanh: idNoi, idVatTu, ghiChu }),
+        }
+      : null;
 
-  const chuaCoKhoSoChe = thang < THANG_BAT_DAU_KHO_SO_CHE && noi.ds.some((b) => b.co_so_che && chiNhanhIds.includes(b.id));
+  const chuaCoKhoSoChe =
+    (!tu || tu.slice(0, 7) < THANG_BAT_DAU_KHO_SO_CHE) && noi.ds.some((b) => b.co_so_che && chiNhanhIds.includes(b.id));
   const nhac = [
     ...(quyen.canNhap && chiNhanhIds.length > 1 ? [t('dinhBienVatTu.nhac.chonMotNoi')] : []),
+    ...(quyen.canNhap && chiNhanhIds.length === 1 && !thangNhap ? [t('dinhBienVatTu.nhac.chonMotThang')] : []),
     ...(chuaCoKhoSoChe ? [t('dinhBienVatTu.nhac.chuaCoKhoSoChe')] : []),
   ];
 
@@ -80,9 +101,13 @@ const TheoDoiTab: React.FC = () => {
     return (
       <div className={cn('space-y-4 transition-opacity', bang.isFetching && 'opacity-70')}>
         <KhoiSanLuong
-          key={`${thang}-${idNoi ?? ''}`}
+          key={`${tu}-${den}-${idNoi ?? ''}`}
           sanLuong={ketQua.sanLuong}
-          onLuu={idNoi ? (idSanLuong, soLuong) => luuM.sanLuong.mutateAsync({ thang, idChiNhanh: idNoi, idSanLuong, soLuong }) : null}
+          onLuu={
+            idNoi && thangNhap
+              ? (idSanLuong, soLuong) => luuM.sanLuong.mutateAsync({ thang: thangNhap, idChiNhanh: idNoi, idSanLuong, soLuong })
+              : null
+          }
         />
         <div className="grid grid-cols-3 gap-2">
           {the.map((o) => (
@@ -96,7 +121,7 @@ const TheoDoiTab: React.FC = () => {
         {ketQua.dong.length === 0 ? (
           <EmptyState title={t('dinhBienVatTu.khongPhatSinh')} />
         ) : (
-          <BangDinhBien key={`bang-${thang}-${idNoi ?? ''}`} dong={ketQua.dong} luu={luu} onChon={setMoId} />
+          <BangDinhBien key={`bang-${tu}-${den}-${idNoi ?? ''}`} dong={ketQua.dong} luu={luu} onChon={setMoId} />
         )}
         {ketQua.soDongAn > 0 && ketQua.dong.length > 0 && (
           <p className="text-caption text-muted-foreground">{t('dinhBienVatTu.daAn', { n: ketQua.soDongAn })}</p>
@@ -109,7 +134,7 @@ const TheoDoiTab: React.FC = () => {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <div className="flex shrink-0 flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <ThanhChonThang value={thang} onChange={(v) => datParam('thang', v)} label={t('dinhBienVatTu.thang')} />
+          {kyNgay.chipItem.kind === 'custom' && kyNgay.chipItem.node}
           <FilterChipMultiSelect
             options={noi.ds.map((b) => ({ value: b.id, label: b.ten_chi_nhanh }))}
             value={chon}
@@ -125,7 +150,7 @@ const TheoDoiTab: React.FC = () => {
           variant="outline"
           size="sm"
           disabled={!ketQua || ketQua.dong.length === 0}
-          onClick={() => ketQua && void exportDinhBienToXLSX({ thang, tenNoi: chiNhanhIds.map((id) => tenNoi.get(id) ?? id), ...ketQua })}
+          onClick={() => ketQua && void exportDinhBienToXLSX({ tu, den, tenNoi: chiNhanhIds.map((id) => tenNoi.get(id) ?? id), ...ketQua })}
         >
           <FileSpreadsheet size={14} className="mr-1.5" />
           {t('dinhBienVatTu.xuatExcel')}

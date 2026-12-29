@@ -4,19 +4,20 @@ import i18n from '../../../../lib/i18n';
 import { ghiXlsxCoBangHinh } from '../../../../lib/export/xlsx-bang-hinh';
 import { tenFileAnToan } from '../../../../lib/phieu-in/ten-file';
 import { demKetQua, type DongDinhBien, type OSanLuong } from '../core/tinh-dinh-bien';
-import { fmtDinhMuc, fmtThang } from './dinh-dang';
+import { fmtDinhMuc, fmtKy } from './dinh-dang';
 
 type O = string | number | CellObject | null;
 const so = (v: number | null): O => (v == null ? '—' : { t: 'n', v, z: Number.isInteger(v) ? '#,##0' : '#,##0.##' });
 const pct = (v: number | null): O => (v == null ? '—' : { t: 'n', v, z: '0.0%' });
 
-export async function exportDinhBienToXLSX(p: { thang: string; tenNoi: string[]; sanLuong: OSanLuong[]; dong: DongDinhBien[] }): Promise<void> {
+export async function exportDinhBienToXLSX(p: { tu: string; den: string; tenNoi: string[]; sanLuong: OSanLuong[]; dong: DongDinhBien[] }): Promise<void> {
   const t = i18n.t.bind(i18n);
   const k = (s: string) => t(`dinhBienVatTu.bang.${s}`);
   const XLSX = await import('xlsx');
   const dem = demKetQua(p.dong);
+  const ky = fmtKy(p.tu, p.den) || t('common.kyNgay.all');
   const aoa: O[][] = [
-    [t('dinhBienVatTu.xuat.tieuDe', { thang: fmtThang(p.thang) })],
+    [t('dinhBienVatTu.xuat.tieuDe', { ky })],
     [t('dinhBienVatTu.xuat.noi', { noi: p.tenNoi.join(', ') })],
     [],
     [t('dinhBienVatTu.sanLuong.tieuDe'), k('dvt'), t('dinhBienVatTu.xuat.soLuong'), k('ghiChu')],
@@ -66,5 +67,6 @@ export async function exportDinhBienToXLSX(p: { thang: string; tenNoi: string[];
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, sheet, 'Dinh_bien_vat_tu');
-  await ghiXlsxCoBangHinh(XLSX, wb, `${tenFileAnToan(`dinh-bien-vat-tu-${p.thang}-${p.tenNoi.length <= 2 ? p.tenNoi.join('-') : `${p.tenNoi.length}-noi`}`)}.xlsx`);
+  const kyFile = p.tu || p.den ? [p.tu || 'dau', p.den || 'cuoi'].join('_') : 'tat-ca';
+  await ghiXlsxCoBangHinh(XLSX, wb, `${tenFileAnToan(`dinh-bien-vat-tu-${kyFile}-${p.tenNoi.length <= 2 ? p.tenNoi.join('-') : `${p.tenNoi.length}-noi`}`)}.xlsx`);
 }

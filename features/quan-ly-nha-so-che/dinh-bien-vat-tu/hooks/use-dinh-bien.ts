@@ -12,9 +12,9 @@ import { BIEN_THE_SO_CHE } from '../../kho-bien-the/bien-the';
 import { dinhMucHieuLuc, tinhDinhBien } from '../core/tinh-dinh-bien';
 import { MODULE_ID } from '../core/types';
 import {
-  getKhoThang,
+  getKhoKy,
   getLoaiSanLuong,
-  getSanLuongTuDong,
+  getSanLuongTuDongKy,
   getSoNhapTay,
   getVatTu,
   luuLoaiSanLuong,
@@ -56,23 +56,34 @@ export const useVatTu = () => useQuery({ queryKey: [...KEY, 'vatTu'], queryFn: g
 export const useHangHoaSoChe = () =>
   useQuery({ queryKey: [...KEY, 'hangHoaSoChe'], queryFn: () => getFarmHangHoaRef(BIEN_THE_SO_CHE), staleTime: PHUT * 15 });
 
-/** Bảng định biên của 1 tháng × các chi nhánh đang chọn. */
-export function useBangDinhBien(thang: string, chiNhanhIds: readonly string[]) {
+/** Bảng định biên của kỳ [tu, den] × các chi nhánh đang chọn. */
+export function useBangDinhBien(tu: string, den: string, chiNhanhIds: readonly string[]) {
   const vatTuQ = useVatTu();
   const loaiQ = useLoaiSanLuong();
   const enabled = chiNhanhIds.length > 0;
-  const khoa = [thang, [...chiNhanhIds].sort().join(',')];
-  const khoQ = useQuery({ queryKey: [...KEY, 'kho', ...khoa], queryFn: () => getKhoThang(thang, chiNhanhIds), enabled, staleTime: PHUT / 2 });
-  const tuDongQ = useQuery({ queryKey: [...KEY, 'tuDong', ...khoa], queryFn: () => getSanLuongTuDong(thang, chiNhanhIds), enabled, staleTime: PHUT / 2 });
-  const nhapQ = useQuery({ queryKey: [...KEY, 'nhap', ...khoa], queryFn: () => getSoNhapTay(thang, chiNhanhIds), enabled, staleTime: PHUT / 2 });
+  const khoa = [tu, den, [...chiNhanhIds].sort().join(',')];
+  const khoQ = useQuery({ queryKey: [...KEY, 'kho', ...khoa], queryFn: () => getKhoKy(tu, den, chiNhanhIds), enabled, staleTime: PHUT / 2 });
+  const tuDongQ = useQuery({ queryKey: [...KEY, 'tuDong', ...khoa], queryFn: () => getSanLuongTuDongKy(tu, den, chiNhanhIds), enabled, staleTime: PHUT / 2 });
+  const nhapQ = useQuery({ queryKey: [...KEY, 'nhap', ...khoa], queryFn: () => getSoNhapTay(tu, den, chiNhanhIds), enabled, staleTime: PHUT / 2 });
 
   const ketQua = useMemo(() => {
     if (!vatTuQ.data || !loaiQ.data || !khoQ.data || !tuDongQ.data || !nhapQ.data) return null;
     const vatTu = vatTuQ.data.filter((v) => v.dangDung);
-    // Loại đã ngừng mà định mức tháng này còn dùng thì vẫn phải tính, không thì định mức hụt âm thầm.
-    const conDung = new Set(vatTu.flatMap((v) => dinhMucHieuLuc(v.dinhMuc, thang).map((d) => d.idSanLuong)));
+    // Loại đã ngừng mà định mức của một tháng trong kỳ còn dùng thì vẫn phải tính.
+    const conDung = new Set(
+      vatTu.flatMap((v) => {
+        const thangs = new Set<string>();
+        for (const r of [...tuDongQ.data, ...nhapQ.data.sanLuong]) if (r.thang) thangs.add(r.thang);
+        if (thangs.size === 0) {
+          const anchor = (den || tu).slice(0, 7);
+          if (anchor) thangs.add(anchor);
+        }
+        return [...thangs].flatMap((t) => dinhMucHieuLuc(v.dinhMuc, t).map((d) => d.idSanLuong));
+      })
+    );
     return tinhDinhBien({
-      thang,
+      tu,
+      den,
       chiNhanhIds,
       vatTu,
       loaiSanLuong: loaiQ.data.filter((l) => l.dangDung || conDung.has(l.id)),
@@ -81,7 +92,7 @@ export function useBangDinhBien(thang: string, chiNhanhIds: readonly string[]) {
       nhapTay: nhapQ.data.sanLuong,
       tonDem: nhapQ.data.tonDem,
     });
-  }, [thang, chiNhanhIds, vatTuQ.data, loaiQ.data, khoQ.data, tuDongQ.data, nhapQ.data]);
+  }, [tu, den, chiNhanhIds, vatTuQ.data, loaiQ.data, khoQ.data, tuDongQ.data, nhapQ.data]);
 
   const ds = [vatTuQ, loaiQ, khoQ, tuDongQ, nhapQ];
   return {

@@ -72,6 +72,8 @@ export interface DongKho {
 export interface SoSanLuong {
   idChiNhanh: string;
   idSanLuong: string;
+  /** 'YYYY-MM' — bỏ trống thì coi là tháng của kỳ đang xem. */
+  thang?: string;
   soLuong: number;
 }
 

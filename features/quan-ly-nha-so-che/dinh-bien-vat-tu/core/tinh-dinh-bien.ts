@@ -44,6 +44,8 @@ export interface OSanLuong {
   tuDong: number | null;
   /** Có ít nhất một chi nhánh dùng số gõ tay. */
   suaTay: boolean;
+  /** Sản lượng từng tháng trong kỳ (để áp định mức theo mốc hiệu lực của từng tháng). */
+  theoThang: { thang: string; so: number | null }[];
 }
 
 /** Gộp sản lượng các chi nhánh đang xem; ở từng chi nhánh số gõ tay đè số tự lấy. */
@@ -53,23 +55,35 @@ export function gopSanLuong(
   tuDong: readonly SoSanLuong[],
   nhapTay: readonly SoSanLuong[]
 ): OSanLuong[] {
-  const khoa = (cn: string, sl: string) => `${cn}|${sl}`;
-  const mTuDong = new Map(tuDong.map((r) => [khoa(r.idChiNhanh, r.idSanLuong), r.soLuong]));
-  const mTay = new Map(nhapTay.map((r) => [khoa(r.idChiNhanh, r.idSanLuong), r.soLuong]));
+  const khoa = (cn: string, sl: string, thang: string) => `${cn}|${sl}|${thang}`;
+  const mTuDong = new Map(tuDong.map((r) => [khoa(r.idChiNhanh, r.idSanLuong, r.thang ?? ''), r.soLuong]));
+  const mTay = new Map(nhapTay.map((r) => [khoa(r.idChiNhanh, r.idSanLuong, r.thang ?? ''), r.soLuong]));
   const cong = (a: number | null, b: number | undefined) => (b === undefined ? a : tron((a ?? 0) + b));
+  const congDs = (ds: readonly (number | null)[]) => ds.reduce<number | null>((a, b) => (b == null ? a : tron((a ?? 0) + b)), null);
   return loai.map((l) => {
-    let so: number | null = null;
-    let auto: number | null = null;
+    const thangs = [
+      ...new Set(
+        [...tuDong, ...nhapTay].filter((r) => r.idSanLuong === l.id && chiNhanhIds.includes(r.idChiNhanh)).map((r) => r.thang ?? '')
+      ),
+    ].sort();
+    const theoThang: { thang: string; so: number | null }[] = [];
+    const dsTuDong: (number | null)[] = [];
     let suaTay = false;
-    for (const cn of chiNhanhIds) {
-      const k = khoa(cn, l.id);
-      const td = l.nguon === 'nhap_tay' ? undefined : mTuDong.get(k);
-      const tay = mTay.get(k);
-      auto = cong(auto, td);
-      so = cong(so, tay ?? td);
-      if (tay !== undefined) suaTay = true;
+    for (const thang of thangs) {
+      let so: number | null = null;
+      let auto: number | null = null;
+      for (const cn of chiNhanhIds) {
+        const k = khoa(cn, l.id, thang);
+        const td = l.nguon === 'nhap_tay' ? undefined : mTuDong.get(k);
+        const tay = mTay.get(k);
+        auto = cong(auto, td);
+        so = cong(so, tay ?? td);
+        if (tay !== undefined) suaTay = true;
+      }
+      theoThang.push({ thang, so });
+      dsTuDong.push(auto);
     }
-    return { loai: l, so, tuDong: auto, suaTay };
+    return { loai: l, so: congDs(theoThang.map((x) => x.so)), tuDong: congDs(dsTuDong), suaTay, theoThang };
   });
 }
 
@@ -131,14 +145,16 @@ export interface DongDinhBien {
 }
 
 export interface DuLieuDinhBien {
-  thang: string;
+  /** Kỳ xem [tu, den] (YYYY-MM-DD); rỗng = không giới hạn đầu/cuối. */
+  tu: string;
+  den: string;
   chiNhanhIds: readonly string[];
   vatTu: readonly VatTu[];
   loaiSanLuong: readonly LoaiSanLuong[];
   kho: readonly DongKho[];
   tuDong: readonly SoSanLuong[];
   nhapTay: readonly SoSanLuong[];
-  /** Tồn đếm của tháng xem và tháng liền trước. */
+  /** Tồn đếm của tháng cuối kỳ và tháng liền trước đầu kỳ (nếu đầu kỳ là ngày 1). */
   tonDem: readonly TonDem[];
 }
 
@@ -154,10 +170,21 @@ function coPhatSinh(d: DongDinhBien): boolean {
 }
 
 export function tinhDinhBien(p: DuLieuDinhBien): { sanLuong: OSanLuong[]; dong: DongDinhBien[]; soDongAn: number } {
-  const khoaNay = dauThang(p.thang);
-  const khoaTruoc = thangTruoc(khoaNay);
+  const thangDen = p.den ? p.den.slice(0, 7) : '';
+  const thangTu = p.tu ? p.tu.slice(0, 7) : '';
+  // Tồn đếm là số đếm cuối tháng: dùng số của tháng cuối kỳ làm tồn cuối, số tháng trước làm
+  // tồn đầu chỉ khi đầu kỳ đúng ngày 1 (đầu tháng); kỳ bắt đầu giữa tháng thì để tồn sổ.
+  const khoaDen = thangDen ? dauThang(thangDen) : '';
+  const khoaTruocTu = p.tu && p.tu === `${thangTu}-01` ? thangTruoc(dauThang(thangTu)) : '';
+  const khoaNhap = p.tu && p.den && thangTu === thangDen ? dauThang(thangTu) : '';
+  const thangAnchor = thangDen || thangTu;
   const sanLuong = gopSanLuong(p.loaiSanLuong, p.chiNhanhIds, p.tuDong, p.nhapTay);
   const slTheoId = new Map(sanLuong.map((o) => [o.loai.id, o]));
+  const thangCua = (t: string) => t || thangAnchor;
+  const thangs = new Set<string>();
+  for (const o of sanLuong) for (const x of o.theoThang) thangs.add(thangCua(x.thang));
+  if (thangs.size === 0 && thangAnchor) thangs.add(thangAnchor);
+  const dsThang = [...thangs].sort();
   const motNoi = p.chiNhanhIds.length === 1;
   const timDem = (thang: string, cn: string, vt: string) =>
     p.tonDem.find((r) => r.thang === thang && r.idChiNhanh === cn && r.idVatTu === vt);
@@ -167,8 +194,8 @@ export function tinhDinhBien(p: DuLieuDinhBien): { sanLuong: OSanLuong[]; dong: 
     const kho: SoKho = { tonDau: 0, nhan: 0, xuat: 0, tonCuoi: 0, thucTe: 0 };
     let coTonDem = false;
     for (const cn of p.chiNhanhIds) {
-      const nay = timDem(khoaNay, cn, vt.id)?.tonDem ?? null;
-      const truoc = timDem(khoaTruoc, cn, vt.id)?.tonDem ?? null;
+      const nay = khoaDen ? (timDem(khoaDen, cn, vt.id)?.tonDem ?? null) : null;
+      const truoc = khoaTruocTu ? (timDem(khoaTruocTu, cn, vt.id)?.tonDem ?? null) : null;
       const s = tinhSoKho(chiTiet.filter((r) => r.idChiNhanh === cn), truoc, nay);
       kho.tonDau = tron(kho.tonDau + s.tonDau);
       kho.nhan = tron(kho.nhan + s.nhan);
@@ -178,15 +205,28 @@ export function tinhDinhBien(p: DuLieuDinhBien): { sanLuong: OSanLuong[]; dong: 
       if (nay != null) coTonDem = true;
     }
 
-    const dinhMuc = dinhMucHieuLuc(vt.dinhMuc, khoaNay).flatMap((d) => {
-      const o = slTheoId.get(d.idSanLuong);
-      return o ? [{ loai: o.loai, dinhMuc: d.dinhMuc, sanLuong: o.so }] : [];
-    });
+    // Định mức có thể đổi theo mốc tháng: cộng từng tháng theo định mức hiệu lực của tháng đó.
+    const gopDm = new Map<string, { loai: LoaiSanLuong; dinhMuc: number; sanLuong: number | null }>();
+    for (const thang of dsThang) {
+      for (const d of dinhMucHieuLuc(vt.dinhMuc, thang)) {
+        const o = slTheoId.get(d.idSanLuong);
+        if (!o) continue;
+        const sl = o.theoThang.find((x) => thangCua(x.thang) === thang)?.so ?? null;
+        const k = `${d.idSanLuong}|${d.dinhMuc}`;
+        const cu = gopDm.get(k);
+        if (cu) {
+          if (sl != null) cu.sanLuong = tron((cu.sanLuong ?? 0) + sl);
+        } else {
+          gopDm.set(k, { loai: o.loai, dinhMuc: d.dinhMuc, sanLuong: sl });
+        }
+      }
+    }
+    const dinhMuc = [...gopDm.values()];
     const coSanLuong = dinhMuc.some((d) => d.sanLuong != null);
     const dinhMucSuDung = coSanLuong ? tron(dinhMuc.reduce((s, d) => s + (d.sanLuong ?? 0) * d.dinhMuc, 0)) : null;
     const thucTeSuDung = tron(kho.thucTe * vt.heSoQuyDoi);
     const kq = danhGia(thucTeSuDung, dinhMucSuDung, vt.nguongPct);
-    const oNhap = motNoi ? timDem(khoaNay, p.chiNhanhIds[0], vt.id) : undefined;
+    const oNhap = motNoi && khoaNhap ? timDem(khoaNhap, p.chiNhanhIds[0], vt.id) : undefined;
     return {
       vatTu: vt,
       dinhMuc,
