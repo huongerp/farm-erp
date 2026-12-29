@@ -51,12 +51,15 @@ export const OSo: React.FC<{
   mau?: MauCot;
 }> = ({ d, truong, suaDuoc, onSua, mau }) => {
   const { t } = useTranslation();
-  const canhBao = truong === 'ns_du' && d[truong] > 0;
+  const laNsDu = truong === 'ns_du';
+  const canhBao = laNsDu && d[truong] > 0;
   const nen = canhBao
     ? 'bg-red-50 dark:bg-red-950/30 text-destructive font-semibold'
     : mau
       ? MAU_COT[mau].o
-      : NEN_NHAP;
+      : laNsDu
+        ? 'bg-muted/20'
+        : NEN_NHAP;
   const chu = d[truong] ? formatNumberVN(d[truong], { maxFractionDigits: 0 }) : '—';
   const h = truong === 'ns_ky_vong_sc' ? d.he_so_ky_vong : null;
   if (h) {

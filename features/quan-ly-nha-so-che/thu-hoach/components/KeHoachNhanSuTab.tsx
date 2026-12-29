@@ -80,7 +80,8 @@ const KeHoachNhanSuTab: React.FC = () => {
   }, [farmsTrongPhamVi]);
 
   const dangChuanBi = quyen.isLoading || viewScope.isLoading || dangTaiChiNhanh;
-  const duLieu = useKeHoachNhanSuNgay(ngay, !dangChuanBi && nhaSoChe.length > 0);
+  const idsNhaSoChe = useMemo(() => nhaSoChe.map((n) => n.id), [nhaSoChe]);
+  const duLieu = useKeHoachNhanSuNgay(ngay, idsNhaSoChe, !dangChuanBi && nhaSoChe.length > 0);
   const data = duLieu.data;
 
   // Nháp chỉ giữ ô đang sửa, đặt lên số mới nhất từ server — farm khác nhập xong là thấy ngay, không bị đè.

@@ -33,6 +33,7 @@ const L = 'thuHoach.keHoachNhanSu.col.';
 /**
  * Thứ tự + bề rộng mặc định / sàn / trần các cột; bảng, thẻ điện thoại và chép dòng dùng chung.
  * `tang_cuong_nsc`, `tang_cuong_lo` bỏ khỏi màn hình từ 24/12/2026 (khách yêu cầu); DB và luồng lưu vẫn giữ số đã nhập.
+ * `ns_du` giữ loại `nhap` để đi cùng bảng/thẻ/tổng/chép dòng nhưng tự tính trong OSo, không gõ tay.
  */
 export const COT_KE_HOACH: CotKeHoach[] = [
   { id: 'nha_so_che', loai: 'rieng', labelKey: `${L}nhaSoChe`, rong: 120, min: 100, max: 260 },

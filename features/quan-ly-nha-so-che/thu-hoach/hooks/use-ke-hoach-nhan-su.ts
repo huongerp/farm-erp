@@ -43,14 +43,15 @@ export function useKeHoachNhanSuViewScope() {
 export const QUERY_KEY_KE_HOACH_NHAN_SU = [...QUERY_KEY_THU_HOACH, 'keHoachNhanSu'] as const;
 
 /** Một ngày: phần nhập tay + nguồn tự động (Thu hoạch tuần, Báo cáo sơ chế, Báo cáo nhân công) + công thức NS kỳ vọng. */
-export function useKeHoachNhanSuNgay(ngay: string, enabled = true) {
+export function useKeHoachNhanSuNgay(ngay: string, idChiNhanh: readonly string[] = [], enabled = true) {
+  const ids = useMemo(() => [...idChiNhanh].map(String).sort(), [idChiNhanh]);
   return useQuery({
-    queryKey: [...QUERY_KEY_KE_HOACH_NHAN_SU, 'ngay', ngay],
+    queryKey: [...QUERY_KEY_KE_HOACH_NHAN_SU, 'ngay', ngay, ids],
     queryFn: async () => {
       const [nhap, duThu, bcsc, nsThucTe, mocKyVong] = await Promise.all([
         getKeHoachNhanSuNhapNgayDb(ngay),
         getDuThuNgayDb(ngay),
-        getBcscSoLieuNgayDb(ngay),
+        getBcscSoLieuNgayDb(ngay, ids),
         getNsThucTeNgayDb(ngay),
         getMocKyVongDb(),
       ]);

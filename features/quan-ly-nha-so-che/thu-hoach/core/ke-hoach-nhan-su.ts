@@ -296,6 +296,51 @@ export function chuanHoaSoNhanSu(v: unknown): number {
   return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
 }
 
+/** NS dư = NS ĐK làm việc − NS đảm bảo SC − NS kho (không âm, khớp CHECK ns_du >= 0). */
+export function tinhNsDu(nsDkLamViec: number, nsDamBaoSoChe: number, nsKho: number): number {
+  return Math.max(
+    0,
+    chuanHoaSoNhanSu(nsDkLamViec) - chuanHoaSoNhanSu(nsDamBaoSoChe) - chuanHoaSoNhanSu(nsKho)
+  );
+}
+
+/** Đọc kết quả RPC `fn_bcsc_ton_dau_ngay`: tồn cuối phiếu liền trước, null khi chưa có phiếu trước. */
+export function docTonDauPhieuTruoc(data: unknown): number | null {
+  const dong = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+  const n = Number(dong?.ton_dau);
+  return dong?.co_phieu_truoc === true && Number.isFinite(n) ? n : null;
+}
+
+/** Tồn đầu ngày của chi nhánh chưa có Báo cáo sơ chế cùng ngày, lấy từ tồn cuối phiếu liền trước. */
+export interface TonDauPhieuTruoc {
+  id_chi_nhanh: string;
+  ton_dau: number;
+}
+
+/**
+ * Ghép tồn đầu ngày: ưu tiên Báo cáo sơ chế cùng ngày; chi nhánh chưa lập báo cáo hôm nay thì
+ * lấy tồn cuối phiếu liền trước (cùng chuỗi với `fn_bcsc_ton_dau_ngay`) để thấy tồn mang sang.
+ */
+export function gopTonDauTuPhieuTruoc(
+  bcsc: readonly SoLieuBcscTheoChiNhanh[],
+  truoc: readonly TonDauPhieuTruoc[]
+): SoLieuBcscTheoChiNhanh[] {
+  const truocMap = new Map(truoc.map((t) => [String(t.id_chi_nhanh), t.ton_dau]));
+  const ketQua = bcsc.map((r) => {
+    if (r.ton_dau_ngay != null) return r;
+    const td = truocMap.get(r.id_chi_nhanh);
+    return td == null ? r : { ...r, ton_dau_ngay: td };
+  });
+  const co = new Set(ketQua.map((r) => r.id_chi_nhanh));
+  for (const t of truoc) {
+    const id = String(t.id_chi_nhanh);
+    if (co.has(id)) continue;
+    co.add(id);
+    ketQua.push({ id_chi_nhanh: id, ton_dau_ngay: t.ton_dau, sl_thu_thuc_te: null, nang_suat_sc: null });
+  }
+  return ketQua;
+}
+
 export function chuanHoaGhiChuNhap(v: unknown): string {
   return typeof v === 'string' ? v.trim() : '';
 }
@@ -320,6 +365,9 @@ export function dungBangKeHoachNhanSu(
     const bc = bcscMap.get(id);
     const tt = bc?.sl_thu_thuc_te ?? null;
     const n = nhapMap.get(id);
+    const nsDk = chuanHoaSoNhanSu(n?.ns_dk_lam_viec);
+    const nsDamBao = chuanHoaSoNhanSu(n?.ns_dam_bao_so_che);
+    const nsKho = chuanHoaSoNhanSu(n?.ns_kho);
     const heSo = kyVong && !n?.tg_chot ? mocTheoNgay(kyVong.mocs, id, kyVong.ngay) : null;
     return {
       id_chi_nhanh: id,
@@ -331,13 +379,13 @@ export function dungBangKeHoachNhanSu(
       ns_thuc_te: nsThucTeMap.get(id) ?? null,
       nang_suat_sc: bc?.nang_suat_sc ?? null,
       tong_nhan_su: chuanHoaSoNhanSu(n?.tong_nhan_su),
-      ns_dk_lam_viec: chuanHoaSoNhanSu(n?.ns_dk_lam_viec),
+      ns_dk_lam_viec: nsDk,
       ns_ky_vong_sc: heSo ? tinhNsKyVong(dt, heSo) : chuanHoaSoNhanSu(n?.ns_ky_vong_sc),
       he_so_ky_vong: heSo,
-      ns_dam_bao_so_che: chuanHoaSoNhanSu(n?.ns_dam_bao_so_che),
-      ns_kho: chuanHoaSoNhanSu(n?.ns_kho),
+      ns_dam_bao_so_che: nsDamBao,
+      ns_kho: nsKho,
       ns_can_bo_sung: chuanHoaSoNhanSu(n?.ns_can_bo_sung),
-      ns_du: chuanHoaSoNhanSu(n?.ns_du),
+      ns_du: tinhNsDu(nsDk, nsDamBao, nsKho),
       tang_cuong_nsc: chuanHoaSoNhanSu(n?.tang_cuong_nsc),
       tang_cuong_lo: chuanHoaSoNhanSu(n?.tang_cuong_lo),
       ghi_chu: n?.ghi_chu ?? '',
@@ -385,7 +433,7 @@ export function dongNhapTuBang(dong: KeHoachNhanSuDong): KeHoachNhanSuNhap {
     ns_dam_bao_so_che: chuanHoaSoNhanSu(dong.ns_dam_bao_so_che),
     ns_kho: chuanHoaSoNhanSu(dong.ns_kho),
     ns_can_bo_sung: chuanHoaSoNhanSu(dong.ns_can_bo_sung),
-    ns_du: chuanHoaSoNhanSu(dong.ns_du),
+    ns_du: tinhNsDu(dong.ns_dk_lam_viec, dong.ns_dam_bao_so_che, dong.ns_kho),
     tang_cuong_nsc: chuanHoaSoNhanSu(dong.tang_cuong_nsc),
     tang_cuong_lo: chuanHoaSoNhanSu(dong.tang_cuong_lo),
     ghi_chu: ghiChu || null,
@@ -421,8 +469,13 @@ export function locDongNhapThayDoi(
     if (dong.tg_chot) continue;
     const moi = dongNhapTuBang(dong);
     const cu = gocMap.get(String(dong.id_chi_nhanh));
-    // NS kỳ vọng tự tính không phải số farm nhập: riêng nó đổi thì không coi là có thay đổi.
-    const soSanh = dong.he_so_ky_vong ? { ...moi, ns_ky_vong_sc: cu?.ns_ky_vong_sc ?? 0 } : moi;
+    // NS kỳ vọng tự tính và NS dư (theo các ô nhập) không phải số farm gõ: riêng chúng đổi thì
+    // không coi là có thay đổi; sửa ô khác thì lưu kèm số tự tính mới.
+    const soSanh = {
+      ...moi,
+      ns_du: cu?.ns_du ?? 0,
+      ...(dong.he_so_ky_vong ? { ns_ky_vong_sc: cu?.ns_ky_vong_sc ?? 0 } : null),
+    };
     if (cu) {
       if (haiDongNhapKhac(soSanh, cu)) out.push(moi);
     } else if (!laDongNhapRong(soSanh)) {
@@ -464,6 +517,7 @@ export function ghepBanNhap(rows: readonly KeHoachNhanSuDong[], ban: BanNhap): K
     const o = ban[d.id_chi_nhanh];
     if (!o || d.tg_chot) return d;
     // Công thức vừa được cài trong lúc đang gõ tay: số tự tính thắng.
-    return { ...d, ...o, ...(d.he_so_ky_vong ? { ns_ky_vong_sc: d.ns_ky_vong_sc } : null) };
+    const gop = { ...d, ...o, ...(d.he_so_ky_vong ? { ns_ky_vong_sc: d.ns_ky_vong_sc } : null) };
+    return { ...gop, ns_du: tinhNsDu(gop.ns_dk_lam_viec, gop.ns_dam_bao_so_che, gop.ns_kho) };
   });
 }

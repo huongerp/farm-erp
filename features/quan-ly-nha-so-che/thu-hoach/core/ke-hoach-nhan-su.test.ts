@@ -3,15 +3,18 @@ import { ngayCuaThu } from './ngay-thu-hoach';
 import { THU_HOACH_DAY_SUFFIXES } from './types';
 import {
   docSoKpi,
+  docTonDauPhieuTruoc,
   dungBangKeHoachNhanSu,
   ghepBanNhap,
   gopDuThuNgay,
   gopNsThucTeNgay,
+  gopTonDauTuPhieuTruoc,
   locDongNhapThayDoi,
   locNhaSoChe,
   docFarmAn,
   suaBanNhap,
   tachSoLieuBcscTheoChiNhanh,
+  tinhNsDu,
   tinhTongKeHoachNhanSu,
   trangThaiDong,
   tuanIsoCuaNgay,
@@ -130,6 +133,31 @@ const nhapGoc = (over: Partial<KeHoachNhanSuNhap> = {}): KeHoachNhanSuNhap => ({
   tang_cuong_lo: 0,
   ghi_chu: '1 ns fp5',
   ...over,
+});
+
+describe('gopTonDauTuPhieuTruoc', () => {
+  it('đọc RPC tồn đầu phiếu trước: có phiếu thì lấy số, chưa có phiếu thì null', () => {
+    expect(docTonDauPhieuTruoc([{ co_phieu_truoc: true, ton_dau: '34.0000', ngay_truoc: '2026-12-28' }])).toBe(34);
+    expect(docTonDauPhieuTruoc([{ co_phieu_truoc: false, ton_dau: 0, ngay_truoc: null }])).toBeNull();
+    expect(docTonDauPhieuTruoc(null)).toBeNull();
+  });
+
+  it('giữ tồn đầu cùng ngày; chi nhánh chưa có báo cáo lấy tồn cuối phiếu liền trước', () => {
+    const homNay = [
+      { id_chi_nhanh: '10', ton_dau_ngay: 0, sl_thu_thuc_te: 372, nang_suat_sc: null },
+      { id_chi_nhanh: '12', ton_dau_ngay: null, sl_thu_thuc_te: 518, nang_suat_sc: 2 },
+    ];
+    const truoc = [
+      { id_chi_nhanh: '10', ton_dau: 34 },
+      { id_chi_nhanh: '12', ton_dau: 7 },
+      { id_chi_nhanh: '11', ton_dau: 0 },
+    ];
+    expect(gopTonDauTuPhieuTruoc(homNay, truoc)).toEqual([
+      { id_chi_nhanh: '10', ton_dau_ngay: 0, sl_thu_thuc_te: 372, nang_suat_sc: null },
+      { id_chi_nhanh: '12', ton_dau_ngay: 7, sl_thu_thuc_te: 518, nang_suat_sc: 2 },
+      { id_chi_nhanh: '11', ton_dau_ngay: 0, sl_thu_thuc_te: null, nang_suat_sc: null },
+    ]);
+  });
 });
 
 describe('gopNsThucTeNgay', () => {
@@ -369,10 +397,37 @@ describe('NS kỳ vọng SC tự tính', () => {
   });
 
   it('số đang gõ dở không đè số tự tính', () => {
-    expect(ghepBanNhap(bang([nhapGoc()]), { '1': { ns_ky_vong_sc: 9, ns_du: 4 } })[0]).toMatchObject({
+    expect(ghepBanNhap(bang([nhapGoc()]), { '1': { ns_ky_vong_sc: 9, ns_can_bo_sung: 4 } })[0]).toMatchObject({
       ns_ky_vong_sc: 20,
-      ns_du: 4,
+      ns_can_bo_sung: 4,
     });
+  });
+});
+
+describe('NS dư tự tính', () => {
+  const bang = (nhap: KeHoachNhanSuNhap[]) => dungBangKeHoachNhanSu([{ id: '1', ten: 'NSC FP1' }], [], [], nhap, []);
+
+  it('tính = NS ĐK làm việc − NS đảm bảo SC − NS kho, không âm, bỏ qua số nhập tay cũ', () => {
+    expect(tinhNsDu(18, 13, 2)).toBe(3);
+    expect(tinhNsDu(19, 20, 2)).toBe(0);
+    const d = bang([nhapGoc({ ns_dk_lam_viec: 18, ns_dam_bao_so_che: 13, ns_kho: 2, ns_du: 99 })])[0];
+    expect(d.ns_du).toBe(3);
+    expect(tinhTongKeHoachNhanSu([d]).ns_du).toBe(3);
+  });
+
+  it('sửa ô nhập thì tính lại ngay trong bản nháp', () => {
+    const goc = bang([nhapGoc({ ns_dk_lam_viec: 18, ns_dam_bao_so_che: 13, ns_kho: 2 })])[0];
+    const ban = suaBanNhap({}, goc, { ns_dk_lam_viec: 20 });
+    expect(ghepBanNhap([goc], ban)[0].ns_du).toBe(5);
+  });
+
+  it('chỉ khác số nhập tay cũ không tính là thay đổi; sửa ô khác thì lưu kèm NS dư mới', () => {
+    const goc = nhapGoc({ ns_dk_lam_viec: 18, ns_dam_bao_so_che: 13, ns_kho: 2, ns_du: 99 });
+    const row = bang([goc])[0];
+    expect(locDongNhapThayDoi([row], [goc])).toEqual([]);
+    expect(locDongNhapThayDoi([{ ...row, ns_kho: 4 }], [goc])).toEqual([
+      expect.objectContaining({ ns_kho: 4, ns_du: 1 }),
+    ]);
   });
 });
 
@@ -381,21 +436,21 @@ describe('bản nháp + chốt', () => {
     dungBangKeHoachNhanSu([{ id: '1', ten: 'NSC FP1' }], [], [], [{ ...nhapGoc(), tg_nhap: 't1', ...over }], []);
 
   it('giữ ô đang sửa, ô khác lấy số mới farm vừa nhập', () => {
-    const ban = suaBanNhap({}, bang()[0], { ns_du: 4 });
-    expect(ghepBanNhap(bang({ ns_kho: 9 }), ban)[0]).toMatchObject({ ns_du: 4, ns_kho: 9 });
+    const ban = suaBanNhap({}, bang()[0], { ns_can_bo_sung: 4 });
+    expect(ghepBanNhap(bang({ ns_kho: 9 }), ban)[0]).toMatchObject({ ns_can_bo_sung: 4, ns_kho: 9 });
   });
 
   it('chỉ bấm vào ô rồi rời đi thì không tính là sửa', () => {
     const goc = bang()[0];
     expect(suaBanNhap({}, goc, { ns_kho: goc.ns_kho })).toEqual({});
-    expect(suaBanNhap({ '1': { ns_du: 4 } }, goc, { ns_du: goc.ns_du })).toEqual({});
+    expect(suaBanNhap({ '1': { ns_can_bo_sung: 4 } }, goc, { ns_can_bo_sung: goc.ns_can_bo_sung })).toEqual({});
   });
 
   it('dòng bị chốt giữa chừng: hiện số đã chốt, không gửi lưu', () => {
-    const ban = suaBanNhap({}, bang()[0], { ns_du: 4 });
+    const ban = suaBanNhap({}, bang()[0], { ns_can_bo_sung: 4 });
     const daChot = ghepBanNhap(bang({ tg_chot: 't2' }), ban);
-    expect(daChot[0].ns_du).toBe(nhapGoc().ns_du);
-    expect(locDongNhapThayDoi([{ ...daChot[0], ns_du: 4 }], [nhapGoc()])).toEqual([]);
+    expect(daChot[0].ns_can_bo_sung).toBe(nhapGoc().ns_can_bo_sung);
+    expect(locDongNhapThayDoi([{ ...daChot[0], ns_can_bo_sung: 4 }], [nhapGoc()])).toEqual([]);
   });
 
   it('trạng thái dòng', () => {

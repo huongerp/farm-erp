@@ -7,8 +7,10 @@ import i18n from '../../../../lib/i18n';
 import {
   chuanHoaGhiChuNhap,
   chuanHoaSoNhanSu,
+  docTonDauPhieuTruoc,
   gopDuThuNgay,
   gopNsThucTeNgay,
+  gopTonDauTuPhieuTruoc,
   tachSoLieuBcscTheoChiNhanh,
   tuanIsoCuaNgay,
   type BcscNgayNguon,
@@ -18,6 +20,7 @@ import {
   type NsThucTeNgay,
   type PhieuCongNgay,
   type SoLieuBcscTheoChiNhanh,
+  type TonDauPhieuTruoc,
 } from '../core/ke-hoach-nhan-su';
 import { parseIdToInt8 } from '../core/utils';
 
@@ -104,8 +107,15 @@ export async function getDuThuNgayDb(ngay: string): Promise<DongDuThuNgay[]> {
   return gopDuThuNgay(rows, thu);
 }
 
-/** Tồn đầu ngày, tổng thu hoạch, năng suất sơ chế từ Báo cáo sơ chế cùng ngày. */
-export async function getBcscSoLieuNgayDb(ngay: string): Promise<SoLieuBcscTheoChiNhanh[]> {
+/**
+ * Tồn đầu ngày, tổng thu hoạch, năng suất sơ chế từ Báo cáo sơ chế cùng ngày.
+ * Chi nhánh chưa lập Báo cáo sơ chế hôm nay thì tồn đầu ngày lấy tồn cuối phiếu liền trước
+ * (cùng chuỗi tồn với Báo cáo sơ chế, `fn_bcsc_ton_dau_ngay`) để ngày chưa có phiếu vẫn thấy tồn mang sang.
+ */
+export async function getBcscSoLieuNgayDb(
+  ngay: string,
+  idChiNhanh: readonly string[] = []
+): Promise<SoLieuBcscTheoChiNhanh[]> {
   const rows = await fetchAllRows<BcscNgayNguon>((from, to) =>
     db
       .from(TABLE_BCSC)
@@ -116,7 +126,25 @@ export async function getBcscSoLieuNgayDb(ngay: string): Promise<SoLieuBcscTheoC
       .order('id', { ascending: true })
       .range(from, to)
   );
-  return tachSoLieuBcscTheoChiNhanh(rows);
+  const homNay = tachSoLieuBcscTheoChiNhanh(rows);
+  const coTonDau = new Set(homNay.filter((r) => r.ton_dau_ngay != null).map((r) => r.id_chi_nhanh));
+  const thieu = [...new Set(idChiNhanh.map(String))].filter((id) => !coTonDau.has(id));
+  if (thieu.length === 0) return homNay;
+
+  const truoc = (
+    await Promise.all(
+      thieu.map(async (id): Promise<TonDauPhieuTruoc | null> => {
+        const { data, error } = await db.rpc('fn_bcsc_ton_dau_ngay', {
+          p_ngay: ngay,
+          p_id_chi_nhanh: Number(id),
+        });
+        if (error) throwDbError(error);
+        const tonDau = docTonDauPhieuTruoc(data);
+        return tonDau == null ? null : { id_chi_nhanh: id, ton_dau: tonDau };
+      })
+    )
+  ).filter((x): x is TonDauPhieuTruoc => x != null);
+  return gopTonDauTuPhieuTruoc(homNay, truoc);
 }
 
 /** Nhân sự thực tế đi làm (Công QĐ) theo chi nhánh từ Báo cáo nhân công cùng ngày. */
