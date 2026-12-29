@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRight, Calendar, Container, History, Images, ListChecks, ShieldCheck, Truck, User } from 'lucide-react';
+import { layKeHoachCuaPhanAnh } from '../../tien-do-xuat-cont/services/tien-do.service';
 import GenericDrawer, { DRAWER_WIDTH_DETAIL } from '../../../../components/shared/GenericDrawer';
 import DetailSection from '../../../../components/shared/DetailSection';
 import DetailField from '../../../../components/shared/DetailField';
@@ -30,7 +33,12 @@ const tyLe = (v: number | null) => (v == null ? '—' : `${formatNumberVN(v * 10
 
 const VuViecDetail: React.FC<Props> = ({ data, quyen, onClose, onEdit, onDelete }) => {
   const { t } = useTranslation();
+  const nav = useNavigate();
   const isMobile = useIsMobile();
+  const { data: keHoachLienKet = [] } = useQuery({
+    queryKey: ['tienDoXuatCont', 'ke-hoach-cua-pa', data.id],
+    queryFn: () => layKeHoachCuaPhanAnh(data.id), retry: false, staleTime: 60_000,
+  });
   const { data: dongLoi = [], isLoading: dongLoading } = usePakhDongLoiCuaVu(data.id);
   const { data: lichSu = [], isLoading: lichSuLoading } = usePakhLichSu(data.id);
   const [chuyenDen, setChuyenDen] = useState<TrangThaiPakh | null>(null);
@@ -48,12 +56,20 @@ const VuViecDetail: React.FC<Props> = ({ data, quyen, onClose, onEdit, onDelete 
   const tenDonVi = (d: (typeof dongLoi)[number]) =>
     d.loai_don_vi === 'farm' ? (d.ten_chi_nhanh ?? '—') : t(LOAI_DON_VI_LABEL_KEY[d.loai_don_vi]);
 
-  const extraActions = dich.map((den) => (
-    <Button key={den} variant="outline" size="sm" onClick={() => setChuyenDen(den)}>
-      <ArrowRight size={16} className="mr-2" />
-      {t('phanAnhKhachHang.chuyen.sang', { trangThai: t(TRANG_THAI_META[den].labelKey) })}
-    </Button>
-  ));
+  const extraActions = [
+    ...keHoachLienKet.map((kh) => (
+      <Button key={kh.id} variant="outline" size="sm" onClick={() => nav(`/quan-ly-nha-so-che/tien-do-xuat-cont?tab=tien-do&mo=${encodeURIComponent(kh.id)}`)}>
+        <Container size={16} className="mr-2" />
+        {t('tienDoXuatCont.quayLaiTuPhanAnh', { id: kh.id })}
+      </Button>
+    )),
+    ...dich.map((den) => (
+      <Button key={den} variant="outline" size="sm" onClick={() => setChuyenDen(den)}>
+        <ArrowRight size={16} className="mr-2" />
+        {t('phanAnhKhachHang.chuyen.sang', { trangThai: t(TRANG_THAI_META[den].labelKey) })}
+      </Button>
+    )),
+  ];
 
   return (
     <>

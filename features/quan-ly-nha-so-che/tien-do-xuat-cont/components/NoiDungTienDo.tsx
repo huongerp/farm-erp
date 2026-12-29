@@ -1,15 +1,15 @@
 import i18n from '../../../../lib/i18n';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, FileSpreadsheet, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, Plus, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import Button from '../../../../components/ui/Button';
 import Input from '../../../../components/ui/Input';
 import Select from '../../../../components/ui/Select';
 import { useModulePermissionFromContext } from '../../../../components/shared/ModulePermissionGuard';
 import { cn as cx, formatDate, formatDateTime, getTodayISO } from '../../../../lib/utils';
-import { dungBangTienDo, locKeHoach, nhanTrangThai, type TdKeHoachView } from '../core/tien-do';
-import { useTdxcBang } from '../services/tien-do.service';
+import { dungBangTienDo, nhanTrangThai, type TdKeHoachView } from '../core/tien-do';
+import { getTdxcBangAll, QUERY_TDXC_MAC_DINH, useTdxcBang } from '../services/tien-do.service';
 import { xuatExcel } from '../utils/xlsx';
 import KeHoachForm from './KeHoachForm';
 import KeHoachDetail from './KeHoachDetail';
@@ -25,24 +25,43 @@ export default function NoiDungTienDo() {
   const { canCreate, canAdmin } = useModulePermissionFromContext();
   const [params] = useSearchParams();
   const tab = params.get('tab') === 'ton-kho' ? 'ton-kho' : 'tien-do';
-  const q = useTdxcBang(); const data = q.data;
-  const [ten, setTen] = useState(''); const [cn, setCn] = useState(''); const [tu, setTu] = useState(''); const [den, setDen] = useState('');
+  const moId = params.get('mo');
+  const homNay = getTodayISO(); const moc7 = congNgay(homNay, 6);
+  const [ten, setTen] = useState(''); const [search, setSearch] = useState(''); const [cn, setCn] = useState(''); const [tu, setTu] = useState(''); const [den, setDen] = useState('');
   const [tt, setTt] = useState(''); const [thieu, setThieu] = useState(false);
+  const [page, setPage] = useState(1); const [pageSize, setPageSize] = useState(25);
+  const [tonTu, setTonTu] = useState(`${homNay.slice(0, 7)}-01`); const [tonDen, setTonDen] = useState(homNay);
   const [moForm, setMoForm] = useState(false); const [moNhap, setMoNhap] = useState(false);
   const [dangXuat, setDangXuat] = useState(false); const [sua, setSua] = useState<TdKeHoachView | null>(null);
-  const [chiTietId, setChiTietId] = useState<string | null>(null);
+  const [chiTietId, setChiTietId] = useState<string | null>(moId);
 
-  const dsAll = useMemo(() => data ? dungBangTienDo(data) : [], [data]);
-  const base = useMemo(() => dsAll.filter((k) => !cn || k.phan_bo.some((p) => p.id_chi_nhanh === cn)), [dsAll, cn]);
-  const ds = useMemo(() => locKeHoach(dsAll, { q: ten, chiNhanh: cn, tu, den, trangThai: tt, chiThieu: thieu }), [dsAll, ten, cn, tu, den, tt, thieu]);
-  const chiTiet = chiTietId ? dsAll.find((x) => x.id === chiTietId) ?? null : null;
-  const homNay = getTodayISO(); const moc7 = congNgay(homNay, 6);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSearch(ten.trim()), 300);
+    return () => window.clearTimeout(t);
+  }, [ten]);
+  useEffect(() => { setPage(1); }, [search, cn, tu, den, tt, thieu, pageSize]);
+  useEffect(() => { if (moId) setChiTietId(moId); }, [moId]);
+
+  const query = useMemo(() => ({ ...QUERY_TDXC_MAC_DINH, page, pageSize, search, chi_nhanh_id: cn, tu, den, trang_thai: tt, chi_thieu: thieu }), [page, pageSize, search, cn, tu, den, tt, thieu]);
+  const q = useTdxcBang(query, tonTu, tonDen);
+  const data = q.data;
+  const chiTietQ = useTdxcBang({ ...QUERY_TDXC_MAC_DINH, id: moId ?? '', pageSize: 1 }, tonTu, tonDen, !!moId);
+  const ds = useMemo(() => data ? dungBangTienDo(data) : [], [data]);
+  const chiTietPage = chiTietId ? ds.find((x) => x.id === chiTietId) ?? null : null;
+  const chiTietNgoai = !chiTietPage && chiTietId && chiTietQ.data ? dungBangTienDo(chiTietQ.data)[0] ?? null : null;
+  const chiTiet = chiTietPage ?? chiTietNgoai;
+  const duLieuChiTiet = chiTietPage ? data : chiTietQ.data;
   const coQuyenTao = (canCreate || canAdmin) && !!data?.chi_nhanh.some((x) => x.co_so_che && x.sua_duoc);
-  const tongCont = base.reduce((s, k) => s + k.so_cont, 0);
-  const sanXuat = base.filter((k) => !k.da_xuat && k.ngay_xuat_du_kien >= homNay && k.ngay_xuat_du_kien <= moc7);
-  const daXuat = base.filter((k) => k.da_xuat); const coThieu = base.filter((k) => k.thieu > 0);
-  const datLai = () => { setTen(''); setCn(''); setTu(''); setDen(''); setTt(''); setThieu(false); };
-  const xuat = async () => { if (!data) return; setDangXuat(true); try { await xuatExcel(ds, data, `Tien_Do_Xuat_Cont_${homNay}.xlsx`); } catch (e) { toast.error(e instanceof Error ? e.message : 'Không xuất được Excel.'); } finally { setDangXuat(false); } };
+  const th = data?.tong_hop;
+  const datLai = () => { setTen(''); setSearch(''); setCn(''); setTu(''); setDen(''); setTt(''); setThieu(false); };
+  const xuat = async () => {
+    if (!data) return; setDangXuat(true);
+    try {
+      const all = await getTdxcBangAll({ ...query, page: 1, pageSize: 1 }, tonTu, tonDen);
+      await xuatExcel(dungBangTienDo(all), all, `Tien_Do_Xuat_Cont_${homNay}.xlsx`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Không xuất được Excel.'); }
+    finally { setDangXuat(false); }
+  };
 
   if (q.isPending) return <div className="flex flex-1 items-center justify-center p-10 text-sm text-muted-foreground"><RefreshCw size={16} className="mr-2 animate-spin" />{i18n.t('tienDoXuatCont.copy.071')}</div>;
   if (q.isError || !data) return <div className="m-4 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{i18n.t('tienDoXuatCont.copy.072')}<Button size="sm" variant="outline" className="ml-2" onClick={() => void q.refetch()}>{i18n.t('tienDoXuatCont.copy.073')}</Button></div>;
@@ -51,20 +70,20 @@ export default function NoiDungTienDo() {
     <div className="flex min-h-0 flex-1 flex-col gap-3 pt-1.5">
       <div className="grid grid-cols-2 gap-2 px-1 lg:grid-cols-4">
         <button type="button" onClick={() => setTt('')} className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-left">
-          <div className="text-caption font-semibold uppercase tracking-wide text-sky-700">{i18n.t('tienDoXuatCont.copy.074')}</div><div className="mt-1 text-lg font-bold text-sky-900">{tongCont} cont</div><div className="text-caption text-sky-800">{i18n.t('tienDoXuatCont.copy.075')}{so(base.reduce((s, k) => s + k.nhu_cau, 0))} {i18n.t('tienDoXuatCont.copy.076')}</div>
+          <div className="text-caption font-semibold uppercase tracking-wide text-sky-700">{i18n.t('tienDoXuatCont.copy.074')}</div><div className="mt-1 text-lg font-bold text-sky-900">{th?.tong_cont ?? 0} cont</div><div className="text-caption text-sky-800">{i18n.t('tienDoXuatCont.copy.075')}{so(th?.tong_nhu_cau ?? 0)} {i18n.t('tienDoXuatCont.copy.076')}</div>
         </button>
         <button type="button" onClick={() => { setTu(homNay); setDen(moc7); setTt(''); }} className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 text-left">
-          <div className="text-caption font-semibold uppercase tracking-wide text-cyan-700">{i18n.t('tienDoXuatCont.copy.077')}</div><div className="mt-1 text-lg font-bold text-cyan-900">{sanXuat.reduce((s, k) => s + k.so_cont, 0)} cont</div><div className="text-caption text-cyan-800">{i18n.t('tienDoXuatCont.copy.078')}{formatDate(homNay)} {i18n.t('tienDoXuatCont.copy.079')}{formatDate(moc7)}</div>
+          <div className="text-caption font-semibold uppercase tracking-wide text-cyan-700">{i18n.t('tienDoXuatCont.copy.077')}</div><div className="mt-1 text-lg font-bold text-cyan-900">{th?.sap_xuat_cont ?? 0} cont</div><div className="text-caption text-cyan-800">{i18n.t('tienDoXuatCont.copy.078')}{formatDate(homNay)} {i18n.t('tienDoXuatCont.copy.079')}{formatDate(moc7)}</div>
         </button>
         <button type="button" onClick={() => { setTt('da_xuat'); setThieu(false); }} className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-left">
-          <div className="text-caption font-semibold uppercase tracking-wide text-emerald-700">{i18n.t('tienDoXuatCont.copy.080')}</div><div className="mt-1 text-lg font-bold text-emerald-900">{daXuat.reduce((s, k) => s + k.so_cont, 0)} cont</div><div className="text-caption text-emerald-800">{so(daXuat.reduce((s, k) => s + k.da_xuat_kho, 0))} {i18n.t('tienDoXuatCont.copy.081')}</div>
+          <div className="text-caption font-semibold uppercase tracking-wide text-emerald-700">{i18n.t('tienDoXuatCont.copy.080')}</div><div className="mt-1 text-lg font-bold text-emerald-900">{th?.da_xuat_cont ?? 0} cont</div><div className="text-caption text-emerald-800">{so(th?.da_xuat_kho ?? 0)} {i18n.t('tienDoXuatCont.copy.081')}</div>
         </button>
         <button type="button" onClick={() => setThieu(true)} className="rounded-xl border border-red-200 bg-red-50 p-3 text-left">
-          <div className="text-caption font-semibold uppercase tracking-wide text-red-700">{i18n.t('tienDoXuatCont.copy.082')}</div><div className="mt-1 text-lg font-bold text-red-900">{coThieu.length} {i18n.t('tienDoXuatCont.copy.083')}</div><div className="text-caption text-red-800">{so(coThieu.reduce((s, k) => s + k.thieu, 0))} {i18n.t('tienDoXuatCont.copy.084')}</div>
+          <div className="text-caption font-semibold uppercase tracking-wide text-red-700">{i18n.t('tienDoXuatCont.copy.082')}</div><div className="mt-1 text-lg font-bold text-red-900">{th?.canh_bao_cont ?? 0} {i18n.t('tienDoXuatCont.copy.083')}</div><div className="text-caption text-red-800">{so(th?.thieu ?? 0)} {i18n.t('tienDoXuatCont.copy.084')}</div>
         </button>
       </div>
 
-      {tab === 'ton-kho' ? <TonHeThongTab data={data} ds={dsAll} /> : <>
+      {tab === 'ton-kho' ? <TonHeThongTab data={data} tonTu={tonTu} tonDen={tonDen} setTonTu={setTonTu} setTonDen={setTonDen} /> : <>
         <div className="flex flex-wrap items-center gap-2 px-1">
           <div className="relative min-w-[190px] flex-1 sm:max-w-xs"><Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" value={ten} onChange={(e) => setTen(e.target.value)} placeholder="Tìm khách, port, cont, mã phản ánh…" aria-label="Tìm kế hoạch" /></div>
           <Button variant="outline" size="sm" onClick={() => void q.refetch()} aria-label="Làm mới dữ liệu"><RefreshCw size={14} className="mr-1" />{i18n.t('tienDoXuatCont.copy.085')}</Button>
@@ -79,10 +98,10 @@ export default function NoiDungTienDo() {
           <div className="w-full sm:w-40"><Select label="Trạng thái" value={tt} onChange={(e) => setTt(e.target.value)} options={[{ value: 'cho_dong_hang', label: 'Chờ đóng hàng' }, { value: 'dang_luan_chuyen', label: 'Đang luân chuyển' }, { value: 'dang_dong_cont', label: 'Đang đóng cont' }, { value: 'da_xuat', label: 'Đã xuất cont' }]} placeholder="Tất cả trạng thái" /></div>
           <label className="flex h-10 items-center gap-1.5 text-xs font-medium"><input type="checkbox" checked={thieu} onChange={(e) => setThieu(e.target.checked)} />{i18n.t('tienDoXuatCont.copy.089')}</label>
           <Button variant="ghost" size="sm" onClick={datLai}><RotateCcw size={14} className="mr-1" />{i18n.t('tienDoXuatCont.copy.090')}</Button>
-          <span className="ml-auto text-xs text-muted-foreground">{ds.length} {i18n.t('tienDoXuatCont.copy.091')}</span>
+          <span className="ml-auto text-xs text-muted-foreground">{ds.length}/{data.tong} {i18n.t('tienDoXuatCont.copy.091')}</span>
         </div>
 
-        {ds.length === 0 ? <div className="m-1 flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground"><p>{i18n.t('tienDoXuatCont.copy.092')}</p>{base.length === 0 && coQuyenTao && <Button variant="outline" size="sm" onClick={() => setMoForm(true)}><Plus size={14} className="mr-1" />{i18n.t('tienDoXuatCont.copy.093')}</Button>}</div> : <>
+        {ds.length === 0 ? <div className="m-1 flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground"><p>{i18n.t('tienDoXuatCont.copy.092')}</p>{coQuyenTao && <Button variant="outline" size="sm" onClick={() => { setSua(null); setMoForm(true); }}><Plus size={14} className="mr-1" />{i18n.t('tienDoXuatCont.copy.093')}</Button>}</div> : <>
           <div className="hidden overflow-x-auto rounded-xl border border-border bg-card shadow-sm md:block">
             <table className="w-full min-w-[1580px] border-separate border-spacing-0 text-body-sm">
               <thead><tr className="text-left text-xs text-white">
@@ -116,12 +135,19 @@ export default function NoiDungTienDo() {
               <div className="mt-2 flex justify-between text-xs"><span>{i18n.t('tienDoXuatCont.copy.118')}{formatDate(k.ngay_xuat_du_kien)}</span>{k.phan_anh.length > 0 && <span className="font-semibold text-purple-700">{k.phan_anh.map((p) => p.ma_vu_viec).join(', ')}</span>}</div>
             </button>)}
           </div>
+          <div className="flex flex-wrap items-center justify-end gap-2 px-1 pb-2 text-xs">
+            <span className="text-muted-foreground">{i18n.t('tienDoXuatCont.copy.091')}</span>
+            <div className="w-28"><Select value={String(pageSize)} onChange={(e) => setPageSize(Number(e.target.value))} options={[25, 50, 100].map((n) => ({ value: String(n), label: `${n} / ${i18n.t('tienDoXuatCont.paging.trang')}` }))} /></div>
+            <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}><ChevronLeft size={14} className="mr-1" />{i18n.t('tienDoXuatCont.paging.truoc')}</Button>
+            <span className="min-w-16 text-center font-medium">{page} / {Math.max(1, Math.ceil(data.tong / pageSize))}</span>
+            <Button size="sm" variant="outline" disabled={page >= Math.ceil(data.tong / pageSize)} onClick={() => setPage((p) => p + 1)}>{i18n.t('tienDoXuatCont.paging.sau')}<ChevronRight size={14} className="ml-1" /></Button>
+          </div>
         </>}
       </>}
 
       {moForm && <KeHoachForm data={data} initial={sua} onClose={() => { setMoForm(false); setSua(null); }} />}
       {moNhap && <NhapExcel data={data} onClose={() => setMoNhap(false)} />}
-      {chiTiet && !sua && <KeHoachDetail key={chiTiet.id} data={data} kh={chiTiet} onClose={() => setChiTietId(null)} onEdit={() => { setSua(chiTiet); setChiTietId(null); setMoForm(true); }} />}
+      {chiTiet && duLieuChiTiet && !sua && <KeHoachDetail key={chiTiet.id} data={duLieuChiTiet} kh={chiTiet} onClose={() => setChiTietId(null)} onEdit={() => { setSua(chiTiet); setChiTietId(null); setMoForm(true); }} />}
     </div>
   );
 }

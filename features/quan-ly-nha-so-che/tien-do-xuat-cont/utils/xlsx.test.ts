@@ -8,6 +8,8 @@ const data = (): TdxcData => ({
   kho: [{ id: '11', chi_nhanh_id: '1', ma: 'K1', ten: 'Kho 1' }],
   hang_hoa: [{ id: '101', ma: 'A 8', ten: 'A 8', pham_cap: 'A 8', dvt: 'thùng' }, { id: '102', ma: 'LCP13', ten: 'LCP13 (1.360-1440gr)', pham_cap: null, dvt: 'thùng' }, { id: '103', ma: 'LCP28', ten: 'LCP28 (600-850gr)', pham_cap: null, dvt: 'thùng' }],
   ke_hoach: [], phan_bo: [], giu_cho: [], chung_tu: [], chuyen_xe: [], dang_ky: [], xuat_hien: [], phieu: [], phan_anh: [], lien_ket_pa: [], ton: [],
+  ton_ky: [], nhu_cau: [], thieu_ton: [], thieu_pb: [], co_thieu_pb: false, tong: 0,
+  tong_hop: { tong_cont: 0, tong_nhu_cau: 0, sap_xuat_cont: 0, da_xuat_cont: 0, da_xuat_kho: 0, canh_bao_cont: 0, thieu: 0 },
 });
 
 describe('Nhập Excel kế hoạch xuất cont', () => {

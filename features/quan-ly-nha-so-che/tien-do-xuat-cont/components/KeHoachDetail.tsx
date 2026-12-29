@@ -9,7 +9,7 @@ import Input from '../../../../components/ui/Input';
 import Select from '../../../../components/ui/Select';
 import { cn as cx, formatDate, formatDateTime, getTodayISO } from '../../../../lib/utils';
 import { nhanTrangThai, type TdKeHoachView, type TdPhanBoView, type TdxcData } from '../core/tien-do';
-import { loiTdxc, useDoiTrangThai, useGanChungTu, useGanXe, useGoChungTu, useGoXe, useXacNhanXuat, useXoaKeHoach } from '../services/tien-do.service';
+import { loiTdxc, useDoiChieuPhieuXe, useDoiTrangThai, useGanChungTu, useGanXe, useGoChungTu, useGoXe, useTdxcLuaChon, useXacNhanXuat, useXoaKeHoach } from '../services/tien-do.service';
 
 interface Props { data: TdxcData; kh: TdKeHoachView; onClose: () => void; onEdit: () => void }
 const so = (n: number) => n.toLocaleString('vi-VN');
@@ -17,7 +17,10 @@ const so = (n: number) => n.toLocaleString('vi-VN');
 export default function KeHoachDetail({ data, kh, onClose, onEdit }: Props) {
   const nav = useNavigate();
   const tt = useDoiTrangThai(); const ganXe = useGanXe(); const goXe = useGoXe(); const xn = useXacNhanXuat();
-  const ganCt = useGanChungTu(); const goCt = useGoChungTu(); const xoa = useXoaKeHoach();
+  const ganCt = useGanChungTu(); const goCt = useGoChungTu(); const xoa = useXoaKeHoach(); const doiChieuXe = useDoiChieuPhieuXe();
+  const luaChon = useTdxcLuaChon(kh.id);
+  const dsDangKy = luaChon.data?.dang_ky ?? data.dang_ky;
+  const dsPhieu = luaChon.data?.phieu ?? data.phieu;
   const [xeChon, setXeChon] = useState(''); const [cuoi, setCuoi] = useState(true);
   const [soCont, setSoCont] = useState(kh.thuc_so_cont ?? ''); const [luc, setLuc] = useState(`${getTodayISO()}T08:00`);
   const [chonPb, setChonPb] = useState(kh.phan_bo[0]?.id ?? ''); const [loaiCt, setLoaiCt] = useState<'xuat' | 'chuyen'>(kh.phan_bo[0]?.id_kho ? 'xuat' : 'xuat');
@@ -25,8 +28,8 @@ export default function KeHoachDetail({ data, kh, onClose, onEdit }: Props) {
   const cn = useMemo(() => new Map(data.chi_nhanh.map((x) => [x.id, x.ten])), [data.chi_nhanh]);
   const kho = useMemo(() => new Map(data.kho.map((x) => [x.id, x.ten])), [data.kho]);
   const hang = useMemo(() => new Map(data.hang_hoa.map((x) => [x.id, x])), [data.hang_hoa]);
-  const dk = useMemo(() => new Map(data.dang_ky.map((x) => [x.id, x])), [data.dang_ky]);
-  const phieu = useMemo(() => new Map(data.phieu.map((x) => [x.id, x])), [data.phieu]);
+  const dk = useMemo(() => new Map(dsDangKy.map((x) => [x.id, x])), [dsDangKy]);
+  const phieu = useMemo(() => new Map(dsPhieu.map((x) => [x.id, x])), [dsPhieu]);
   const finalXe = kh.xe.find((x) => x.la_chuyen_cuoi);
   const dkCuoi = finalXe ? dk.get(finalXe.id_dang_ky) : undefined;
   const autoXuat = !!dkCuoi && dkCuoi.trang_thai === 'da_ra' && !!dkCuoi.tg_ra_thuc_te;
@@ -39,12 +42,14 @@ export default function KeHoachDetail({ data, kh, onClose, onEdit }: Props) {
     return pb.giu.filter((g) => g.so_luong > 0).map((g) => ({ value: g.id_kho, label: `${kho.get(g.id_kho) ?? g.id_kho} (đang giữ ${so(g.so_luong)} thùng)` }));
   }, [pb, kho]);
   const phieuOpts = useMemo(() => {
-    if (!pb || !data.phieu.length) return [];
-    return data.phieu.filter((p) => p.loai === (loaiCt === 'xuat' ? 'xuất' : 'chuyển') && p.trang_thai !== 'Không duyệt')
+    const xePlan = new Set(kh.xe.map((x) => x.id_dang_ky));
+    if (!pb || !dsPhieu.length) return [];
+    return dsPhieu.filter((p) => p.loai === (loaiCt === 'xuat' ? 'xuất' : 'chuyển') && p.trang_thai !== 'Không duyệt')
       .filter((p) => p.dong.some((d) => d.id_hang_hoa === pb.id_hang_hoa))
       .filter((p) => loaiCt === 'chuyen' ? p.kho_id === pb.id_kho && !!p.kho_den_id && p.kho_den_id !== p.kho_id : !khoNguon || p.kho_id === khoNguon)
-      .map((p) => ({ value: p.id, label: `${p.so_phieu} · ${formatDate(p.ngay)} · ${p.ten_kho ?? ''}${p.kho_den_id ? ` → ${p.ten_kho_den ?? ''}` : ''} · ${p.trang_thai}` }));
-  }, [data.phieu, pb, loaiCt, khoNguon]);
+      .map((p) => ({ value: p.id, label: `${p.so_phieu} · ${formatDate(p.ngay)} · ${p.ten_kho ?? ''}${p.kho_den_id ? ` → ${p.ten_kho_den ?? ''}` : ''} · ${p.trang_thai}${p.id_dang_ky && xePlan.has(p.id_dang_ky) ? ' · của xe' : ''}` }))
+      .sort((a, b) => Number(b.label.includes('· của xe')) - Number(a.label.includes('· của xe')));
+  }, [dsPhieu, pb, loaiCt, khoNguon, kh.xe]);
 
   const chay = async (fn: () => Promise<unknown>, ok?: string) => {
     try { await fn(); if (ok) toast.success(ok); } catch (e) { toast.error(loiTdxc(e)); }
@@ -99,15 +104,18 @@ export default function KeHoachDetail({ data, kh, onClose, onEdit }: Props) {
             {kh.xe.length === 0 && <li className="text-muted-foreground">{i18n.t('tienDoXuatCont.copy.022')}</li>}
           </ul>
           {canSua && <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-            <Select label="Gắn chuyến đăng ký nhận hàng" value={xeChon} onChange={(e) => setXeChon(e.target.value)} options={data.dang_ky.map((d) => ({ value: d.id, label: `${d.so_cont || 'Chưa số cont'} · ${d.so_xe || 'chưa xe'} · ${formatDate(d.ngay_dang_ky)} · ${d.ten_chi_nhanh ?? ''} · ${d.trang_thai === 'da_ra' ? 'Đã ra' : d.trang_thai === 'da_vao' ? 'Đã vào' : 'Chờ vào'}` }))} placeholder="Chọn đăng ký xe" />
+            <Select label="Gắn chuyến đăng ký nhận hàng" value={xeChon} onChange={(e) => setXeChon(e.target.value)} options={dsDangKy.map((d) => ({ value: d.id, label: `${d.so_cont || 'Chưa số cont'} · ${d.so_xe || 'chưa xe'} · ${formatDate(d.ngay_dang_ky)} · ${d.ten_chi_nhanh ?? ''} · ${d.trang_thai === 'da_ra' ? 'Đã ra' : d.trang_thai === 'da_vao' ? 'Đã vào' : 'Chờ vào'}` }))} placeholder="Chọn đăng ký xe" />
             <label className="flex h-10 items-center gap-1.5 text-xs"><input type="checkbox" checked={cuoi} onChange={(e) => setCuoi(e.target.checked)} />{i18n.t('tienDoXuatCont.copy.023')}</label>
             <Button size="sm" disabled={!xeChon || ganXe.isPending} onClick={() => void chay(async () => { await ganXe.mutateAsync({ id: kh.id, dk: xeChon, cuoi }); setXeChon(''); }, 'Đã gắn chuyến. Lưu ý: chuyến cuối đã ra cổng sẽ tự nhận là đã xuất; cần gắn phiếu kho để đối chiếu.')}>{i18n.t('tienDoXuatCont.copy.024')}</Button>
           </div>}
-          {canSua && !kh.da_xuat && <div className="mt-3 grid gap-2 border-t border-dashed border-border pt-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          {canSua && kh.xe.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2"><Button size="sm" variant="outline" loading={doiChieuXe.isPending} onClick={() => void chay(async () => { const kq = await doiChieuXe.mutateAsync(kh.id); toast.success(i18n.t('tienDoXuatCont.detail.tuDoiChieuKetQua', { daGan: kq.daGan, boQua: kq.boQua })); })}>{i18n.t('tienDoXuatCont.detail.tuDoiChieu')}</Button><span className="text-caption text-muted-foreground">{i18n.t('tienDoXuatCont.detail.tuDoiChieuHuongDan')}</span></div>}
+          {canSua && !kh.da_xuat && kh.xe.length === 0 && <div className="mt-3 grid gap-2 border-t border-dashed border-border pt-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <Input label="Hoặc tự xác nhận xuất · số cont thực tế" value={soCont} onChange={(e) => setSoCont(e.target.value)} placeholder="VD: TGHU1234567" />
             <Input label="Thời điểm xuất thực tế" type="datetime-local" value={luc} onChange={(e) => setLuc(e.target.value)} />
             <Button size="sm" variant="outline" disabled={!soCont.trim() || !luc || xn.isPending} onClick={() => void chay(async () => { const d = new Date(luc); if (Number.isNaN(d.getTime())) throw new Error('Thời điểm xuất không hợp lệ.'); await xn.mutateAsync({ id: kh.id, cont: soCont.trim().toUpperCase(), luc: d.toISOString() }); }, 'Đã xác nhận xuất cont.')}>{i18n.t('tienDoXuatCont.copy.025')}</Button>
           </div>}
+          {canSua && !kh.da_xuat && kh.xe.length > 0 && <p className="mt-2 text-caption text-muted-foreground">{i18n.t('tienDoXuatCont.detail.daGanXeChuaRa')}</p>}
+          {canSua && !autoXuat && kh.xe.length > 0 && kh.da_xuat_kho > 0 && <p className="mt-2 text-xs font-medium text-amber-800">{i18n.t('tienDoXuatCont.detail.canhBaoDoiChieuXe')}</p>}
           {canSua && kh.da_xuat && !autoXuat && <Button size="sm" variant="ghost" className="mt-2" onClick={() => void chay(async () => { await xn.mutateAsync({ id: kh.id, cont: null, luc: null }); setSoCont(''); }, 'Đã huỷ xác nhận thủ công.')}>{i18n.t('tienDoXuatCont.copy.026')}</Button>}
           <p className="mt-2 text-caption text-muted-foreground">{i18n.t('tienDoXuatCont.copy.027')}</p>
         </section>
@@ -119,7 +127,7 @@ export default function KeHoachDetail({ data, kh, onClose, onEdit }: Props) {
               <Select label="Phân bổ" value={pb?.id ?? ''} onChange={(e) => { setChonPb(e.target.value); setPhieuChon(''); setKhoNguon(''); }} options={kh.phan_bo.map((p) => ({ value: p.id, label: `${hang.get(p.id_hang_hoa)?.ma} · ${cn.get(p.id_chi_nhanh)} · ${kho.get(p.id_kho)}` }))} />
               <Select label="Loại chứng từ" value={loaiCt} onChange={(e) => { setLoaiCt(e.target.value as 'xuat' | 'chuyen'); setPhieuChon(''); }} options={[{ value: 'xuat', label: 'Phiếu xuất kho' }, { value: 'chuyen', label: 'Phiếu chuyển kho' }]} />
               <Select label="Kho giữ hàng nguồn" value={khoNguon} onChange={(e) => { setKhoNguon(e.target.value); setPhieuChon(''); }} options={nguonOpts} placeholder={loaiCt === 'chuyen' ? 'Chỉ kho gốc được chuyển' : 'Chọn kho đang giữ chỗ'} disabled={loaiCt === 'chuyen'} />
-              <Select label="Phiếu kho có sẵn" value={phieuChon} onChange={(e) => setPhieuChon(e.target.value)} options={loaiCt === 'chuyen' ? data.phieu.filter((p) => p.loai === 'chuyển' && p.trang_thai !== 'Không duyệt' && pb && p.kho_id === pb.id_kho && !!p.kho_den_id && p.dong.some((d) => d.id_hang_hoa === pb.id_hang_hoa)).map((p) => ({ value: p.id, label: `${p.so_phieu} · ${formatDate(p.ngay)} · ${p.ten_kho ?? ''} → ${p.ten_kho_den ?? ''} · ${p.trang_thai}` })) : phieuOpts} placeholder={phieuOpts.length ? 'Chọn phiếu' : 'Không có phiếu phù hợp'} />
+              <Select label="Phiếu kho có sẵn" value={phieuChon} onChange={(e) => setPhieuChon(e.target.value)} options={loaiCt === 'chuyen' ? dsPhieu.filter((p) => p.loai === 'chuyển' && p.trang_thai !== 'Không duyệt' && pb && p.kho_id === pb.id_kho && !!p.kho_den_id && p.dong.some((d) => d.id_hang_hoa === pb.id_hang_hoa)).map((p) => ({ value: p.id, label: `${p.so_phieu} · ${formatDate(p.ngay)} · ${p.ten_kho ?? ''} → ${p.ten_kho_den ?? ''} · ${p.trang_thai}` })) : phieuOpts} placeholder={phieuOpts.length ? 'Chọn phiếu' : 'Không có phiếu phù hợp'} />
             </div>
             <div className="mt-2 flex flex-wrap items-end gap-2">
               <div className="w-36"><Input label="Số thùng gắn" type="number" min={1} value={slCt} onChange={(e) => setSlCt(e.target.value)} placeholder="VD: 400" /></div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dungBangTienDo, locKeHoach, tuanCuaNgay, type TdxcData } from './tien-do';
+import { docTdxcData, dungBangTienDo, locKeHoach, tuanCuaNgay, type TdxcData } from './tien-do';
 
 const goc = (): TdxcData => ({
   chi_nhanh: [
@@ -9,6 +9,8 @@ const goc = (): TdxcData => ({
   kho: [{ id: '11', chi_nhanh_id: '1', ma: 'K1', ten: 'Kho 1' }, { id: '12', chi_nhanh_id: '2', ma: 'K2', ten: 'Kho 2' }],
   hang_hoa: [{ id: '101', ma: 'A8', ten: 'A 8', pham_cap: 'A 8', dvt: 'thùng' }],
   ke_hoach: [], phan_bo: [], giu_cho: [], chung_tu: [], chuyen_xe: [], dang_ky: [], xuat_hien: [], phieu: [], phan_anh: [], lien_ket_pa: [], ton: [],
+  ton_ky: [], nhu_cau: [], thieu_ton: [], thieu_pb: [], co_thieu_pb: false, tong: 0,
+  tong_hop: { tong_cont: 0, tong_nhu_cau: 0, sap_xuat_cont: 0, da_xuat_cont: 0, da_xuat_kho: 0, canh_bao_cont: 0, thieu: 0 },
 });
 
 describe('Tiến độ xuất cont', () => {
@@ -26,6 +28,18 @@ describe('Tiến độ xuất cont', () => {
     const kq = dungBangTienDo(d);
     expect(kq.map((k) => k.thieu)).toEqual([1080, 440, 0, 0]);
     expect(kq.map((k) => k.id)).toEqual(['4', '3', '2', '1']);
+  });
+
+  it('ưu tiên số thiếu server đã tính trên toàn bộ kế hoạch, không tính lại theo trang', () => {
+    const data = docTdxcData({
+      ke_hoach: [{ id: 7, ngay_xuat_du_kien: '2027-01-05', tuan: 1, nam_tuan: 2027, khach_hang: 'RU1', so_cont: 1, trang_thai: 'cho_dong_hang', thieu: 440 }],
+      phan_bo: [{ id: 70, id_ke_hoach: 7, id_hang_hoa: 101, id_chi_nhanh: 1, id_kho: 11, so_luong: 1080, da_xuat_kho: 0, con_lai: 1080 }],
+      thieu_pb: [{ id_phan_bo: 70, thieu: 440 }],
+      ton: [{ id_chi_nhanh: 1, id_kho: 11, id_hang_hoa: 101, ton: 640, giu_cho: 1080, kha_dung: -440 }],
+    });
+    const k = dungBangTienDo(data)[0];
+    expect(k.thieu).toBe(440);
+    expect(k.phan_bo[0].thieu).toBe(440);
   });
 
   it('chuyến cuối đã ra cổng tự nhận xuất; phiếu xuất một phần giữ phần còn lại', () => {

@@ -34,11 +34,21 @@ export interface TdXuatHien { id_dang_ky: string; id_hang_hoa: string; so_luong:
 export interface TdPhanAnh { id: string; ma_vu_viec: string; so_cont: string; ngay_nhan: string; ngay_xuat_cont: string | null; khach_hang: string | null; trang_thai: string; mo_ta: string | null; farm_dong: string | null; pham_cap: string | null }
 export interface TdTon { id_chi_nhanh: string; id_kho: string; id_hang_hoa: string; ton: number; giu_cho: number; kha_dung: number }
 export interface TdLienKetPa { id_ke_hoach: string; id_vu_viec: string }
+export interface TdTonKy { id_kho: string; id_hang_hoa: string; ton_dau: number; nhap: number; xuat: number; chuyen_den: number; chuyen_di: number; ton_cuoi: number }
+export interface TdNhuCau { id_chi_nhanh: string; id_hang_hoa: string; so_luong: number }
+export interface TdThieuTon { id_chi_nhanh: string; id_hang_hoa: string; thieu: number }
+export interface TdThieuPb { id_phan_bo: string; thieu: number }
+export interface TdTongHop {
+  tong_cont: number; tong_nhu_cau: number; sap_xuat_cont: number; da_xuat_cont: number;
+  da_xuat_kho: number; canh_bao_cont: number; thieu: number;
+}
 
 export interface TdxcData {
   chi_nhanh: TdChiNhanh[]; kho: TdKho[]; hang_hoa: TdHang[]; ke_hoach: TdKeHoach[]; phan_bo: TdPhanBo[];
   giu_cho: TdGiuChoTaiKho[]; chung_tu: TdChungTu[]; chuyen_xe: TdChuyenXe[]; dang_ky: TdDangKy[];
   xuat_hien: TdXuatHien[]; phieu: TdPhieu[]; phan_anh: TdPhanAnh[]; lien_ket_pa: TdLienKetPa[]; ton: TdTon[];
+  ton_ky: TdTonKy[]; nhu_cau: TdNhuCau[]; thieu_ton: TdThieuTon[]; thieu_pb: TdThieuPb[];
+  co_thieu_pb: boolean; tong: number; tong_hop: TdTongHop;
 }
 
 export interface TdPhanBoView extends TdPhanBo { giu: TdGiuChoTaiKho[]; docs: TdChungTu[]; thieu: number; du: number }
@@ -83,6 +93,16 @@ export function docTdxcData(raw: unknown): TdxcData {
     phan_anh: arr('phan_anh', ['id','ma_vu_viec','so_cont','ngay_nhan','ngay_xuat_cont','khach_hang','trang_thai','mo_ta','farm_dong','pham_cap']).map((x) => ({ id: id(x.id), ma_vu_viec: s(x.ma_vu_viec), so_cont: s(x.so_cont), ngay_nhan: s(x.ngay_nhan), ngay_xuat_cont: sn(x.ngay_xuat_cont), khach_hang: sn(x.khach_hang), trang_thai: s(x.trang_thai), mo_ta: sn(x.mo_ta), farm_dong: sn(x.farm_dong), pham_cap: sn(x.pham_cap) })),
     lien_ket_pa: arr('lien_ket_pa', ['id_ke_hoach','id_vu_viec']).map((x) => ({ id_ke_hoach: id(x.id_ke_hoach), id_vu_viec: id(x.id_vu_viec) })),
     ton: arr('ton', ['id_chi_nhanh','id_kho','id_hang_hoa','ton','giu_cho','kha_dung']).map((x) => ({ id_chi_nhanh: id(x.id_chi_nhanh), id_kho: id(x.id_kho), id_hang_hoa: id(x.id_hang_hoa), ton: n(x.ton), giu_cho: n(x.giu_cho), kha_dung: n(x.kha_dung) })),
+    ton_ky: arr('ton_ky', ['id_kho','id_hang_hoa','ton_dau','nhap','xuat','chuyen_den','chuyen_di','ton_cuoi']).map((x) => ({ id_kho: id(x.id_kho), id_hang_hoa: id(x.id_hang_hoa), ton_dau: n(x.ton_dau), nhap: n(x.nhap), xuat: n(x.xuat), chuyen_den: n(x.chuyen_den), chuyen_di: n(x.chuyen_di), ton_cuoi: n(x.ton_cuoi) })),
+    nhu_cau: arr('nhu_cau', ['id_chi_nhanh','id_hang_hoa','so_luong']).map((x) => ({ id_chi_nhanh: id(x.id_chi_nhanh), id_hang_hoa: id(x.id_hang_hoa), so_luong: n(x.so_luong) })),
+    thieu_ton: arr('thieu_ton', ['id_chi_nhanh','id_hang_hoa','thieu']).map((x) => ({ id_chi_nhanh: id(x.id_chi_nhanh), id_hang_hoa: id(x.id_hang_hoa), thieu: n(x.thieu) })),
+    thieu_pb: arr('thieu_pb', ['id_phan_bo','thieu']).map((x) => ({ id_phan_bo: id(x.id_phan_bo), thieu: n(x.thieu) })),
+    co_thieu_pb: Array.isArray(r.thieu_pb),
+    tong: n(r.tong),
+    tong_hop: (() => {
+      const h = (r.tong_hop && typeof r.tong_hop === 'object' ? r.tong_hop : {}) as Record<string, unknown>;
+      return { tong_cont: n(h.tong_cont), tong_nhu_cau: n(h.tong_nhu_cau), sap_xuat_cont: n(h.sap_xuat_cont), da_xuat_cont: n(h.da_xuat_cont), da_xuat_kho: n(h.da_xuat_kho), canh_bao_cont: n(h.canh_bao_cont), thieu: n(h.thieu) };
+    })(),
   };
 }
 
@@ -105,6 +125,7 @@ export function dungBangTienDo(data: TdxcData): TdKeHoachView[] {
   }
   const xuatXe = new Map<string, number>();
   for (const x of data.xuat_hien) xuatXe.set(`${x.id_dang_ky}:${x.id_hang_hoa}`, (xuatXe.get(`${x.id_dang_ky}:${x.id_hang_hoa}`) ?? 0) + x.so_luong);
+  const thieuPb = new Map(data.thieu_pb.map((x) => [x.id_phan_bo, x.thieu]));
 
   const ds: TdKeHoachView[] = data.ke_hoach.map((k) => {
     const pbs = data.phan_bo.filter((p) => p.id_ke_hoach === k.id);
@@ -116,7 +137,7 @@ export function dungBangTienDo(data: TdxcData): TdKeHoachView[] {
     const thuc_so_cont = dkCuoi?.so_cont || k.so_cont_thuc || null;
     const phan_bo: TdPhanBoView[] = pbs.map((pb) => {
       const docs = data.chung_tu.filter((d) => d.id_phan_bo === pb.id);
-      return { ...pb, giu: data.giu_cho.filter((g) => g.id_phan_bo === pb.id), docs, thieu: 0, du: 0 };
+      return { ...pb, giu: data.giu_cho.filter((g) => g.id_phan_bo === pb.id), docs, thieu: data.co_thieu_pb ? (thieuPb.get(pb.id) ?? 0) : 0, du: 0 };
     }).sort((a, b) => a.id_kho.localeCompare(b.id_kho) || (hang.get(a.id_hang_hoa)?.ma ?? '').localeCompare(hang.get(b.id_hang_hoa)?.ma ?? '', 'vi'));
     let thuc_xep = 0;
     for (const x of xe) for (const pb of phan_bo) thuc_xep += xuatXe.get(`${x.id_dang_ky}:${pb.id_hang_hoa}`) ?? 0;
@@ -130,20 +151,24 @@ export function dungBangTienDo(data: TdxcData): TdKeHoachView[] {
     return { ...k, phan_bo, xe, thuc_xuat_at, thuc_so_cont, da_xuat: !!thuc_xuat_at, nhu_cau, da_xuat_kho, con_lai: Math.max(0, nhu_cau - da_xuat_kho), thieu: 0, thuc_xep, phan_anh: [...paMap.values()] };
   }).sort((a, b) => b.ngay_xuat_du_kien.localeCompare(a.ngay_xuat_du_kien) || b.id.localeCompare(a.id, undefined, { numeric: true }));
 
-  // Thiếu theo từng nơi: mỗi kho × mã chỉ cấp cho lượt sớm nhất trước (gồm cả lượt đã ra chưa đủ phiếu).
-  const conTon = new Map<string, number>();
-  for (const t of data.ton) conTon.set(`${t.id_kho}:${t.id_hang_hoa}`, t.ton);
-  const theoUuTien = [...ds].sort((a, b) => a.ngay_xuat_du_kien.localeCompare(b.ngay_xuat_du_kien) || a.id.localeCompare(b.id, undefined, { numeric: true }));
-  for (const k of theoUuTien) {
-    for (const pb of k.phan_bo) {
-      const key = `${pb.id_kho}:${pb.id_hang_hoa}`;
-      const co = Math.max(0, conTon.get(key) ?? 0);
-      const kham = Math.min(co, pb.con_lai);
-      pb.thieu = Math.max(0, pb.con_lai - kham);
-      pb.du = Math.max(0, co - pb.con_lai);
-      conTon.set(key, co - kham);
+  // Khi RPC trả thiếu đã tính trên toàn bộ kế hoạch, không tính lại từ tập trang hiện tại.
+  if (!data.co_thieu_pb) {
+    const conTon = new Map<string, number>();
+    for (const t of data.ton) conTon.set(`${t.id_kho}:${t.id_hang_hoa}`, t.ton);
+    const theoUuTien = [...ds].sort((a, b) => a.ngay_xuat_du_kien.localeCompare(b.ngay_xuat_du_kien) || a.id.localeCompare(b.id, undefined, { numeric: true }));
+    for (const k of theoUuTien) {
+      for (const pb of k.phan_bo) {
+        const key = `${pb.id_kho}:${pb.id_hang_hoa}`;
+        const co = Math.max(0, conTon.get(key) ?? 0);
+        const kham = Math.min(co, pb.con_lai);
+        pb.thieu = Math.max(0, pb.con_lai - kham);
+        pb.du = Math.max(0, co - pb.con_lai);
+        conTon.set(key, co - kham);
+      }
+      k.thieu = k.phan_bo.reduce((s, p) => s + p.thieu, 0);
     }
-    k.thieu = k.phan_bo.reduce((s, p) => s + p.thieu, 0);
+  } else {
+    for (const k of ds) k.thieu = k.phan_bo.reduce((s, p) => s + p.thieu, 0);
   }
   return ds;
 }
