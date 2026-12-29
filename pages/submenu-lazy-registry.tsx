@@ -46,6 +46,7 @@ const RAW_SUBMENU_MODULE_IMPORTS = {
   'kpi-audit': () => import('../features/quan-ly-nha-so-che/kpi-audit'),
   'bao-cao-so-che': () => import('../features/quan-ly-nha-so-che/bao-cao-so-che'),
   'du-bao-sl-dong-thung': () => import('../features/quan-ly-nha-so-che/du-bao-sl-dong-thung'),
+  'tien-do-xuat-cont': () => import('../features/quan-ly-nha-so-che/tien-do-xuat-cont'),
   'thong-ke-san-xuat': () => import('../features/quan-ly-nha-so-che/thong-ke-san-xuat'),
   'tang-ca': () => import('../features/quan-ly-nha-so-che/tang-ca'),
   'checklist-ban-giao': () => import('../features/quan-ly-nha-so-che/checklist-ban-giao'),

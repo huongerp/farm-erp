@@ -37,6 +37,7 @@ export const QUAN_LY_NHA_SO_CHE_MODULE_SLUGS: string[] = [
   'kpi-giam-sat',
   'kpi-audit',
   'du-bao-sl-dong-thung',
+  'tien-do-xuat-cont',
   'thong-ke-san-xuat',
   'tang-ca',
   'de-xuat-mua-hang',
@@ -179,6 +180,13 @@ export function getQuanLyNhaSoCheGroups(
           descKey: 'page.quanLyNhaSoChe.descs.duBaoSlDongThung',
           icon: Boxes,
           color: 'bg-violet-600',
+        }),
+        item({
+          slug: 'tien-do-xuat-cont',
+          titleKey: 'page.quanLyNhaSoChe.modules.tienDoXuatCont',
+          descKey: 'page.quanLyNhaSoChe.descs.tienDoXuatCont',
+          icon: Truck,
+          color: 'bg-blue-600',
         }),
         item({
           slug: 'thong-ke-san-xuat',

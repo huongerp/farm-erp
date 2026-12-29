@@ -119,6 +119,8 @@
   "page.quanLyNhaSoChe.descs.kpiAudit": "Nhật ký từng lượt audit NSC & Kho TP, tái kiểm QA/QL, CAPA; tự tính 8 KPI, xếp loại A–D, chốt tháng.",
   "page.quanLyNhaSoChe.modules.duBaoSlDongThung": "Dự báo SL đóng thùng",
   "page.quanLyNhaSoChe.descs.duBaoSlDongThung": "Dự báo số thùng đóng từ cân mẫu, kế hoạch và thực tế nhập buồng.",
+  "page.quanLyNhaSoChe.modules.tienDoXuatCont": "Tiến độ xuất cont",
+  "page.quanLyNhaSoChe.descs.tienDoXuatCont": "Theo dõi đóng hàng, đối chiếu xe và phiếu kho, cân đối tồn thành phẩm theo farm để sơ chế.",
   "page.quanLyNhaSoChe.modules.thongKeSanXuat": "Thống kê sản xuất",
   "page.quanLyNhaSoChe.descs.thongKeSanXuat": "Thống kê tổng hợp các chỉ tiêu sản xuất theo kỳ và chi nhánh.",
   "page.quanLyNhaSoChe.modules.tangCa": "Tăng ca",

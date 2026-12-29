@@ -28,6 +28,7 @@ import {
   usePakhDanhMuc,
   useUpdatePakhVuViec,
 } from '../hooks/use-phan-anh-khach-hang';
+import { lienKetPhanAnh, type PrefillPhanAnh } from '../../tien-do-xuat-cont/services/tien-do.service';
 import DongLoiEditor from './DongLoiEditor';
 
 const MAX_ANH = 20;
@@ -38,6 +39,8 @@ interface Props {
   initial: { vu: VuViecPakh; dongLoi: DongLoiPakh[] } | null;
   quyen: QuyenNguoiDung;
   onClose: () => void;
+  /** Điền sẵn từ kế hoạch xuất cont; chỉ gợi ý, người dùng kiểm tra mới lưu. */
+  prefill?: Pick<PrefillPhanAnh, 'id_ke_hoach' | 'so_cont' | 'so_xe' | 'khach_hang' | 'ngay_xuat_cont' | 'pham_cap' | 'port' | 'farm_dong'> | null;
 }
 
 function toForm(vu: VuViecPakh, dong: DongLoiPakh[]): VuViecFormInput {
@@ -92,18 +95,27 @@ function formTrong(): VuViecFormInput {
   };
 }
 
-const VuViecForm: React.FC<Props> = ({ initial, quyen, onClose }) => {
+const VuViecForm: React.FC<Props> = ({ initial, quyen, onClose, prefill }) => {
   const { t } = useTranslation();
   const isEdit = !!initial;
   // Vụ đã chốt + không phải quản trị: chỉ sửa khối Khắc phục (DB cũng chặn).
   const khoa = isEdit && !suaDuocNoiDung(initial.vu.trang_thai, quyen);
-  const createMutation = useCreatePakhVuViec(onClose);
+  const createMutation = useCreatePakhVuViec(async (id) => {
+    if (prefill?.id_ke_hoach) {
+      try { await lienKetPhanAnh(prefill.id_ke_hoach, id); }
+      catch (e) { toast.warning(`Đã lưu phản ánh nhưng chưa gắn được kế hoạch xuất cont: ${e instanceof Error ? e.message : ''}`); }
+    }
+    onClose();
+  });
   const updateMutation = useUpdatePakhVuViec(onClose);
   const { data: danhMuc = [] } = usePakhDanhMuc();
   const { data: branches = [] } = useBranches();
   const { data: employees = [] } = useEmployeesRefQuery();
 
-  const defaultValues = useMemo(() => (initial ? toForm(initial.vu, initial.dongLoi) : formTrong()), [initial]);
+  const defaultValues = useMemo(() => (initial ? toForm(initial.vu, initial.dongLoi) : prefill ? {
+    ...formTrong(), so_cont: prefill.so_cont ?? '', so_xe: prefill.so_xe ?? '', khach_hang: prefill.khach_hang ?? '',
+    ngay_xuat_cont: prefill.ngay_xuat_cont ?? '', pham_cap: prefill.pham_cap ?? '', port: prefill.port ?? '', farm_dong: prefill.farm_dong ?? '',
+  } : formTrong()), [initial, prefill]);
   const {
     control,
     handleSubmit,

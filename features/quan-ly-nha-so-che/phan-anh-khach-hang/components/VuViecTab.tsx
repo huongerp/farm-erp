@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { AnimatePresence } from 'framer-motion';
 import { useModulePermissionFromContext } from '../../../../components/shared/ModulePermissionGuard';
@@ -19,6 +20,7 @@ import {
 import { usePhanAnhKhachHangViewScope } from '../hooks/use-phan-anh-khach-hang-view-scope';
 import { buildPakhListServerQuery } from '../services/phan-anh-khach-hang-service';
 import { usePhanAnhKhachHangStore } from '../store/usePhanAnhKhachHangStore';
+import { layNguCanhPhanAnh, type PrefillPhanAnh } from '../../tien-do-xuat-cont/services/tien-do.service';
 import PakhToolbar from './PakhToolbar';
 import VuViecDetail from './VuViecDetail';
 import VuViecForm from './VuViecForm';
@@ -44,6 +46,7 @@ const VuViecTab: React.FC = () => {
     searchTerm,
     filters,
     resetState,
+    setSearchTerm,
     selectedIds,
     columns,
     resizeColumn,
@@ -61,6 +64,23 @@ const VuViecTab: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<VuViecPakh | null>(null);
   const [viewingRaw, setViewing] = useState<VuViecPakh | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const taoTuTdxc = searchParams.get('tao_tdxc');
+  const timTheoTdxc = searchParams.get('search');
+  const [prefill, setPrefill] = useState<PrefillPhanAnh | null>(null);
+  const daNapTdxc = useRef('');
+
+  useEffect(() => {
+    if (timTheoTdxc) setSearchTerm(timTheoTdxc);
+  }, [timTheoTdxc, setSearchTerm]);
+
+  useEffect(() => {
+    if (!taoTuTdxc || !canCreate || daNapTdxc.current === taoTuTdxc) return;
+    daNapTdxc.current = taoTuTdxc;
+    layNguCanhPhanAnh(taoTuTdxc).then((kq) => {
+      setPrefill(kq); setEditing(null); setViewing(null); setShowForm(true);
+    }).catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Không lấy được thông tin kế hoạch xuất cont.'));
+  }, [taoTuTdxc, canCreate]);
 
   const listQuery = useMemo(
     () => buildPakhListServerQuery({ searchTerm, filters, viewScope }),
@@ -93,6 +113,10 @@ const VuViecTab: React.FC = () => {
   const closeForm = () => {
     setShowForm(false);
     setEditing(null);
+    setPrefill(null);
+    if (searchParams.has('tao_tdxc')) {
+      setSearchParams((prev) => { const n = new URLSearchParams(prev); n.delete('tao_tdxc'); return n; }, { replace: true });
+    }
   };
 
   const handleDelete = (item: VuViecPakh) => {
@@ -147,6 +171,7 @@ const VuViecTab: React.FC = () => {
         canCreate={!!canCreate}
         onDeleteMany={canDelete || canAdmin ? handleDeleteMany : undefined}
         onAdd={() => {
+          setPrefill(null);
           setEditing(null);
           setShowForm(true);
         }}
@@ -182,7 +207,7 @@ const VuViecTab: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {showForm && !editing && <VuViecForm initial={null} quyen={quyen} onClose={closeForm} />}
+      {showForm && !editing && <VuViecForm initial={null} prefill={prefill} quyen={quyen} onClose={closeForm} />}
       {showForm && editing && <FormSua key={editing.id} vu={editing} quyen={quyen} onClose={closeForm} />}
     </div>
   );

@@ -1,6 +1,6 @@
 # Roadmap
 
-Cập nhật lần cuối: 28/12/2026
+Cập nhật lần cuối: 29/12/2026
 
 Ký hiệu: ✅ xong · 🔄 đang làm · ⏳ chưa làm
 
@@ -57,6 +57,7 @@ React 19 + Vite + TypeScript (PWA) · PostgREST self-host + auth-service (JWT, m
 | Kế hoạch nhân sự 29/12/2026: «Tồn đầu ngày» lấy tồn cuối phiếu liền trước khi ngày chưa có Báo cáo sơ chế; «NS dư» tự tính = NS ĐK làm việc − NS đảm bảo SC − NS kho (không âm) | 🔨 code xong, không có migration; chưa deploy |
 | Định biên vật tư 26/12/2026 (module mới, mở từ Nhà sơ chế › Kho và Mua hàng, chung dữ liệu + quyền): so vật tư thực dùng (tự lấy từ phiếu kho hai bên) với sản lượng × định mức, cảnh báo vượt; nhập số khoán, tồn đếm thật; cài đặt vật tư / định mức theo tháng / mã hàng; xuất Excel theo file mẫu | 🔨 code xong; migration 161 đã chạy 26/12/2026; đã deploy 26/12/2026; khách đang thử. 28/12/2026 thêm cột «Xuất kho sử dụng» (bảng + Excel) và nút xoá loại sản lượng, deploy 28/12/2026. 29/12/2026 thay ô chọn tháng bằng chip thời gian chuẩn (lọc theo khoảng ngày), migration 164 đã chạy 29/12/2026 |
 | Báo cáo sơ chế: hệ số quy đổi cho từng phẩm cấp / loại thùng (Tổng quy đổi = số thùng × hệ số, hệ số gõ một lần rồi bấm chọn, phiếu mới tự điền theo phẩm cấp) | ✅ xong (migration 086 đã chạy 20/11/2026) |
+| Tiến độ đóng hàng & xuất cont 29/12/2026: hai tab Tiến độ và Tồn hệ thống, phân bổ thành phẩm × farm × kho, giữ chỗ dự kiến không ghi kho, đối chiếu xe/phiếu xuất/phiếu chuyển, cảnh báo thiếu, xuất/nhập Excel có phòng ngừa chia thiếu, liên kết hai chiều Phản ánh khách hàng; quyền theo chi nhánh | 🔨 code xong, migration 165 sẵn sàng chạy; chưa deploy, chờ cấp quyền module cho chức vụ cần dùng |
 | Báo cáo nhân công: dòng II đổi tên «QL, nhóm trưởng» (vẫn cộng vào IV), dòng V thành «Công định biên không sản xuất, chuyền kho» | ✅ xong 22/11/2026 (chỉ đổi nhãn) |
 | Báo cáo nhân công dùng chung Danh sách nhân viên: tên / trạng thái lấy từ `fp_var_nhan_vien`, bảng `fp_var_nhan_vien_so_che` còn là thiết lập vị trí / nhóm / chuyền theo chi nhánh; nhân viên có thể không có email / SĐT (không tài khoản đăng nhập); nhập Excel chỉ nhận tên có trong danh sách | ✅ xong 23/11/2026 (migration 099 đã chạy: +172 nhân viên, 301 thiết lập đã gắn) |
 | Báo cáo sơ chế: tồn cuối ngày (mục 10) tự tính = mục 7 − 8 − 9, khoá ô, âm tô đỏ; tính lại toàn bộ phiếu cũ | ✅ xong (migration 090 đã chạy 22/11/2026) |

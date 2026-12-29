@@ -44,6 +44,7 @@ export type FeatureI18nKey =
   | 'bao-cao-so-che'
   | 'de-xuat-mua-hang'
   | 'du-bao-sl-dong-thung'
+  | 'tien-do-xuat-cont'
   | 'hang-hoa-phan-thuoc'
   | 'phieu-kho-phan-thuoc'
   | 'thiet-lap-de-xuat-mua-hang'
@@ -101,6 +102,7 @@ const FEATURE_I18N_KEYS = new Set<FeatureI18nKey>([
   'bao-cao-so-che',
   'de-xuat-mua-hang',
   'du-bao-sl-dong-thung',
+  'tien-do-xuat-cont',
   'hang-hoa-phan-thuoc',
   'phieu-kho-phan-thuoc',
   'thiet-lap-de-xuat-mua-hang',
@@ -172,6 +174,7 @@ const FEATURE_I18N_LOADERS: Record<FeatureI18nKey, () => Promise<{ default: Reco
   'bao-cao-so-che': () => import('../features/quan-ly-nha-so-che/bao-cao-so-che/locales/vi.json'),
   'de-xuat-mua-hang': () => import('../features/quan-ly-nha-so-che/de-xuat-mua-hang/locales/vi.json'),
   'du-bao-sl-dong-thung': () => import('../features/quan-ly-nha-so-che/du-bao-sl-dong-thung/locales/vi.json'),
+  'tien-do-xuat-cont': () => import('../features/quan-ly-nha-so-che/tien-do-xuat-cont/locales/vi.json'),
   'hang-hoa-phan-thuoc': () => import('../features/quan-ly-nha-so-che/hang-hoa-phan-thuoc/locales/vi.json'),
   'phieu-kho-phan-thuoc': () => import('../features/quan-ly-nha-so-che/phieu-kho-phan-thuoc/locales/vi.json'),
   'thiet-lap-de-xuat-mua-hang': () => import('../features/quan-ly-nha-so-che/thiet-lap-de-xuat-mua-hang/locales/vi.json'),
@@ -225,6 +228,8 @@ const FEATURE_I18N_DEPS: Partial<Record<FeatureI18nKey, FeatureI18nKey[]>> = {
   'checklist-ban-giao': ['checklist-mau'],
   'bao-duong-thiet-bi': ['danh-gia-dau-vao'],
   'du-bao-sl-dong-thung': ['bao-cao-so-che', 'danh-gia-dau-vao'],
+  'tien-do-xuat-cont': ['danh-gia-dau-vao', 'du-bao-sl-dong-thung', 'phieu-kho-phan-thuoc', 'ton-kho-phan-thuoc', 'ton-kho'],
+  'phan-anh-khach-hang': ['tien-do-xuat-cont'],
   'don-dat-hang': ['danh-muc-ke-toan', 'danh-sach-doi-tac', 'danh-sach-hang-hoa', 'phieu-de-xuat-vat-tu', 'phieu-kho', 'thu-chi-quy'],
   'hang-hoa-phan-thuoc': ['ton-kho-phan-thuoc'],
   'nhat-ky-phun-cui': ['hang-hoa-phan-thuoc'],
