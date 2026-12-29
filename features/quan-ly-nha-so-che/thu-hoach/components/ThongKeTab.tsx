@@ -27,6 +27,17 @@ import { taiXlsxThongKe } from '../utils/export-thong-ke';
 const DEFAULT_AGG = aggRong();
 const DEFAULT_METRIC_LABELS = { dt: 'DT', huy: 'Huỷ', kh: 'KH', tt: 'TT', cl: 'CL', pct: '%' };
 
+/** Màu nền nhạt theo hàng farm (ô thường / ô farm cột dính cần nền đặc để không lộ khi cuộn ngang). */
+const MAU_HANG_FARM = [
+  { o: 'bg-sky-50/70 dark:bg-sky-950/30', dinh: 'bg-sky-50 dark:bg-sky-950' },
+  { o: 'bg-amber-50/70 dark:bg-amber-950/30', dinh: 'bg-amber-50 dark:bg-amber-950' },
+  { o: 'bg-violet-50/70 dark:bg-violet-950/30', dinh: 'bg-violet-50 dark:bg-violet-950' },
+  { o: 'bg-teal-50/70 dark:bg-teal-950/30', dinh: 'bg-teal-50 dark:bg-teal-950' },
+  { o: 'bg-indigo-50/70 dark:bg-indigo-950/30', dinh: 'bg-indigo-50 dark:bg-indigo-950' },
+  { o: 'bg-pink-50/70 dark:bg-pink-950/30', dinh: 'bg-pink-50 dark:bg-pink-950' },
+  { o: 'bg-orange-50/70 dark:bg-orange-950/30', dinh: 'bg-orange-50 dark:bg-orange-950' },
+] as const;
+
 function AggCell({
   agg,
   className,
@@ -132,6 +143,16 @@ const ThongKeTab: React.FC = () => {
       .sort((a, b) => a[0] - b[0])
       .map(([w, count]) => ({ value: String(w), label: `${t('thuHoach.stats.colWeek')} ${w}`, count }));
   }, [list, boLoc.nam, t]);
+
+  // Gán màu cố định cho từng farm theo thứ tự danh mục chi nhánh (lọc/đổi kỳ không đổi màu).
+  const mauTheoFarm = useMemo(() => {
+    const m = new Map<string, (typeof MAU_HANG_FARM)[number]>();
+    const ds = [...branches]
+      .sort((a, b) => a.ten_chi_nhanh.localeCompare(b.ten_chi_nhanh, 'vi'))
+      .map((b) => String(b.id));
+    ds.forEach((id, i) => m.set(id, MAU_HANG_FARM[i % MAU_HANG_FARM.length]));
+    return m;
+  }, [branches]);
 
   const farmOptions = useMemo(
     () =>
@@ -297,19 +318,25 @@ const ThongKeTab: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {pivot.farmKeys.map((fk) => {
+                {pivot.farmKeys.map((fk, i) => {
                   const line = pivot.matrix.get(fk)!;
+                  const mau = mauTheoFarm.get(fk) ?? MAU_HANG_FARM[i % MAU_HANG_FARM.length];
                   return (
-                    <tr key={fk} className="border-b border-border/60 hover:bg-muted/20">
-                      <td className="sticky left-0 z-[1] bg-card p-2.5 border-r border-border font-medium align-top">
+                    <tr key={fk} className="border-b border-border/60">
+                      <td
+                        className={cn(
+                          'sticky left-0 z-[1] p-2.5 border-r border-border font-medium align-top',
+                          mau.dinh
+                        )}
+                      >
                         {tenFarm(fk)}
                       </td>
                       {pivot.cot.map((c) => (
-                        <td key={c.key} className="p-2 border-r border-border align-top">
+                        <td key={c.key} className={cn('p-2 border-r border-border align-top', mau.o)}>
                           <AggCell agg={line.get(c.key)} labels={metricLabels} cheDo={cheDo} />
                         </td>
                       ))}
-                      <td className="p-2 align-top bg-muted/20">
+                      <td className={cn('p-2 align-top', mau.o)}>
                         <AggCell agg={pivot.rowTotals.get(fk)} labels={metricLabels} cheDo={cheDo} />
                       </td>
                     </tr>
