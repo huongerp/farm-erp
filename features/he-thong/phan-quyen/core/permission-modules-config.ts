@@ -136,6 +136,7 @@ export const PERMISSION_FUNCTIONS: PermissionFunction[] = [
         { id: BASE('quan-ly-nha-so-che', 'kpi-giam-sat'), nameKey: 'page.quanLyNhaSoChe.modules.kpiGiamSat' },
         { id: BASE('quan-ly-nha-so-che', 'kpi-audit'), nameKey: 'page.quanLyNhaSoChe.modules.kpiAudit' },
         { id: BASE('quan-ly-nha-so-che', 'du-bao-sl-dong-thung'), nameKey: 'page.quanLyNhaSoChe.modules.duBaoSlDongThung' },
+        { id: BASE('quan-ly-nha-so-che', 'tien-do-xuat-cont'), nameKey: 'page.quanLyNhaSoChe.modules.tienDoXuatCont' },
         { id: BASE('quan-ly-nha-so-che', 'thong-ke-san-xuat'), nameKey: 'page.quanLyNhaSoChe.modules.thongKeSanXuat' },
         /** Tăng ca: báo cáo tuần chỉ đọc; số liệu còn chịu RLS của Báo cáo nhân công / sơ chế. */
         { id: BASE('quan-ly-nha-so-che', 'tang-ca'), nameKey: 'page.quanLyNhaSoChe.modules.tangCa' },
